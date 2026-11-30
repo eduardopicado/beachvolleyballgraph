@@ -3,6 +3,7 @@
   "gender": "M",
   "teams": [
     [133285,145393,"BRA",null,null],
+    [139640,142473,"AUT",null,null],
     [142889,183549,"BRA",null,null],
     [147009,156493,"BRA",null,null],
     [153921,164474,"POR",null,null],
@@ -23,6 +24,8 @@
     "118152": "Karol Szczepanik",
     "133285": "Evandro Gonçalves Oliveira Júnior",
     "139387": "Clemens Wickler",
+    "139640": "Philipp Waller",
+    "142473": "Moritz Pristauz-Telsnigg",
     "142889": "George Souto Maior Wanderley",
     "144035": "Dimitar Kalchev",
     "145393": "Arthur Diego Mariano Lanci",

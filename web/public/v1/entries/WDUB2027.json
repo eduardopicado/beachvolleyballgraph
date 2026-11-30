@@ -8,6 +8,7 @@
     [141366,156402,"PAR",null,null],
     [141983,141984,"LAT",null,null],
     [147073,139087,"BRA",null,null],
+    [153267,125549,"GER",null,null],
     [156369,162511,"CHN",null,null],
     [156369,162511,"CHN",null,null],
     [157546,155914,"JPN",null,null],
@@ -20,6 +21,7 @@
   ],
   "players": {
     "104079": "Carolina Solberg Salgado",
+    "125549": "Cinja Tillmann",
     "132686": "Rebecca Cavalcante Barbosa Silva",
     "135488": "Monika Paulikiene",
     "139087": "Eduarda Santos Lisboa",
@@ -30,6 +32,7 @@
     "146801": "Victoria Lopes Pereira Tosta",
     "147073": "Ana Patricia Silva Ramos",
     "148474": "Marie-Sara Bercik",
+    "153267": "Svenja Müller",
     "155914": "Reika Murakami",
     "156369": "Shuting Cao",
     "156402": "Giuliana Poletti Corrales",
