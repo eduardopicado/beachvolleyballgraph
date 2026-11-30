@@ -84,7 +84,7 @@ import type {
   SearchEntry,
   TournamentMeta,
 } from '../shared/schema.js';
-import { DATA_VERSION, hasPage, RECORD_KEYS, RESULT_LAG_DAYS } from '../shared/schema.js';
+import { DATA_VERSION, hasPage, phaseOf, RECORD_KEYS } from '../shared/schema.js';
 import { labelAddsToName } from '../shared/label.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -347,10 +347,11 @@ export function aggregate(archive: Archive, generatedAt: string) {
   // error, and the first anyone knew of the lag was a reader asking where a
   // result went (BPT Futures Busan, 16 August 2026).
   const awaiting = finishedWithoutResults(tournaments, teamRows, generatedAt);
-  const recentCutoff = new Date(Date.parse(generatedAt) - RESULT_LAG_DAYS * 86_400_000)
-    .toISOString()
-    .slice(0, 10);
-  const recent = awaiting.filter((t) => (t.endsOn ?? '') >= recentCutoff);
+  // Late rather than never: the stage the index and the pages use, so the
+  // log names the events that have an entry page waiting on a result.
+  const recent = awaiting.filter(
+    (t) => phaseOf(false, null, endsOnDate(t), new Date(generatedAt)) === 'results-due',
+  );
   if (awaiting.length > 0) {
     const named = recent.map((t) => `${t.name} (${t.endsOn})`).join('; ');
     log(

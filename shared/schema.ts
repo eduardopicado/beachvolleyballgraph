@@ -224,9 +224,44 @@ export function hasPage(
   now: Date,
 ): boolean {
   if (!t.code || !t.gender) return false;
-  if (played) return true;
-  return endsOn !== null && endsOn.getTime() >= now.getTime() - RESULT_LAG_DAYS * 86_400_000;
+  return phaseOf(played, null, endsOn, now) !== 'gone';
 }
+
+/**
+ * Where a tournament is in its life, on a given day.
+ *
+ * A single `played` flag — "FIVB has published placements" — used to stand
+ * in for all of this, with each place that needed more redoing the date
+ * arithmetic: `hasPage`, the ingest's list of events late with results, and
+ * the tournament page's description, which said "The tournament has not been
+ * played yet" through the final and for up to `RESULT_LAG_DAYS` after it.
+ *
+ * - `upcoming`: before its first day.
+ * - `being-played`: from its first day to the end of its last.
+ * - `results-due`: finished, placements not published, within the lag.
+ * - `result`: placements published. Whatever the dates say.
+ * - `gone`: no placements, and the lag long past. Cancellations and
+ *   postponements, which FIVB keeps under their old dates; no page.
+ *
+ * Dates are UTC midnights of the first and last day, as the index builds
+ * them. An event in another time zone can begin or end a few hours either
+ * side of that; the stage is a day's precision, which is what the daily
+ * ingest has anyway. Without a start date an unplayed event that has not
+ * ended counts as upcoming.
+ */
+export type TournamentPhase = 'upcoming' | 'being-played' | 'results-due' | 'result' | 'gone';
+
+export function phaseOf(played: boolean, startsOn: Date | null, endsOn: Date | null, now: Date): TournamentPhase {
+  if (played) return 'result';
+  if (endsOn === null) return 'gone';
+  const t = now.getTime();
+  if (endsOn.getTime() < t - RESULT_LAG_DAYS * DAY_MS) return 'gone';
+  if (endsOn.getTime() + DAY_MS <= t) return 'results-due';
+  if (startsOn !== null && t >= startsOn.getTime()) return 'being-played';
+  return 'upcoming';
+}
+
+const DAY_MS = 86_400_000;
 
 /** Lazy-loaded detail for every player in one country x gender slice. */
 export interface PlayerDetail {
