@@ -19,6 +19,7 @@ import { StartHere } from './components/StartHere';
 import { StatTiles, type Stat } from './components/StatTiles';
 import { TableView, type TableRow } from './components/TableView';
 import { NOT_STARTED, phaseOf, retry, settled, type SliceLoad } from './lib/sliceLoad';
+import { nextSlot, selectedOf, slotFrom, type Slot, type SlotEvent } from './lib/cardSlot';
 import './App.css';
 
 /** Read/write the current slice in the URL so a view is linkable. */
@@ -92,7 +93,16 @@ export default function App() {
    */
   const [load, setLoad] = useState<SliceLoad>(NOT_STARTED);
   const want = `${country}-${gender}`;
-  const [selectedId, setSelectedId] = useState<number | null>(initial.player);
+  /**
+   * What the slot beside the graph holds — nothing, a player's card, or the
+   * path from that player — as one value, changed only through `send`. See
+   * lib/cardSlot.ts for the bug three separate flags allowed.
+   */
+  const [slot, setSlot] = useState<Slot>(() => slotFrom(initial.player, initial.pathTo));
+  const send = useCallback((event: SlotEvent) => setSlot((s) => nextSlot(s, event)), []);
+  const selectedId = selectedOf(slot);
+  const pathOpen = slot.kind === 'path';
+  const pathTo = slot.kind === 'path' ? slot.to : null;
   /**
    * The player this page loaded already showing, so closing their card can
    * hand the reader back to wherever sent them here.
@@ -102,7 +112,7 @@ export default function App() {
    * `<slice>/?player=<id>` (`TournamentRoute`'s `onSelectPlayer`), because the
    * graph and the tournament page are separate mounts. That means the
    * browser's own history already has the referring page one entry back;
-   * closing the card with a plain `setSelectedId(null)` never used it, so a
+   * closing the card with a plain deselect never used it, so a
    * reader arriving from a tournament page closed the profile and found
    * themselves stranded in the graph instead of back where they came from.
    *
@@ -116,18 +126,6 @@ export default function App() {
   const [layoutKey, setLayoutKey] = useState(0);
   /** Hide partnerships below this many shared tournaments. 1 = show all. */
   const [minTogether, setMinTogether] = useState(initial.min ?? 1);
-  /**
-   * The far end of an open partnership path, or null when the panel is closed.
-   * The near end is always the selected player, so the panel is a mode of the
-   * card rather than a thing of its own.
-   */
-  const [pathTo, setPathTo] = useState<number | null>(initial.pathTo);
-  /**
-   * Whether the path panel has the card's slot. Kept apart from `pathTo`
-   * because the panel is open for a while before a second player is picked,
-   * and "open with nobody chosen" is a real state rather than a missing value.
-   */
-  const [pathOpen, setPathOpen] = useState(initial.pathTo !== null);
 
   // --- manifest ------------------------------------------------------------
   useEffect(() => {
@@ -208,9 +206,8 @@ export default function App() {
     const key = `${country}-${gender}`;
     if (pathSlice.current === key) return;
     pathSlice.current = key;
-    setPathTo(null);
-    setPathOpen(false);
-  }, [country, gender]);
+    send({ type: 'closePath' });
+  }, [country, gender, send]);
 
   // --- URL and document head sync -----------------------------------------
   useEffect(() => {
@@ -369,8 +366,8 @@ export default function App() {
     setCountry(partner.fed);
     setGender(partner.gender);
     setMinTogether(1);
-    setSelectedId(partner.id);
-  }, []);
+    send({ type: 'select', player: partner.id });
+  }, [send]);
 
   /**
    * Open a player from a tournament's field, on the page they belong to.
@@ -395,14 +392,14 @@ export default function App() {
         setCountry(slice.country);
         setGender(slice.gender);
         setMinTogether(1);
-        setSelectedId(id);
+        send({ type: 'select', player: id });
         return;
       }
       // Already here, and possibly hidden by the threshold rather than absent.
       if (!nodesById.has(id)) setMinTogether(1);
-      setSelectedId(id);
+      send({ type: 'select', player: id });
     },
-    [country, gender, nodesById],
+    [country, gender, nodesById, send],
   );
 
   const countryEntry = manifest?.countries.find((c) => c.code === country);
@@ -515,7 +512,7 @@ export default function App() {
 
   const selectedNode = selectedId === null ? null : (nodesById.get(selectedId) ?? null);
 
-  const selectPlayer = useCallback((id: number | null) => setSelectedId(id), []);
+  const selectPlayer = useCallback((id: number | null) => send({ type: 'select', player: id }), [send]);
 
   /**
    * The card's own close button and Escape key, as opposed to tapping empty
@@ -533,8 +530,8 @@ export default function App() {
       history.back();
       return;
     }
-    setSelectedId(null);
-  }, [selectedId]);
+    send({ type: 'select', player: null });
+  }, [selectedId, send]);
 
   /**
    * Selection from the search box, which unlike the graph, the table and the
@@ -563,13 +560,13 @@ export default function App() {
         setCountry(player.slice.country);
         setGender(player.slice.gender);
         setMinTogether(1);
-        setSelectedId(player.id);
+        send({ type: 'select', player: player.id });
         return;
       }
       if (!nodesById.has(player.id)) setMinTogether(1);
-      setSelectedId(player.id);
+      send({ type: 'select', player: player.id });
     },
-    [nodesById, country, gender],
+    [nodesById, country, gender, send],
   );
 
   // Matches the player card's height to the graph's actual rendered height
@@ -594,7 +591,7 @@ export default function App() {
     graph.gender === gender &&
     !nodesById.has(selectedId)
   ) {
-    setSelectedId(null);
+    send({ type: 'select', player: null });
   }
 
   // Without the data index there is no country to choose, so this panel is
@@ -652,11 +649,11 @@ export default function App() {
           gender={gender}
           onCountry={(code) => {
             setCountry(code);
-            setSelectedId(null);
+            send({ type: 'select', player: null });
           }}
           onGender={(g) => {
             setGender(g);
-            setSelectedId(null);
+            send({ type: 'select', player: null });
           }}
           minTogether={minTogether}
           onMinTogether={setMinTogether}
@@ -755,16 +752,9 @@ export default function App() {
                     nodes={visibleNodes}
                     from={selectedNode}
                     toId={pathTo}
-                    onPick={setPathTo}
-                    onSelectPlayer={(id) => {
-                      setPathTo(null);
-                      setPathOpen(false);
-                      setSelectedId(id);
-                    }}
-                    onClose={() => {
-                      setPathTo(null);
-                      setPathOpen(false);
-                    }}
+                    onPick={(to) => send({ type: 'pick', to })}
+                    onSelectPlayer={(id) => send({ type: 'openCard', player: id })}
+                    onClose={() => send({ type: 'closePath' })}
                     country={graph?.country ?? country}
                     gender={graph?.gender ?? gender}
                   />
@@ -789,7 +779,7 @@ export default function App() {
                     onSelectPartner={selectPlayer}
                     onSelectAway={selectAwayPartner}
                     onSelectFieldPlayer={selectFieldPlayer}
-                    onFindPath={() => setPathOpen(true)}
+                    onFindPath={() => send({ type: 'findPath' })}
                     onClose={closeCard}
                   />
                 </div>
