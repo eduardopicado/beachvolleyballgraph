@@ -206,7 +206,32 @@
   color: var(--text-secondary);
 }
 
+/* The way out of a failed load. Drawn like Re-tangle, the page's other
+   plain button, rather than as a call to action: it is a second try. */
+.app .error-panel .retry {
+  margin-top: 16px;
+  height: 36px;
+  padding: 0 16px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .app .error-panel .retry:hover {
+    background: var(--series-1-wash);
+  }
+}
+
 @media (pointer: coarse) {
+  .app .error-panel .retry {
+    height: 44px;
+  }
+
   /* Off screen until focused, but measured all the same, and a finger can
      reach it through a screen reader's swipe. */
   .app .skip {
