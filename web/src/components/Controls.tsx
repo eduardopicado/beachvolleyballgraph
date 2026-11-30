@@ -18,6 +18,7 @@ import {
   type SearchMatch,
   type Slice,
 } from '../lib/search';
+import { IDLE, dataOf, finished, wanted, type Lazy } from '../lib/lazyLoad';
 import { Avatar } from './Avatar';
 import './Controls.css';
 
@@ -136,25 +137,30 @@ function PlayerSearch({
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [index, setIndex] = useState<SearchIndex | null>(null);
-  const [wantIndex, setWantIndex] = useState(false);
+  /** Every other country's players; see lib/lazyLoad.ts. */
+  const [indexLoad, setIndexLoad] = useState<Lazy<SearchIndex>>(IDLE);
+  const index = dataOf(indexLoad);
+  const attempt = indexLoad.status === 'loading' ? indexLoad.attempt : null;
   const rootRef = useRef<HTMLDivElement>(null);
   /** The in-flight touch on a result row, so a drag can be told from a tap. */
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
 
-  // Failure is silent on purpose: the slice-local search below still works,
-  // so the box degrades to what it did before this file existed rather than
-  // reporting an error for something the reader did not ask for.
+  // Failure is quiet on purpose: the slice-local search below still works, so
+  // the box degrades to what it did before this file existed rather than
+  // raising an error. Quiet, not false — it used to be swallowed, and the
+  // empty result then said "still loading" for as long as the page was open.
+  // Now it is a state: the empty result says so, and the next keystroke or
+  // focus tries again.
   useEffect(() => {
-    if (!wantIndex) return;
+    if (attempt === null) return;
     let cancelled = false;
     fetchSearchIndex()
-      .then((data) => !cancelled && setIndex(data))
-      .catch(() => {});
+      .then((data) => !cancelled && setIndexLoad((l) => finished(l, attempt, { ok: true, data })))
+      .catch(() => !cancelled && setIndexLoad((l) => finished(l, attempt, { ok: false })));
     return () => {
       cancelled = true;
     };
-  }, [wantIndex]);
+  }, [attempt]);
 
   const onScreen = useMemo(() => new Set(players.map((p) => p.id)), [players]);
 
@@ -303,9 +309,10 @@ function PlayerSearch({
         onChange={(e) => {
           setQuery(e.target.value);
           setOpen(true);
+          setIndexLoad(wanted);
         }}
         onFocus={() => {
-          setWantIndex(true);
+          setIndexLoad(wanted);
           if (query.trim()) setOpen(true);
         }}
         onKeyDown={onKeyDown}
@@ -452,7 +459,9 @@ function PlayerSearch({
         <p className="player-search-empty" role="status">
           {index
             ? `No players match "${query.trim()}".`
-            : `No players on this page match "${query.trim()}" — still loading the other countries.`}
+            : indexLoad.status === 'failed'
+              ? `No players on this page match "${query.trim()}". The other countries did not load; typing again will retry.`
+              : `No players on this page match "${query.trim()}" — still loading the other countries.`}
         </p>
       )}
     </div>
