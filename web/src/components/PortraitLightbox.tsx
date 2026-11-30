@@ -47,6 +47,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { playerPhotoUrl } from '../../../shared/schema';
 import { initials } from '../lib/format';
+import { useEscapeLayer } from '../lib/escapeLayers';
 import './PortraitLightbox.css';
 
 interface Props {
@@ -81,19 +82,11 @@ export function PortraitLightbox({ id, name, flag, countryName, onClose }: Props
     closeRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onClose();
-        return;
-      }
       if (event.key === 'Tab') {
         event.preventDefault();
         closeRef.current?.focus();
       }
     };
-    // Capture, so Escape closes the portrait rather than the card underneath —
-    // the card's own handler is on the document too, and the innermost thing a
-    // reader opened is the one Escape should take away.
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
       document.removeEventListener('keydown', onKeyDown, true);
@@ -108,7 +101,9 @@ export function PortraitLightbox({ id, name, flag, countryName, onClose }: Props
       const orphaned = !active || active === document.body || !!root?.contains(active);
       if (orphaned && opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, [onClose]);
+  }, []);
+  // Over the card, so Escape closes the portrait rather than the card.
+  useEscapeLayer(true, onClose);
 
   return (
     <div

@@ -27,6 +27,7 @@ import type { ClassificationFile, Gender, Tier } from '../../../shared/schema';
 import { fieldPlayerSlice, TIER_BADGE } from '../../../shared/schema';
 import { countryName, flagEmoji, formatFinish, medalFor, ordinal, plural } from '../lib/format';
 import { bandsOf } from '../lib/classification';
+import { useEscapeLayer } from '../lib/escapeLayers';
 import './TournamentPanel.css';
 
 interface Props {
@@ -83,25 +84,16 @@ export function TournamentPanel({
     const opener = document.activeElement;
     const root = rootRef.current;
     closeRef.current?.focus();
-
-    // Capture and stop, so one Escape closes the panel and leaves the card —
-    // the card listens for Escape too, and the innermost thing the reader
-    // opened is the one that should go.
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.stopPropagation();
-      onClose();
-    };
-    document.addEventListener('keydown', onKeyDown, true);
     return () => {
-      document.removeEventListener('keydown', onKeyDown, true);
       // Only when focus is about to be orphaned; the card moves focus into
       // itself when it changes player, and that must win over this.
       const active = document.activeElement;
       const orphaned = !active || active === document.body || !!root?.contains(active);
       if (orphaned && opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, [onClose]);
+  }, []);
+  // Over the card, so one Escape closes the panel and leaves the card.
+  useEscapeLayer(true, onClose);
 
   /** The field, grouped by placement and ordered best first. */
   const bands = useMemo(
