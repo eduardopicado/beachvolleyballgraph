@@ -18,6 +18,7 @@ import { PlayerCard, type AwayRow, type PartnerRow } from './components/PlayerCa
 import { StartHere } from './components/StartHere';
 import { StatTiles, type Stat } from './components/StatTiles';
 import { TableView, type TableRow } from './components/TableView';
+import { NOT_STARTED, phaseOf, retry, settled, type SliceLoad } from './lib/sliceLoad';
 import { nextSlot, selectedOf, slotFrom, type Slot, type SlotEvent } from './lib/cardSlot';
 import './App.css';
 
@@ -74,19 +75,24 @@ export default function App() {
    */
   const atRoot = initial.slug === null && initial.country === null && initial.player === null;
   const [manifest, setManifest] = useState<Manifest | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  /** Why the data index did not load; the page cannot draw anything without it. */
+  const [indexError, setIndexError] = useState<string | null>(null);
+  /** Bumped by the index panel's "Try again", which reruns the fetch below. */
+  const [indexAttempt, setIndexAttempt] = useState(0);
   const [country, setCountry] = useState(initial.country ?? DEFAULT_COUNTRY);
   const [gender, setGender] = useState<Gender>(initial.gender ?? DEFAULT_GENDER);
   const [graph, setGraph] = useState<GraphFile | null>(null);
   const [details, setDetails] = useState<PlayersFile | null>(null);
   /**
-   * The slice whose fetch last finished, either way. Loading is "not the one
-   * asked for": set from an effect, the flag stayed false for the first render
-   * after a change of country, so that render showed the old graph undimmed
-   * under the new country's name.
+   * The load of the slice last asked for; see lib/sliceLoad.ts. What the page
+   * shows is `phase`, worked out from it, the slice wanted now and whether a
+   * graph is on screen. "Loading" is a load about some other slice as well as
+   * one under way: as an effect-set flag it stayed false for the first render
+   * after a change of country, which showed the old graph undimmed under the
+   * new country's name.
    */
-  const [doneFor, setDoneFor] = useState<string | null>(null);
-  const loading = doneFor !== `${country}-${gender}`;
+  const [load, setLoad] = useState<SliceLoad>(NOT_STARTED);
+  const want = `${country}-${gender}`;
   /**
    * What the slot beside the graph holds — nothing, a player's card, or the
    * path from that player — as one value, changed only through `send`. See
@@ -147,13 +153,15 @@ export default function App() {
         }
       })
       .catch((e: Error) =>
-        setError(
+        setIndexError(
           `Could not load the data index (${e.message}). If you are running locally, generate it first with \`npm run ingest\`.`,
         ),
       );
-    // Country is intentionally read once, at mount.
+    // Country is intentionally read once, at mount. A retry reads it again,
+    // which is still the country from the address: nothing can change it
+    // before the index has loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [indexAttempt]);
 
   // Keep gender valid for the chosen country. During render rather than in an
   // effect, which React supports for adjusting state to an input: the render
@@ -171,20 +179,21 @@ export default function App() {
     const entry = manifest.countries.find((c) => c.code === country);
     if (!entry?.genders[gender]) return;
 
+    const key = `${country}-${gender}`;
     let cancelled = false;
     Promise.all([fetchGraph(country, gender), fetchPlayers(country, gender)])
       .then(([g, p]) => {
         if (cancelled) return;
         setGraph(g);
         setDetails(p);
-        setError(null);
+        setLoad((l) => settled(l, key, { ok: true }));
       })
-      .catch((e: Error) => !cancelled && setError(`Could not load ${country}-${gender}: ${e.message}`))
-      .finally(() => !cancelled && setDoneFor(`${country}-${gender}`));
+      .catch((e: Error) => !cancelled && setLoad((l) => settled(l, key, { ok: false, message: e.message })));
     return () => {
       cancelled = true;
     };
-  }, [manifest, country, gender]);
+    // `load.attempt`: "Try again" on a failed slice reruns this for the same one.
+  }, [manifest, country, gender, load.attempt]);
 
   // A path is a statement about one slice, so changing country or gender ends
   // it rather than leaving a far end pointing at somebody who is no longer here.
@@ -585,16 +594,31 @@ export default function App() {
     send({ type: 'select', player: null });
   }
 
-  if (error && !graph) {
+  // Without the data index there is no country to choose, so this panel is
+  // the whole page. A slice that fails is shown below the filters instead.
+  if (indexError) {
     return (
       <div className="app">
         <div className="error-panel" role="alert">
           <h1>Data unavailable</h1>
-          <p>{error}</p>
+          <p>{indexError}</p>
+          <button
+            type="button"
+            className="retry"
+            onClick={() => {
+              setIndexError(null);
+              setIndexAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
         </div>
       </div>
     );
   }
+
+  const phase = phaseOf(load, want, graph !== null);
+  const loading = phase === 'loading' || phase === 'switching';
 
   return (
     <div className="app">
@@ -641,19 +665,22 @@ export default function App() {
       {/* Refetch keeps the frame: the previous render stays, dimmed. */}
       <main className={loading ? 'is-loading' : ''}>
         {/*
-          A slice that failed to load once another had loaded. The panel above
-          only covers a first load with nothing on screen; here the masthead
-          and controls stay so the reader can choose again, but nothing below
-          them may stay. The graph, the figures and the table all still hold
-          the previous slice, undimmed because the fetch has finished, under
-          the new country's name — and with no word that anything went wrong.
+          A slice that did not arrive, first or after another. The masthead and
+          filters stay so the reader can choose something else, but nothing
+          below them may: after a switch the graph, figures and table would
+          still hold the previous slice, under the new country's name. "Try
+          again" because choosing the same country again cannot work — the
+          select already holds it and fires no change.
         */}
-        {error && graph ? (
+        {phase === 'first-failed' || phase === 'switch-failed' ? (
           <div className="error-panel" role="alert">
             <h2>
               Could not load {countryEntry?.name ?? country} {gender === 'M' ? 'men' : 'women'}
             </h2>
-            <p>The data for this graph did not arrive. Choose it again, or reload the page.</p>
+            <p>The data for this graph did not arrive.</p>
+            <button type="button" className="retry" onClick={() => setLoad(retry)}>
+              Try again
+            </button>
           </div>
         ) : (
           <>
