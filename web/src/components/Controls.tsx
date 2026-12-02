@@ -20,6 +20,7 @@ import {
 } from '../lib/search';
 import { IDLE, dataOf, finished, wanted, type Lazy } from '../lib/lazyLoad';
 import { Avatar } from './Avatar';
+import { useEscapeLayer } from '../lib/escapeLayers';
 import './Controls.css';
 
 /** The first option, or none for an empty list. */
@@ -44,24 +45,15 @@ function HelpTip({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
 
+  // Over the player card when both are open, so Escape closes this first.
+  useEscapeLayer(open, () => setOpen(false));
   useEffect(() => {
     if (!open) return;
     const onOutside = (e: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      // Stopped here so the same Escape does not reach the player card, which
-      // closes on Escape at `window`: the innermost thing open is what goes.
-      e.stopPropagation();
-      setOpen(false);
-    };
     document.addEventListener('pointerdown', onOutside);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onOutside);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('pointerdown', onOutside);
   }, [open]);
 
   return (
@@ -280,17 +272,15 @@ function PlayerSearch({
         event.preventDefault();
         select(match);
       }
-    } else if (event.key === 'Escape') {
-      // Only when there is a list to dismiss. Stopped, or the open player
-      // card, which closes on any Escape at `window`, went with it — and on a
-      // card opened from a link, closing can mean leaving the page.
-      if (open && (matches.length > 0 || query.trim().length > 0)) event.stopPropagation();
-      setOpen(false);
     }
   };
 
   const showResults = open && matches.length > 0;
   const showEmpty = open && !showResults && query.trim().length > 0;
+  // A layer only while there is a list to dismiss. With nothing showing,
+  // Escape belongs to the card underneath — which, opened from a link, can
+  // close by going back a page, so taking the key with no list was not free.
+  useEscapeLayer(showResults || showEmpty, () => setOpen(false));
 
   return (
     <div className="player-search field grow" ref={rootRef}>

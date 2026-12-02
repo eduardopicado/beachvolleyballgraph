@@ -30,6 +30,7 @@ import { prefersReducedMotion } from '../lib/motion';
 import { useResults } from '../lib/useResults';
 import { useClassification } from '../lib/useClassification';
 import { useStateFor } from '../lib/useStateFor';
+import { useEscapeLayer } from '../lib/escapeLayers';
 import './PlayerCard.css';
 
 /** A tournament whose full field is open over the card. */
@@ -420,13 +421,8 @@ export function PlayerCard({
     [node.name, node.short],
   );
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // The bottom layer: Escape closes the card when nothing opened over it is.
+  useEscapeLayer(true, onClose);
 
   // Move focus into the card whenever it starts showing a *different* player —
   // on first open, and again if the reader clicks through a partner without
