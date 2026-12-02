@@ -31,7 +31,7 @@ import type {
   TournamentPhotosFile,
   TournamentsFile,
 } from '../shared/schema.js';
-import { GENDER_LABEL, GENDERS, RECORD_LABEL, RECORD_TITLE, TOURNAMENT_FACTS_ID } from '../shared/schema.js';
+import { GENDER_LABEL, GENDERS, phaseOf, RECORD_LABEL, RECORD_TITLE, TOURNAMENT_FACTS_ID, type TournamentPhase } from '../shared/schema.js';
 import { nameCarriesSeason, playerPath, sliceSlug, TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { INDEX_PREFIX } from '../web/src/lib/indexRoute.js';
 import { RECORDS_PREFIX, recordsPagePath } from '../web/src/lib/recordsRoute.js';
@@ -216,6 +216,35 @@ export function iconTags(template: string): string {
   return (
     template.match(/<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="apple-mobile-web-app-title"[^>]*>/g) ?? []
   ).join('');
+}
+
+/**
+ * A tournament page's description while it has no result: who is coming, and
+ * where the event is in its life. It said "The tournament has not been played
+ * yet" whatever the date, which was false through the final and for up to
+ * `RESULT_LAG_DAYS` after it, while FIVB had not yet published placements.
+ */
+export function unplayedDescription(
+  what: string,
+  entered: number,
+  phase: TournamentPhase,
+  start: Date | null,
+  end: Date | null,
+): string {
+  const day = (d: Date) =>
+    d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const teams = entered === 1 ? '1 team' : `${entered} teams`;
+  switch (phase) {
+    case 'being-played':
+      return `${what}: being played${end ? ` until ${day(end)}` : ''}, with ${teams} entered.`;
+    case 'results-due':
+      return `${what}: played${end ? `, ending ${day(end)}` : ''}, with ${teams} entered. FIVB has not published the placements yet.`;
+    default:
+      // Upcoming. `gone` and `result` never reach here: neither has an entry page.
+      return entered
+        ? `${what}: ${teams} entered.${start ? ` It starts on ${day(start)}.` : ' It has not been played yet.'}`
+        : `${what}: no teams have entered so far.${start ? ` It starts on ${day(start)}.` : ''}`;
+  }
 }
 
 export function jsonLd(data: unknown): string {
@@ -1004,7 +1033,11 @@ async function main() {
   const declared = manifest.withoutField;
   const withoutField = new Set(declared ?? []);
   const hasField = declared ? (code: string) => !withoutField.has(code) : onDisk;
-  const indexRows = buildIndex(tournamentsFile.tournaments, hasField);
+  // One clock for the page set and for each page's stage: buildIndex decides
+  // which fieldless events still have a page by it, and an entry page's
+  // description says where the event is by it.
+  const now = new Date();
+  const indexRows = buildIndex(tournamentsFile.tournaments, hasField, now);
 
   // Every row the index shows gets a page, played or not: an event with no
   // result has an entry list to put on it, and a reader following a link from
@@ -1096,9 +1129,13 @@ async function main() {
         elsewhere: entries.elsewhere,
       };
       title = `${named} ${label} — entry list`;
-      description = entered
-        ? `${named}, ${label.toLowerCase()}: ${entered} teams entered. The tournament has not been played yet.`
-        : `${named}, ${label.toLowerCase()}: not played yet, and no teams have entered so far.`;
+      description = unplayedDescription(
+        `${named}, ${label.toLowerCase()}`,
+        entered,
+        phaseOf(false, t.start, t.end, now),
+        t.start,
+        t.end,
+      );
       // In the order the page opens on — FIVB's once the list has points, by
       // country until then — so the static list and the hydrated one agree.
       const teams = entries?.teams ?? [];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboutPage, emptyTally, esc, indexDescription, jsonLd, lastChanged, llmsTxt, notFoundPage, parseChangeLog, routeChunks, seasonCounts, tallySlice, tournamentFacts, factsScript } from './prerender.js';
+import { aboutPage, emptyTally, esc, indexDescription, jsonLd, lastChanged, llmsTxt, notFoundPage, parseChangeLog, routeChunks, seasonCounts, tallySlice, tournamentFacts, factsScript, unplayedDescription } from './prerender.js';
 import type { GraphFile, Manifest, TournamentMeta } from '../shared/schema.js';
 
 const manifest: Manifest = {
@@ -503,5 +503,36 @@ describe('lastChanged', () => {
     expect(lastChanged(changed, ['graphs/BRA-M.json', 'entries/NEW.json'], generatedAt)).toBe(generatedAt);
     expect(lastChanged(new Map(), ['graphs/BRA-M.json'], generatedAt)).toBe(generatedAt);
     expect(lastChanged(changed, [], generatedAt)).toBe(generatedAt);
+  });
+});
+
+describe('unplayedDescription', () => {
+  const start = new Date('2026-12-10T00:00:00Z');
+  const end = new Date('2026-12-13T00:00:00Z');
+  const what = 'Gstaad 2026, men';
+
+  it('names the start of an event still to come', () => {
+    expect(unplayedDescription(what, 32, 'upcoming', start, end)).toBe(
+      'Gstaad 2026, men: 32 teams entered. It starts on 10 Dec 2026.',
+    );
+    expect(unplayedDescription(what, 0, 'upcoming', start, end)).toBe(
+      'Gstaad 2026, men: no teams have entered so far. It starts on 10 Dec 2026.',
+    );
+  });
+
+  it('says an event under way is being played', () => {
+    expect(unplayedDescription(what, 1, 'being-played', start, end)).toBe(
+      'Gstaad 2026, men: being played until 13 Dec 2026, with 1 team entered.',
+    );
+  });
+
+  it('never says a finished event has not been played', () => {
+    // The bug: every page without placements said "The tournament has not
+    // been played yet", through the final and for weeks after it.
+    const text = unplayedDescription(what, 32, 'results-due', start, end);
+    expect(text).toBe(
+      'Gstaad 2026, men: played, ending 13 Dec 2026, with 32 teams entered. FIVB has not published the placements yet.',
+    );
+    expect(text).not.toMatch(/not (been )?played/);
   });
 });
