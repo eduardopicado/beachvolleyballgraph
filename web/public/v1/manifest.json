@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-02T06:58:33.325Z",
-  "sourceVersion": "116214",
+  "generatedAt": "2026-12-03T11:41:19.874Z",
+  "sourceVersion": "116254",
   "seasons": {
     "from": 1987,
     "to": 2027
   },
   "totals": {
-    "tournaments": 1698,
+    "tournaments": 1704,
     "players": 12121,
     "partnerships": 14026
   },
@@ -15,7 +15,7 @@
     "Olympic Games": 16,
     "World Championships": 32,
     "Age-group World Championships": 88,
-    "Beach Pro Tour": 485
+    "Beach Pro Tour": 491
   },
   "countries": [
     {
@@ -2140,7 +2140,10 @@
     "MALA2008",
     "MAQA2022",
     "MBAL2007",
+    "MBEHAM27",
     "MBEI2013",
+    "MBEJUN27",
+    "MBEMAY27",
     "MCAP2023",
     "MDUB2005",
     "MDUB2009",
@@ -2180,7 +2183,10 @@
     "WACA2007",
     "WALA2008",
     "WAQA2022",
+    "WBEHAM27",
     "WBEI2013",
+    "WBEJUN27",
+    "WBEMAY27",
     "WC2010",
     "WCAP2023",
     "WCAR1991",

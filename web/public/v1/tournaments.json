@@ -1697,6 +1697,12 @@
     "9588": ["Beach Elite Saquarema",2027,"beach-pro-tour",110,"MSAQ2027","Elite","BR",4,"M"],
     "9589": ["Beach Elite Saquarema",2027,"beach-pro-tour",110,"WSAQ2027","Elite","BR",4,"W"],
     "9590": ["Beach Elite Ostrava",2027,"beach-pro-tour",145,"MOST2027","Elite","CZ",4,"M"],
-    "9591": ["Beach Elite Ostrava",2027,"beach-pro-tour",145,"WOST2027","Elite","CZ",4,"W"]
+    "9591": ["Beach Elite Ostrava",2027,"beach-pro-tour",145,"WOST2027","Elite","CZ",4,"W"],
+    "9643": ["Beach Elite - Europe",2027,"beach-pro-tour",145,"WBEMAY27","Elite",null,4,"W"],
+    "9644": ["Beach Elite - Europe",2027,"beach-pro-tour",145,"MBEMAY27","Elite",null,4,"M"],
+    "9645": ["Beach Elite - Europe",2027,"beach-pro-tour",159,"WBEJUN27","Elite",null,4,"W"],
+    "9646": ["Beach Elite - Europe",2027,"beach-pro-tour",159,"MBEJUN27","Elite",null,4,"M"],
+    "9647": ["Beach Elite - Hamburg",2027,"beach-pro-tour",215,"MBEHAM27","Elite","DE",4,"M"],
+    "9648": ["Beach Elite - Hamburg",2027,"beach-pro-tour",215,"WBEHAM27","Elite","DE",4,"W"]
   }
 }
