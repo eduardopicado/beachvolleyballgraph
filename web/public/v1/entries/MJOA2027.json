@@ -5,9 +5,12 @@
     [104142,179122,"LAT",null,null],
     [125329,134415,"CHI",null,null],
     [139640,142473,"AUT",null,null],
+    [153247,177303,"FRA",null,null],
     [153921,164474,"POR",null,null],
     [160555,166274,"SWE",null,null],
-    [171940,202200,"SWE",null,null]
+    [171940,202200,"SWE",null,null],
+    [175205,146455,"FRA",null,null],
+    [179478,184095,"FRA",null,null]
   ],
   "players": {
     "104142": "Martins Plavins",
@@ -15,12 +18,18 @@
     "134415": "Esteban Grimalt",
     "139640": "Philipp Waller",
     "142473": "Moritz Pristauz-Telsnigg",
+    "146455": "Arnaud Gauthier-Rat",
+    "153247": "Rémi Bassereau",
     "153921": "Joao Pedrosa",
     "160555": "David Åhman",
     "164474": "Hugo Campos",
     "166274": "Jonatan Hellvig",
     "171940": "Jacob Hölting Nilsson",
+    "175205": "Téo Rotar",
+    "177303": "Calvin Aye",
     "179122": "Kristians Fokerots",
+    "179478": "Elouan Chouikh-Barbez",
+    "184095": "Joadel Gardoque",
     "202200": "Elmer Andersson"
   }
 }

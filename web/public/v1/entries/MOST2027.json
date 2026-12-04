@@ -6,7 +6,8 @@
     [139640,142473,"AUT",null,null],
     [153921,164474,"POR",null,null],
     [160555,166274,"SWE",null,null],
-    [171940,202200,"SWE",null,null]
+    [171940,202200,"SWE",null,null],
+    [179478,184095,"FRA",null,null]
   ],
   "players": {
     "104142": "Martins Plavins",
@@ -18,6 +19,8 @@
     "166274": "Jonatan Hellvig",
     "171940": "Jacob Hölting Nilsson",
     "179122": "Kristians Fokerots",
+    "179478": "Elouan Chouikh-Barbez",
+    "184095": "Joadel Gardoque",
     "202200": "Elmer Andersson"
   }
 }
