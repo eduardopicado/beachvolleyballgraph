@@ -2,7 +2,10 @@
   "code": "WJOA2027",
   "gender": "W",
   "teams": [
+    [104079,132686,"BRA",null,null],
     [135488,169390,"LTU",null,null],
+    [147073,139087,"BRA",null,null],
+    [163501,146801,"BRA",null,null],
     [164576,148474,"CZE",null,null],
     [182240,182239,"CZE",null,null],
     [185922,150057,"JPN",null,null],
@@ -10,10 +13,16 @@
     [202842,210161,"CHN",null,null]
   ],
   "players": {
+    "104079": "Carolina Solberg Salgado",
+    "132686": "Rebecca Cavalcante Barbosa Silva",
     "135488": "Monika Paulikiene",
+    "139087": "Eduarda Santos Lisboa",
     "141784": "Xinyi Xia",
+    "146801": "Victoria Lopes Pereira Tosta",
+    "147073": "Ana Patricia Silva Ramos",
     "148474": "Marie-Sara Bercik",
     "150057": "Miki Ishii",
+    "163501": "Thamela Coradello Galil",
     "164576": "Marketa Svozilova",
     "169390": "Aine Raupelyte",
     "182239": "Anna Pavelková",
