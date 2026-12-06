@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import type { ClassificationFile } from '../../../shared/schema';
-import { fetchClassification } from './api';
+import { fetchClassification, peekClassification } from './api';
 
 export type ClassificationState =
   | { status: 'loading' }
@@ -24,7 +24,11 @@ export function useClassification(code: string | null): ClassificationState {
   // that render, painted, would show the previous event's field under the new
   // event's name. Comparing here makes a mismatch read as loading from the
   // first render on.
-  const [held, setHeld] = useState<{ code: string; state: ClassificationState } | null>(null);
+  // Ready from the first render when main.tsx fetched the field already.
+  const [held, setHeld] = useState<{ code: string; state: ClassificationState } | null>(() => {
+    const data = code ? peekClassification(code) : null;
+    return code && data ? { code, state: { status: 'ready', data } } : null;
+  });
 
   useEffect(() => {
     if (!code) return;

@@ -27,6 +27,18 @@ interface Finding {
 }
 
 async function contrastFailures(page: Page): Promise<Finding[]> {
+  // A page fades in as it arrives (main.tsx), and axe reads a colour through
+  // the fade: measured mid-fade, the index's grey labels came out at 2.3:1,
+  // against the 4.5:1 they have at rest. So whatever is still running first,
+  // leaving out anything that never ends.
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   await page.addScriptTag({ path: AXE });
   return page.evaluate(async () => {
     const axe = (

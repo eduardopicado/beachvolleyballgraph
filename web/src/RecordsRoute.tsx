@@ -14,15 +14,16 @@ import { useEffect, useState } from 'react';
 import type { Gender, Manifest, RecordsFile } from '../../shared/schema';
 import { GENDER_LABEL } from '../../shared/schema';
 import { SITE_NAME } from '../../shared/site';
-import { fetchManifest, fetchRecords } from './lib/api';
+import { fetchManifest, fetchRecords, peekManifest, peekRecords } from './lib/api';
 import { genderFromParams, paramsForGender, recordsPagePath } from './lib/recordsRoute';
 import { Records } from './components/Records';
 
 const BASE = import.meta.env.BASE_URL;
 
 export default function RecordsRoute() {
-  const [file, setFile] = useState<RecordsFile | null>(null);
-  const [manifest, setManifest] = useState<Manifest | null>(null);
+  // Both from main.tsx when it fetched them first: the first frame is the boards.
+  const [file, setFile] = useState<RecordsFile | null>(peekRecords);
+  const [manifest, setManifest] = useState<Manifest | null>(peekManifest);
   const [failed, setFailed] = useState(false);
   const [gender, setGender] = useState<Gender>(() => genderFromParams(new URLSearchParams(location.search)));
 

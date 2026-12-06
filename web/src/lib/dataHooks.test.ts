@@ -16,9 +16,11 @@ vi.mock('./api', () => ({
   fetchClassification: vi.fn(),
   fetchEntries: vi.fn(),
   fetchResults: vi.fn(),
+  peekClassification: vi.fn(),
+  peekEntries: vi.fn(),
 }));
 
-import { fetchClassification, fetchEntries, fetchResults } from './api';
+import { fetchClassification, fetchEntries, fetchResults, peekClassification, peekEntries } from './api';
 import { useClassification } from './useClassification';
 import { useEntries } from './useEntries';
 import { useResults } from './useResults';
@@ -46,6 +48,9 @@ beforeEach(() => {
   vi.mocked(fetchClassification).mockReset();
   vi.mocked(fetchEntries).mockReset();
   vi.mocked(fetchResults).mockReset();
+  // Nothing has arrived unless a test says so.
+  vi.mocked(peekClassification).mockReset().mockReturnValue(null);
+  vi.mocked(peekEntries).mockReset().mockReturnValue(null);
 });
 afterEach(async () => {
   await cleanup?.();
@@ -69,6 +74,24 @@ describe('useClassification', () => {
     expect(forSecond.length).toBeGreaterThan(0);
     for (const s of forSecond) expect(s.result).toEqual({ status: 'loading' });
   });
+
+  it('is ready from its first render when the field has already arrived', async () => {
+    // main.tsx fetches a played event's field before the page is drawn; a
+    // first render of "loading" was the frame that fetch exists to remove.
+    const first = { teams: [], players: {} } as never;
+    vi.mocked(peekClassification).mockImplementation((code) => (code === 'MAAA2026' ? first : null));
+    vi.mocked(fetchClassification).mockImplementation((code) =>
+      code === 'MAAA2026' ? Promise.resolve(first) : pending(),
+    );
+    const { seen, render, initial, unmount } = renderHook((code: string) => useClassification(code), 'MAAA2026');
+    cleanup = unmount;
+    await initial;
+    expect(seen[0]!.result).toEqual({ status: 'ready', data: first });
+
+    // What arrived for one event is not taken for another.
+    await render('MBBB2026');
+    for (const s of seen.filter((s) => s.props === 'MBBB2026')) expect(s.result).toEqual({ status: 'loading' });
+  });
 });
 
 describe('useEntries', () => {
@@ -91,6 +114,19 @@ describe('useEntries', () => {
     // And null still means "not an entry-list event", not a state.
     await render(null);
     expect(seen.at(-1)!.result).toBeNull();
+  });
+
+  it('is ready from its first render when the list has already arrived', async () => {
+    const first = { teams: [] } as never;
+    vi.mocked(peekEntries).mockImplementation((code) => (code === 'MAAA2026' ? first : null));
+    vi.mocked(fetchEntries).mockImplementation((code) => (code === 'MAAA2026' ? Promise.resolve(first) : pending()));
+    const { seen, render, initial, unmount } = renderHook((code: string | null) => useEntries(code), 'MAAA2026');
+    cleanup = unmount;
+    await initial;
+    expect(seen[0]!.result).toEqual({ status: 'ready', data: first });
+
+    await render('MBBB2026');
+    for (const s of seen.filter((s) => s.props === 'MBBB2026')) expect(s.result).toEqual({ status: 'loading' });
   });
 });
 

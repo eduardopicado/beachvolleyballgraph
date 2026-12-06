@@ -168,6 +168,36 @@ body {
 }
 
 /*
+ * The static copy of each page. prerender.ts writes the page into #root for
+ * search engines, link previews and readers without scripts, and the app
+ * throws it away when it starts and draws its own: the same content in another
+ * layout, and on the graph page with the graph. A reader whose browser runs
+ * the app saw a page that rearranged itself a moment after it arrived, so the
+ * copy is hidden from them and the app fades its page in (main.tsx). The bar
+ * above it stays, being drawn the same either way.
+ *
+ * `scripting: enabled` rather than a class a script sets, so that it holds
+ * from the first paint with nothing to run first. A browser too old to know
+ * the query shows the copy, as every browser did before.
+ *
+ * Hidden rather than removed, and for four seconds at most. An app that has
+ * not drawn by then, because its code failed to load or the connection is
+ * that slow, leaves the reader a readable page rather than a blank one.
+ */
+@media (scripting: enabled) {
+  #root > .prerendered {
+    visibility: hidden;
+    animation: prerendered-fallback 0s 4s forwards;
+  }
+}
+
+@keyframes prerendered-fallback {
+  to {
+    visibility: visible;
+  }
+}
+
+/*
  * Touch. A finger needs about 44px to land on a control, and almost nothing
  * here gave it: the draw switch was 28px tall, the card's close button 30px,
  * a player's name in a classification 22px. Measured on a phone, 56 of the 60

@@ -36,6 +36,11 @@ describe('loading a slice', () => {
     expect(settled(again, 'USA-M', { ok: true }).attempt).toBe(1);
   });
 
+  it('settles a slice that is already in as no change at all', () => {
+    expect(settled(braReady, 'BRA-M', { ok: true })).toBe(braReady);
+    expect(settled(braReady, 'USA-M', { ok: true })).not.toBe(braReady);
+  });
+
   it('has nothing to retry unless something failed', () => {
     expect(retry(braReady)).toBe(braReady);
     expect(retry(NOT_STARTED)).toBe(NOT_STARTED);

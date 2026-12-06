@@ -38,6 +38,23 @@
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-title" content="BV Partners" />
+    <!--
+      From one page of the site to the next, the old page fades into the new
+      one rather than cutting to it, where the browser can (Chrome, Safari
+      18.2). Both pages have to ask, and the new page's answer has to be in
+      before Chrome decides, which can be before a stylesheet has been read
+      even from the cache. Asked in the shared stylesheet, the fade was dropped
+      on 7 of 60 switches between a tournament's two draws, each time with an
+      uncaught "Transition was aborted" error; asked here, inline, on none of
+      80. Copied into /about/ and 404.html with the icons above.
+    -->
+    <style id="page-transitions">
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
