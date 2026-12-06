@@ -14,7 +14,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { Manifest, TournamentsFile } from '../../shared/schema';
-import { fetchManifest, fetchTournaments } from './lib/api';
+import { fetchManifest, fetchTournaments, peekManifest, peekTournaments } from './lib/api';
 import { tournamentPath } from '../../shared/slug';
 import { SITE_NAME } from '../../shared/site';
 import { filterFromParams, indexPath, paramsFor } from './lib/indexRoute';
@@ -24,8 +24,9 @@ import { TournamentIndex } from './components/TournamentIndex';
 const BASE = import.meta.env.BASE_URL;
 
 export default function TournamentIndexRoute() {
-  const [tournaments, setTournaments] = useState<TournamentsFile | null>(null);
-  const [manifest, setManifest] = useState<Manifest | null>(null);
+  // Both from main.tsx when it fetched them first: the first frame is the list.
+  const [tournaments, setTournaments] = useState<TournamentsFile | null>(peekTournaments);
+  const [manifest, setManifest] = useState<Manifest | null>(peekManifest);
   const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState(() => location.search);
 

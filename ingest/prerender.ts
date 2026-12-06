@@ -208,13 +208,16 @@ function headFor(url: string, title: string, description: string): string {
 }
 
 /**
- * The tab and Home Screen icon tags out of the built index.html: every
- * `<link rel="icon">`, the `apple-touch-icon` and the suggested Home Screen
- * name. For the two documents written from templates of their own.
+ * The head tags every document carries, out of the built index.html: every
+ * `<link rel="icon">`, the `apple-touch-icon`, the suggested Home Screen name
+ * and the inline opt-in to fading between pages. For the two documents
+ * written from templates of their own.
  */
-export function iconTags(template: string): string {
+export function sharedHeadTags(template: string): string {
   return (
-    template.match(/<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="apple-mobile-web-app-title"[^>]*>/g) ?? []
+    template.match(
+      /<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="apple-mobile-web-app-title"[^>]*>|<style id="page-transitions">[^<]*<\/style>/g,
+    ) ?? []
   ).join('');
 }
 
@@ -598,7 +601,7 @@ export function aboutPage(
   seasons: readonly SeasonCount[],
   legend: GraphFile,
   styleHref: string | null,
-  icons = '',
+  shared = '',
 ): string {
   const url = abs(`${BASE}about/`);
   const title = `About — ${SITE_NAME}`;
@@ -688,7 +691,7 @@ export function aboutPage(
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>${esc(title)}</title>
 ${style}
-${icons}
+${shared}
 ${headFor(url, title, description)}
 </head>
 <body>
@@ -800,7 +803,7 @@ ${figures.map(([unit, value]) => `<div><dt>${unit}</dt><dd>${n(value)}</dd></div
  * The one script names the missing path, as text. Without it the sentence
  * reads "this address" and nothing else changes.
  */
-export function notFoundPage(manifest: Manifest, recordKinds: number, styleHref: string | null, icons = ''): string {
+export function notFoundPage(manifest: Manifest, recordKinds: number, styleHref: string | null, shared = ''): string {
   const style = styleHref ? `<link rel="stylesheet" href="${esc(styleHref)}"/>` : '';
   const n = (v: number) => v.toLocaleString('en-US');
   const way = (href: string, figure: string, unit: string, name: string, what: string) =>
@@ -814,7 +817,7 @@ export function notFoundPage(manifest: Manifest, recordKinds: number, styleHref:
 <meta name="robots" content="noindex"/>
 <title>Page not found — ${esc(SITE_NAME)}</title>
 ${style}
-${icons}
+${shared}
 </head>
 <body>
 ${siteBarHtml(BASE, null)}
@@ -1449,9 +1452,12 @@ ${strip.length > 0 ? `<h2>Explore</h2>\n<ul>${strip.join('')}</ul>\n<p><a href="
     html = html.replace('</head>', () => `${preload}${page.head}</head>`);
     // The bar first, as the app will draw it: it is the page's way to the
     // other sections before the script runs, and the only one without it.
+    // Then the page, in the wrapper theme.css hides from a browser that will
+    // run the app, which draws a page of its own over it.
     html = html.replace(
       '<div id="root"></div>',
-      () => `<div id="root">${siteBarHtml(BASE, SECTION_OF[page.route])}${page.body}</div>`,
+      () =>
+        `<div id="root">${siteBarHtml(BASE, SECTION_OF[page.route])}<div class="prerendered">${page.body}</div></div>`,
     );
     // The static <title> in index.html is generic; each page overrides it.
     html = html.replace(/<title>.*?<\/title>/, () => `<title>${esc(page.title)}</title>`);
@@ -1471,9 +1477,10 @@ ${strip.length > 0 ? `<h2>Explore</h2>\n<ul>${strip.join('')}</ul>\n<p><a href="
   // The icons too, as Vite wrote them, base path included: index.html is the
   // one place they are listed, and without them these two pages had none at
   // all — not even the tab's — and a browser asked for a /favicon.ico that
-  // does not exist.
-  const icons = iconTags(template);
-  if (!icons) console.warn('  ! no icon tags found in index.html; /about/ and 404.html will have no icon');
+  // does not exist. And the fade between pages, which both ends must ask for.
+  const shared = sharedHeadTags(template);
+  if (!shared.includes('rel="icon"')) console.warn('  ! no icon tags found in index.html; /about/ and 404.html will have no icon');
+  if (!shared.includes('page-transitions')) console.warn('  ! no page-transitions style in index.html; /about/ and 404.html will not fade');
   // The legend's graph is the one `/` opens on, falling back as App.tsx does
   // when that country is not published.
   const opening = manifest.countries.find((c) => c.code === DEFAULT_COUNTRY) ?? manifest.countries[0];
@@ -1485,7 +1492,7 @@ ${strip.length > 0 ? `<h2>Explore</h2>\n<ul>${strip.join('')}</ul>\n<p><a href="
   await mkdir(path.join(DIST, 'about'), { recursive: true });
   await writeFile(
     path.join(DIST, 'about', 'index.html'),
-    aboutPage(manifest, seasonCounts(tournamentsFile.tournaments, hasField), legendGraph, styleHref, icons),
+    aboutPage(manifest, seasonCounts(tournamentsFile.tournaments, hasField), legendGraph, styleHref, shared),
   );
 
   // --- not found -------------------------------------------------------------
@@ -1493,7 +1500,7 @@ ${strip.length > 0 ? `<h2>Explore</h2>\n<ul>${strip.join('')}</ul>\n<p><a href="
   // page anyone should land on from a search.
   await writeFile(
     path.join(DIST, '404.html'),
-    notFoundPage(manifest, Object.keys(recordsFile.categories).length, styleHref, icons),
+    notFoundPage(manifest, Object.keys(recordsFile.categories).length, styleHref, shared),
   );
 
   // --- sitemap & robots ----------------------------------------------------

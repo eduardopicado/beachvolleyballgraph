@@ -34,6 +34,20 @@ async function failOnce(page: import('@playwright/test').Page, code: string) {
     return route.abort();
   });
 }
+/**
+ * Fail every request for a file until `recover` is called. A page's first
+ * load asks twice before it says anything: main.tsx fetches the page's files
+ * before drawing it, and the page asks again for any that did not arrive. One
+ * failed request there is a blip the page rides out (tested below), not a
+ * failure it shows.
+ */
+async function failUntilRecovered(page: import('@playwright/test').Page, url: string) {
+  let failing = true;
+  await page.route(url, (route) => (failing ? route.abort() : route.continue()));
+  return () => {
+    failing = false;
+  };
+}
 
 test('a failed switch says so, and shows nothing from the country before', async ({ page, jsErrors }) => {
   const m = manifest();
@@ -101,13 +115,23 @@ test('the next country loads as loading, not as the last one’s failure', async
 
 test('a first load that fails keeps the filters, and Try again recovers', async ({ page, jsErrors }) => {
   const { home } = slices();
-  await failOnce(page, home.code);
+  const recover = await failUntilRecovered(page, `**/v1/graphs/${home.code}-${DEFAULT_GENDER}.json`);
   await page.goto(`./${sliceSlug(home.name, DEFAULT_GENDER)}/`);
   await expect(page.getByRole('alert')).toContainText(`Could not load ${home.name} ${DRAW}`);
   // The reader can still go somewhere else...
   await expect(page.locator('.controls select')).toBeVisible();
   // ...or try this one again.
+  recover();
   await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('svg.graph')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  forgive(jsErrors);
+});
+
+test('a first load that fails once recovers by itself', async ({ page, jsErrors }) => {
+  const { home } = slices();
+  await failOnce(page, home.code);
+  await page.goto(`./${sliceSlug(home.name, DEFAULT_GENDER)}/`);
   await expect(page.locator('svg.graph')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
   forgive(jsErrors);
@@ -115,14 +139,10 @@ test('a first load that fails keeps the filters, and Try again recovers', async 
 
 test('a data index that fails offers Try again', async ({ page, jsErrors }) => {
   const { home } = slices();
-  let failed = false;
-  await page.route('**/v1/manifest.json', (route) => {
-    if (failed) return route.continue();
-    failed = true;
-    return route.abort();
-  });
+  const recover = await failUntilRecovered(page, '**/v1/manifest.json');
   await page.goto(`./${sliceSlug(home.name, DEFAULT_GENDER)}/`);
   await expect(page.getByRole('heading', { name: 'Data unavailable' })).toBeVisible();
+  recover();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.locator('svg.graph')).toBeVisible();
   forgive(jsErrors);

@@ -46,6 +46,10 @@ export type Phase =
 
 /** A load for `key` finished, either way. */
 export function settled(load: SliceLoad, key: string, outcome: { ok: true } | { ok: false; message: string }): SliceLoad {
+  // Already in: the same object, so React skips the render. The page starts
+  // ready when main.tsx fetched the slice first, and the fetch effect then
+  // finishes again from the cache.
+  if (outcome.ok && load.key === key && load.status === 'ready') return load;
   return outcome.ok
     ? { key, status: 'ready', attempt: load.attempt, message: null }
     : { key, status: 'failed', attempt: load.attempt, message: outcome.message };

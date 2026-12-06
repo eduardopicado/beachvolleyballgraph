@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from 'react';
 import type { EntriesFile } from '../../../shared/schema';
-import { fetchEntries } from './api';
+import { fetchEntries, peekEntries } from './api';
 
 export type EntriesState =
   | { status: 'loading' }
@@ -21,7 +21,11 @@ const LOADING: EntriesState = { status: 'loading' };
 export function useEntries(code: string | null): EntriesState | null {
   // Held with the code it answers, for the reason `useClassification` gives:
   // otherwise the first render after the code changes shows the old list.
-  const [held, setHeld] = useState<{ code: string; state: EntriesState } | null>(null);
+  // Ready from the first render when main.tsx fetched the list already.
+  const [held, setHeld] = useState<{ code: string; state: EntriesState } | null>(() => {
+    const data = code ? peekEntries(code) : null;
+    return code && data ? { code, state: { status: 'ready', data } } : null;
+  });
 
   useEffect(() => {
     if (!code) return;

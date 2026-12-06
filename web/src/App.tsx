@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AwayPartner, Gender, GraphFile, Manifest, MedalCounts, PlayerDetail, PlayersFile } from '../../shared/schema';
 import { GENDERS } from '../../shared/schema';
-import { fetchGraph, fetchManifest, fetchPlayers } from './lib/api';
+import { fetchGraph, fetchManifest, fetchPlayers, peekGraph, peekManifest, peekPlayers } from './lib/api';
 import { flagEmoji, formatMedals, plural } from './lib/format';
 import { CONTACT_EMAIL, DEFAULT_COUNTRY, DEFAULT_GENDER, SOURCE_NAME, SOURCE_URL, sliceHead } from '../../shared/site';
+import { resolveSlice, sliceAddress } from './lib/sliceAddress';
 import { Controls, MIN_TOGETHER_OPTIONS } from './components/Controls';
 import { filterByStrength } from './lib/filter';
 import { parseMinTogether } from './lib/params';
 import { indexPath } from './lib/indexRoute';
 import { recordsPagePath } from './lib/recordsRoute';
 import type { SearchablePlayer } from './lib/search';
-import { sliceSlug, slugFromPath } from '../../shared/slug';
+import { sliceSlug } from '../../shared/slug';
 import { PartnershipGraph } from './components/PartnershipGraph';
 import { PathPanel } from './components/PathPanel';
 import { indexPartnerships, pathEdgeKeys, pathNodeIds, findPath } from './lib/path';
@@ -32,15 +33,11 @@ function readUrl(): {
   pathTo: number | null;
 } {
   const params = new URLSearchParams(location.search);
-  const gender = params.get('gender');
   const player = Number(params.get('player'));
   const pathTo = Number(params.get('path'));
   return {
-    // The prerendered path ("/brazil-men/") is the canonical form; the query
-    // parameters stay supported so older links keep working.
-    slug: slugFromPath(location.pathname, import.meta.env.BASE_URL),
-    country: params.get('country'),
-    gender: gender === 'M' || gender === 'W' ? gender : null,
+    // The slice the address names, read as main.tsx reads it to fetch it early.
+    ...sliceAddress(location, import.meta.env.BASE_URL),
     player: Number.isFinite(player) && player > 0 ? player : null,
     min: parseMinTogether(params.get('min'), MIN_TOGETHER_OPTIONS),
     pathTo: Number.isFinite(pathTo) && pathTo > 0 ? pathTo : null,
@@ -74,15 +71,27 @@ export default function App() {
    * URL, so it gets the same treatment.
    */
   const atRoot = initial.slug === null && initial.country === null && initial.player === null;
-  const [manifest, setManifest] = useState<Manifest | null>(null);
+  /*
+   * Started from whatever main.tsx already fetched for this address: the
+   * index, and the slice it names. With them in hand the first frame is the
+   * finished page. Without them (a fetch that failed or is slow) the page
+   * starts empty and fills in as before.
+   */
+  const [manifest, setManifest] = useState<Manifest | null>(peekManifest);
+  const [first] = useState(() => {
+    const m = peekManifest();
+    return m ? resolveSlice(m, initial) : null;
+  });
   /** Why the data index did not load; the page cannot draw anything without it. */
   const [indexError, setIndexError] = useState<string | null>(null);
   /** Bumped by the index panel's "Try again", which reruns the fetch below. */
   const [indexAttempt, setIndexAttempt] = useState(0);
-  const [country, setCountry] = useState(initial.country ?? DEFAULT_COUNTRY);
-  const [gender, setGender] = useState<Gender>(initial.gender ?? DEFAULT_GENDER);
-  const [graph, setGraph] = useState<GraphFile | null>(null);
-  const [details, setDetails] = useState<PlayersFile | null>(null);
+  const [country, setCountry] = useState(first?.country ?? initial.country ?? DEFAULT_COUNTRY);
+  const [gender, setGender] = useState<Gender>(first?.gender ?? initial.gender ?? DEFAULT_GENDER);
+  const [graph, setGraph] = useState<GraphFile | null>(() => (first ? peekGraph(first.country, first.gender) : null));
+  const [details, setDetails] = useState<PlayersFile | null>(() =>
+    first ? peekPlayers(first.country, first.gender) : null,
+  );
   /**
    * The load of the slice last asked for; see lib/sliceLoad.ts. What the page
    * shows is `phase`, worked out from it, the slice wanted now and whether a
@@ -91,7 +100,9 @@ export default function App() {
    * after a change of country, which showed the old graph undimmed under the
    * new country's name.
    */
-  const [load, setLoad] = useState<SliceLoad>(NOT_STARTED);
+  const [load, setLoad] = useState<SliceLoad>(() =>
+    first && graph && details ? settled(NOT_STARTED, `${first.country}-${first.gender}`, { ok: true }) : NOT_STARTED,
+  );
   const want = `${country}-${gender}`;
   /**
    * What the slot beside the graph holds — nothing, a player's card, or the
@@ -132,34 +143,19 @@ export default function App() {
     fetchManifest()
       .then((m) => {
         setManifest(m);
-
-        // A prerendered path wins over the query string: it is the canonical URL.
-        if (initial.slug) {
-          for (const c of m.countries) {
-            for (const g of GENDERS) {
-              if (c.genders[g] && sliceSlug(c.name, g) === initial.slug) {
-                setCountry(c.code);
-                setGender(g);
-                return;
-              }
-            }
-          }
-        }
-        // Fall back if the requested slice does not exist in this build.
-        const known = m.countries.find((c) => c.code === country);
-        if (!known) {
-          const fallback = m.countries.find((c) => c.code === DEFAULT_COUNTRY) ?? m.countries[0];
-          if (fallback) setCountry(fallback.code);
-        }
+        // The slice this address names; see lib/sliceAddress.ts. Already the
+        // state when main.tsx fetched the index first, and then a no-op.
+        const slice = resolveSlice(m, initial);
+        setCountry(slice.country);
+        setGender(slice.gender);
       })
       .catch((e: Error) =>
         setIndexError(
           `Could not load the data index (${e.message}). If you are running locally, generate it first with \`npm run ingest\`.`,
         ),
       );
-    // Country is intentionally read once, at mount. A retry reads it again,
-    // which is still the country from the address: nothing can change it
-    // before the index has loaded.
+    // The address is read once, at mount. A retry reads it again, which is
+    // still right: nothing can change the slice before the index has loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [indexAttempt]);
 

@@ -39,12 +39,26 @@ const BASE = import.meta.env.BASE_URL;
 
 const cache = new Map<string, Promise<unknown>>();
 
+/**
+ * Every file that has arrived, by URL, readable without waiting.
+ *
+ * A promise can only be read after the render that asked for it: a component
+ * that starts with `useState(null)` and fills it from an effect draws itself
+ * once empty — "Loading…", or a graph page titled "BRA men" because the
+ * country names had not arrived — and once full. `main.tsx` fetches what a
+ * page's first screen needs before that page first draws, and the page reads
+ * it from here in its initial state, so the first frame is the finished one.
+ */
+const arrived = new Map<string, unknown>();
+
 function load<T>(url: string): Promise<T> {
   let hit = cache.get(url) as Promise<T> | undefined;
   if (!hit) {
-    hit = fetch(url).then((res) => {
+    hit = fetch(url).then(async (res) => {
       if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
-      return res.json() as Promise<T>;
+      const data = (await res.json()) as T;
+      arrived.set(url, data);
+      return data;
     });
     // A failed fetch must not be cached, or a transient blip is permanent.
     hit.catch(() => cache.delete(url));
@@ -53,13 +67,21 @@ function load<T>(url: string): Promise<T> {
   return hit;
 }
 
+/** What `load` would resolve to, if it already has; null otherwise. */
+function peek<T>(url: string): T | null {
+  return (arrived.get(url) as T | undefined) ?? null;
+}
+
 export const fetchManifest = () => load<Manifest>(manifestPath(BASE));
+export const peekManifest = () => peek<Manifest>(manifestPath(BASE));
 
 export const fetchGraph = (country: string, gender: Gender) =>
   load<GraphFile>(graphPath(BASE, country, gender));
+export const peekGraph = (country: string, gender: Gender) => peek<GraphFile>(graphPath(BASE, country, gender));
 
 export const fetchPlayers = (country: string, gender: Gender) =>
   load<PlayersFile>(playersPath(BASE, country, gender));
+export const peekPlayers = (country: string, gender: Gender) => peek<PlayersFile>(playersPath(BASE, country, gender));
 
 /**
  * The cross-country player index. Its own fetch, triggered by the first
@@ -75,9 +97,11 @@ export const fetchSearchIndex = () => load<SearchIndex>(searchPath(BASE));
  */
 export const fetchClassification = (code: string) =>
   load<ClassificationFile>(classificationPath(BASE, code));
+export const peekClassification = (code: string) => peek<ClassificationFile>(classificationPath(BASE, code));
 
 /** Who has entered a tournament that has no result yet. */
 export const fetchEntries = (code: string) => load<EntriesFile>(entriesPath(BASE, code));
+export const peekEntries = (code: string) => peek<EntriesFile>(entriesPath(BASE, code));
 
 /**
  * The tournament index on its own.
@@ -89,15 +113,19 @@ export const fetchEntries = (code: string) => load<EntriesFile>(entriesPath(BASE
  * both happen in one visit.
  */
 export const fetchTournaments = () => load<TournamentsFile>(tournamentsPath(BASE));
+export const peekTournaments = () => peek<TournamentsFile>(tournamentsPath(BASE));
 
 /** The archive's extremes, for `/records/`. Nothing else fetches it. */
 export const fetchRecords = () => load<RecordsFile>(recordsPath(BASE));
+export const peekRecords = () => peek<RecordsFile>(recordsPath(BASE));
 
 /** Which series each tournament belongs to. Small; most pages stop here. */
 export const fetchSeriesIndex = () => load<SeriesIndexFile>(seriesIndexPath(BASE));
+export const peekSeriesIndex = () => peek<SeriesIndexFile>(seriesIndexPath(BASE));
 
 /** One series and all its editions, fetched only when a page is in one. */
 export const fetchSeries = (slug: string) => load<SeriesFile>(seriesPath(BASE, slug));
+export const peekSeries = (slug: string) => peek<SeriesFile>(seriesPath(BASE, slug));
 
 /**
  * The two files behind an expanded season, fetched together because neither is
