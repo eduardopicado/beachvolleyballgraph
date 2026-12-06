@@ -20,7 +20,7 @@
  * the card that their own effects resolve.
  */
 
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 export interface LayerStack {
   /** Adds a layer on top; the returned function removes it, from wherever it is. */
@@ -70,11 +70,17 @@ function onKeyDown(event: KeyboardEvent) {
 export function useEscapeLayer(open: boolean, onEscape: () => void) {
   // The latest handler, so a new closure each render does not re-stack.
   const handler = useRef(onEscape);
-  useEffect(() => {
+  useLayoutEffect(() => {
     handler.current = onEscape;
   });
 
-  useEffect(() => {
+  // A layout effect, so the layer is live in the commit that draws it, before
+  // the browser paints it. A passive effect runs after the paint, in one pass
+  // with every other effect on the page, the graph's warm-up among them: a
+  // card drawn on arrival, from a link with `?player=`, could be on screen
+  // with Escape doing nothing yet. routing.spec's test of exactly that failed
+  // 5 times in 30.
+  useLayoutEffect(() => {
     if (!open) return;
     if (stack.size === 0) window.addEventListener('keydown', onKeyDown, true);
     const pop = stack.push(() => handler.current());
