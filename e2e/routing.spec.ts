@@ -304,6 +304,31 @@ test.describe('closing a profile opened from elsewhere', () => {
     await expect(page).toHaveURL(tournamentUrl);
   });
 
+  test('Escape works from the first frame the card is drawn in', async ({ page }) => {
+    // Pressed the moment the card is in the document, before the browser has
+    // painted it: as early as anyone could press it. The layer used to register
+    // in a passive effect, after the paint, and missed a press this early
+    // every time; "the same, via Escape" above caught it 5 times in 30.
+    await page.addInitScript(() => {
+      new MutationObserver((_, watch) => {
+        if (!document.querySelector('.player-card')) return;
+        watch.disconnect();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
+    const tournament = new URL(page.url()).pathname;
+    const paths: string[] = [];
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) paths.push(new URL(frame.url()).pathname);
+    });
+
+    await page.locator('.bands .pair button').first().click();
+    // Off to the player's graph, and straight back.
+    await expect.poll(() => paths.some((p) => p !== tournament)).toBe(true);
+    await expect.poll(() => paths.at(-1)).toBe(tournament);
+  });
+
   test('switching to someone else first means close just closes', async ({ page }) => {
     // The one-shot guard, and the reason this is not simply "go back if we
     // arrived with a player already selected": a reader who explores after
