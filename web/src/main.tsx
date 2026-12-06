@@ -112,8 +112,15 @@ async function page(): Promise<[ReactElement, Section]> {
  * nothing. On a tournament's draw switch, recorded at phone speed, it held
  * the finished page back by a further 150 ms (medians of five: 0.73 s against
  * 0.57 s).
+ *
+ * Asked of `document.activeViewTransition` first: Chrome sets it the moment
+ * the page is revealed, and the fade's animations only appear a frame later.
+ * A page drawn in between, which a busy machine allows, was faded twice; the
+ * e2e suite caught one in a full run. The animations stay as the answer for
+ * a browser without the property.
  */
 const arriving = () =>
+  document.activeViewTransition != null ||
   document
     .getAnimations()
     .some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition') ?? false);
