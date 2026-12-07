@@ -876,13 +876,26 @@ export interface EntryRow {
  * The player guard is the one every aggregation here applies: a row with a
  * missing, zero or self-paired player is not a team and is dropped without
  * being counted as a status — it is a broken row, not an unread state.
+ *
+ * A row that repeats one already listed for the tournament, the same pair
+ * with the same federation, points, route and state, is listed once and
+ * counted in `repeats`. VIS holds such twins under consecutive record numbers:
+ * Dubai 2027 had five, so both of its pages listed teams twice and said 34
+ * and 22 teams had entered, where 32 and 19 had. Measured over the archive
+ * (207,615 team rows, 7 December 2026): 209 extra rows on 122 tournaments.
+ * Rows of the same pair that differ in any of those are both kept, as
+ * `playersEnteredTwice` explains for two partners: nothing says which is real.
+ * Partnerships and classifications already counted these twins once.
  */
 export function aggregateEntries(teamRows: VisRow[]): {
   byTournament: Map<string, EntryRow[]>;
   dropped: Map<number, number>;
+  repeats: number;
 } {
   const byTournament = new Map<string, EntryRow[]>();
   const dropped = new Map<number, number>();
+  const listed = new Set<string>();
+  let repeats = 0;
   for (const row of teamRows) {
     const status = Number(row.Status ?? 0);
     const state = entryStatus(status);
@@ -894,8 +907,7 @@ export function aggregateEntries(teamRows: VisRow[]): {
     const b = Number(row.NoPlayer2);
     if (!Number.isFinite(a) || a <= 0 || !Number.isFinite(b) || b <= 0 || a === b) continue;
     const no = (row.NoTournament ?? '').trim();
-    const list = byTournament.get(no) ?? [];
-    list.push({
+    const entry: EntryRow = {
       a,
       b,
       federation: (row.FederationCode ?? '').trim(),
@@ -903,10 +915,18 @@ export function aggregateEntries(teamRows: VisRow[]): {
       tech: pointsOf(row.TechnicalPoints),
       route: ENTRY_ROUTE[Number(row.Type ?? 0)] ?? null,
       withdrawal: state === 'in' ? null : state,
-    });
+    };
+    const key = JSON.stringify([no, Math.min(a, b), Math.max(a, b), entry.federation, entry.entry, entry.tech, entry.route, entry.withdrawal]);
+    if (listed.has(key)) {
+      repeats++;
+      continue;
+    }
+    listed.add(key);
+    const list = byTournament.get(no) ?? [];
+    list.push(entry);
     byTournament.set(no, list);
   }
-  return { byTournament, dropped };
+  return { byTournament, dropped, repeats };
 }
 
 /**

@@ -872,7 +872,7 @@ export async function writeTree(
   // with `entryStatus` and `ENTRY_ROUTE` in build.ts. Status 1 rows -- entries
   // superseded by a later one -- are the ones that made one player appear in
   // three different pairs before this filter existed.
-  const { byTournament: entriesByTournament, dropped } = aggregateEntries(teamRows);
+  const { byTournament: entriesByTournament, dropped, repeats } = aggregateEntries(teamRows);
   if (dropped.size > 0) {
     const detail = [...dropped]
       .sort(([a], [b]) => a - b)
@@ -880,6 +880,7 @@ export async function writeTree(
       .join(', ');
     log('entries', `not published: ${detail}`);
   }
+  if (repeats > 0) log('entries', `${repeats} rows repeating one already listed, listed once`);
 
   let entryFiles = 0;
   let entryTeams = 0;
