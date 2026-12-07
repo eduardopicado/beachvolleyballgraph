@@ -247,6 +247,17 @@ test.describe('fades', () => {
     expect(await fadedOf(page)).toEqual([]);
   });
 
+  test('not a page drawn after the browser says it is fading in, before the fade has a frame', async ({ page }) => {
+    // That window is a frame long, too short to land in on purpose, so the
+    // browser is made to report a transition that has not drawn anything yet.
+    await page.addInitScript(() =>
+      Object.defineProperty(Document.prototype, 'activeViewTransition', { configurable: true, get: () => ({}) }),
+    );
+    await page.goto('./');
+    await expect(page.getByRole('heading', { level: 1, name: 'Brazil men' })).toBeVisible();
+    expect(await fadedOf(page)).toEqual([]);
+  });
+
   test('between pages, asked for inline in every document', async ({ request }) => {
     // Inline, because asked in the stylesheet the fade was dropped on about one
     // switch in nine, with an uncaught error; see index.html.
