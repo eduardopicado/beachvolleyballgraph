@@ -250,6 +250,18 @@ two careers. They are not the only rows of the kind: across the events we
 publish, 19 played team rows name 12 player numbers that have no record, and we
 can send the list.
 
+One that is live rather than historical. The Dubai 2027 World Series entry
+lists hold five teams twice, each under two consecutive team numbers with
+every field the same: in the men's draw Boermans and de Groot (3178621 and
+3178622) and Luini and Immers (3178623 and 3178624), and in the women's Cao and
+Dong (3178606 and 3178609), Kadeliye and Qi (3178610 and 3178613), and Michelle
+and Corrales (3178619 and 3178620). Each looks like one registration saved
+twice. Beside them, the Latvian pair Tina and Anastasija shows what I take to
+be the usual correction — 3178625 at `Status` 1 and 3178626 at 0 — so setting
+one row of each twin to 1 would bring them in line. Counted on 7 December
+2026, 209 rows like these sit on 122 tournaments across the archive. I now list
+a repeated row once, but I can send the full list.
+
 Thirty-seven player records have a `FirstName` of exactly `"..."` — three full
 stops where a given name should be — and thirty of those men played FIVB
 events, so the entry lists that named them presumably still exist. An empty
@@ -528,8 +540,9 @@ the raw candidate list), §21 (two names and the word `or`), §22 (`"..."` as a
 first name), §23 (the gender letter in a tournament code), §24 (team rows
 crediting one sister for the other's results), §25 (the `01` country codes
 and Ostende's reversed dates), §28 (Talita Antunes's results under a
-number with no record) and §29 (cleanup notes in `TeamName`, and the one on
-the record holding Saaga Malosa's result). That is the whole reporting list at the end of
+number with no record), §29 (cleanup notes in `TeamName`, and the one on
+the record holding Saaga Malosa's result) and §30 (the same team entered twice,
+identically, on the Dubai 2027 lists). That is the whole reporting list at the end of
 that document. If a new one is found, add it here too.
 
 **Request 6 is not on that list and never will be**, because it is not a

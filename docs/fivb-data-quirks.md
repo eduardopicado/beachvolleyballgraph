@@ -2062,6 +2062,43 @@ removed, and which birth year is right. FIVB's to settle; reported in the email.
 
 ---
 
+## 30. The same team entered twice, identically
+
+**What.** On the Beach World Series Dubai 2027 lists (`MDUB2027`, tournament
+9584; `WDUB2027`, 9585) five teams are held twice: two rows under consecutive
+team numbers, both `Status` 0, and equal in every field an entry list reads —
+federation, `Type`, and no entry or technical points on either. Men:
+Boermans/de Groot (3178621, 3178622) and Luini/Immers (3178623, 3178624).
+Women: Cao/Dong (3178606, 3178609), Kadeliye/Qi (3178610, 3178613) and
+Michelle/Corrales (3178619, 3178620). Their `Version`s run consecutively too
+(4364188 then 4364189 for Boermans/de Groot), so each looks like one
+registration saved twice. The same women's list shows FIVB's usual correction
+beside them: Tina/Anastasija (LAT) on 3178625 at `Status` 1 and 3178626 at 0,
+the superseded row marked as §26 describes.
+
+**How widespread.** Over the archive (207,615 team rows, 7 December 2026),
+209 rows repeat another row of the same pair on the same tournament in every
+field an entry list publishes, across 122 tournaments. A further 268 pairs hold
+two rows that *differ* — entered and withdrawn, two routes, two sets of
+points. Those are not this, and are left as §27 leaves a player's two entries.
+
+**What it did.** Both Dubai pages listed the five teams twice and counted
+them: "34 teams entered" where 32 had, and 22 where 19 had. Nothing else was
+affected. Partnerships already fold a pair's rows on one tournament into one
+(the 7 same-pair cases §27 mentions), and none of the 1,614 published
+classifications lists a pair twice.
+
+**Handled in.** `aggregateEntries` in `ingest/build.ts` (#256) lists a row that
+repeats one already listed — same pair in either order, federation, points,
+route and state — once, and the run log counts them: `entries  209 rows
+repeating one already listed, listed once`. Rows that differ in any of those
+are all kept.
+
+**Still open.** Which row of each twin FIVB means to keep, or whether to set
+one to `Status` 1 as it does elsewhere. FIVB's to settle; reported in the email.
+
+---
+
 ## Reporting these upstream
 
 Most of the above is ours to work around. These are the ones worth raising with
@@ -2166,6 +2203,11 @@ FIVB if a channel opens up (see the contact address in `shared/site.ts`):
   marked `###DO NOT USE###` (161781) is the one holding his result, and the
   same-name record (190081) holds none and a birth year one later. Following
   the note as written would delete his history. Ids for all 23 in the section.
+
+- **§30**, the same team entered twice with every field equal, under
+  consecutive team numbers: five teams on the Dubai 2027 lists today (numbers
+  in the section), 209 such rows on 122 tournaments across the archive. The
+  fix FIVB already uses elsewhere would do it: `Status` 1 on one row of each.
 
 Everything in this list is worked around already. Raising them is about the
 archive being better for everyone reading it, not about unblocking this site.
