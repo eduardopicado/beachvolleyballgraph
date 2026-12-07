@@ -869,8 +869,8 @@ export async function writeTree(
    */
   await mkdir(path.join(dir, 'entries'), { recursive: true });
   // What each `Status` and `Type` value means, and the evidence for it, lives
-  // with `entryStatus` and `ENTRY_ROUTE` in build.ts. Status 1 rows -- entries
-  // superseded by a later one -- are the ones that made one player appear in
+  // with `entryStatus` and `ENTRY_ROUTE` in build.ts. Status 1 rows -- teams
+  // VIS documents as deleted -- are the ones that made one player appear in
   // three different pairs before this filter existed.
   const { byTournament: entriesByTournament, dropped, repeats } = aggregateEntries(teamRows);
   if (dropped.size > 0) {

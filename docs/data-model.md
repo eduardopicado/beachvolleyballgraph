@@ -431,16 +431,19 @@ points break their ties, which is the order the file is in — confirmed against
 FIVB's own list, where Schinko's 788 technical points beat Saucedo's 744 on an
 equal 464 entry points.
 
-**`route` is how a team got in when not by ranking**, decoded from
-`BeachTeam.Type` against FIVB's published entry lists: `WC` wild card, `QWC`
-qualification wild card, `CS` continental slot, `OV` open vacancy. The ordinary
-route carries no label, which is why the slot is absent on most rows.
+**`route` is how a team got in when not by ranking**, from `BeachTeam.Type`
+as VIS's `BeachTeamType` enum names it: `WC` wild card, `QWC` qualification
+wild card, `CS` confederation spot, `OV` organizer vacancy. The ordinary route
+carries no label, which is why the slot is absent on most rows. The enum's
+other routes (technical wild card, late entry, reserve, host team,
+confederation pick, federation spot) are not labelled yet; see `ENTRY_ROUTE`.
 
 **`withdrawn` is kept rather than dropped** because an entry list a week out is
 read to see who is coming, and "was coming, is not" is part of that answer.
-The reason is `BeachTeam.Status` decoded — `withdrawn`, `medical`, `late` —
-each matched against FIVB's own list for one event. Status 1, an entry
-superseded by a later one, is published nowhere, including by FIVB. Quirks §26.
+The reason is `BeachTeam.Status` — `withdrawn`, `medical`, `late` — the
+first two as VIS's `BeachTeamStatus` enum documents them, the third read off
+FIVB's own list. Status 1, which the enum documents as a deleted team, is
+published nowhere, including by FIVB. Quirks §26.
 Absent when nobody withdrew.
 
 **Written even when nobody has entered.** The 2027 World Championships had zero

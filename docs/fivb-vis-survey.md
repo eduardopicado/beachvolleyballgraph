@@ -135,10 +135,15 @@ two is among them. So they are not empty; they are not ours.
 | `StatusText` | "Text about the last status change." |
 
 `Status` itself we do get, and it is what the entry list's withdrawal reasons
-are built from — 2 is a withdrawal and 3 a medical certificate, decoded against
-FIVB's own published list in the `WITHDRAWAL` table in `ingest/main.ts`, since
-VIS publishes no enum for it. What we cannot see is **when** a team pulled out,
-or FIVB's own text for why.
+are built from — 2 is a withdrawal and 3 one with a medical certificate, read
+by `entryStatus` in `ingest/build.ts`. Its meanings are documented, as the
+`BeachTeamStatus` enum (0 registered, 1 deleted, 2 withdrawn, 3 withdrawn with
+a medical certificate), and `Type` has its own as `BeachTeamType`; this survey
+missed both pages, and the values were first decoded against FIVB's published
+lists instead (quirks §26). The enum stops at 3: 4 and 5 occur and are not in
+it. What we cannot see is **when** a team pulled out, or FIVB's own text for
+why. `DeletedDT`, the date a deleted team was deleted, is withheld the same
+way.
 fivbeach.com shows both, so the data is there and the access level is the only
 thing between us and it.
 

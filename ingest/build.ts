@@ -795,26 +795,38 @@ export type EntryStatus = 'in' | WithdrawalReason;
 /**
  * `BeachTeam.Status` -> what the row is, or null for a row that is not shown.
  *
- * There is no published enum, so every value here was read from outside, by
- * putting FIVB's own entry list for one event beside what VIS returns for it:
+ * VIS documents four values, as the `BeachTeamStatus` enum of its web service
+ * documentation (https://www.fivb.org/VisSDK/VisWebService/BeachTeamStatus.html):
  *
- *   0  in the tournament — main draw, qualification or reserve, all of which
- *      can end up playing. 45 rows against the 12 + 16 + 17 FIVB showed.
- *   2  withdrawn; 3  medical certificate — three of each, exactly as listed.
+ *   0  Registered: in the tournament, main draw, qualification or reserve, all
+ *      of which can end up playing.
+ *   1  Deleted: "the team has been deleted". Returns null, as FIVB shows these
+ *      nowhere: on 7 December 2026 its Itapema 2026 men's page listed the 100
+ *      rows at 0 and the 7 at 2 and 3, and none of the five at 1.
+ *   2  Withdrawn.
+ *   3  WithdrawnWithMedicalCert: withdrawn, with a medical certificate.
+ *
+ * and two it does not:
+ *
  *   4  a late withdrawal. Read on 17 September 2026 off a team FIVB's page
  *      lists as "Late": their row had gone from 0 to 4 two days earlier,
  *      *after* this site had shown them entered, and this function's
  *      predecessor dropped them without a word. Across the archive Status 4
- *      holds 1,037 rows and not one carries a placement, which is what a
+ *      holds 1,040 rows and not one carries a placement, which is what a
  *      withdrawal looks like and nothing else does.
- *   1  an entry superseded by a later one; 5  unread. Both return null and
- *      are counted by the caller, so the next unknown value is a line in the
- *      run log rather than a team vanishing from a page.
+ *   5  unread. Returns null and is counted by the caller, so the next unknown
+ *      value is a line in the run log rather than a team vanishing from a page.
  *
- * Measured over the archive (206,934 team rows, 17 September 2026), 0 is the
- * only value that ever carries a placement; the other five are rank 0 on all
- * but 8. That is the check that keeps a wrong reading here from crediting a
- * result to a team that never played.
+ * 0, 2 and 3 were first read from outside, by putting FIVB's own entry list
+ * for Corigliano Rossano beside what VIS returned for it (45 rows at 0 against
+ * the 12 + 16 + 17 FIVB showed, three each at 2 and 3), before the enum page
+ * was found; it agrees. 1 was then taken for an entry superseded by a later
+ * one, which the enum corrects: the five Itapema rows at 1 have no later row.
+ *
+ * Measured over the archive (207,615 team rows, 7 December 2026), 0 carries
+ * 138,361 placements and every other value none, except 8 rows at 5. That is
+ * the check that keeps a wrong reading here from crediting a result to a team
+ * that never played.
  */
 const ENTRY_STATUS: Record<number, EntryStatus> = {
   0: 'in',
@@ -830,13 +842,19 @@ export function entryStatus(status: number): EntryStatus | null {
 /**
  * FIVB's `Type` -> the entry route their own list badges.
  *
- * Decoded against their published entry list for Corigliano Rossano, team by
- * team: the one Type 1 is its wild card, the one Type 6 its qualification wild
- * card, the one Type 9 its continental slot and all four Type 10 rows its open
- * vacancies. Every other value is the ordinary ranking route and gets no badge
- * — including Type 4, which is *not* a category: across the archive it carries
- * both placements and rank-0 rows, and its matching the withdrawn count on one
- * tournament was a coincidence.
+ * VIS documents 0 to 10 as the `BeachTeamType` enum
+ * (https://www.fivb.org/VisSDK/VisWebService/BeachTeamType.html). The four
+ * badged here were decoded against FIVB's published list for Corigliano
+ * Rossano, team by team, before that page was found, and match it: 1 WildCard,
+ * 6 QualificationWildCard, 9 ConfederationSpot ("reserved for a team from a
+ * confederation selection round") and 10 OrganizerVacancy ("its federation
+ * organizes a tournament in the World Tour").
+ *
+ * No badge yet for the others: 0 Normal, 2 TechnicalWildCard, 3 LateEntry,
+ * 4 Reserve, 5 HostTeam, 7 Confederation ("selected by the confederation") and
+ * 8 FederationSpot, nor for 11, which the enum does not list. Rows per value
+ * over the archive (207,615, 7 December 2026): 0 201,068; 1 2,684; 2 34;
+ * 3 161; 4 1,864; 5 131; 6 785; 7 56; 8 66; 9 432; 10 316; 11 18.
  */
 export const ENTRY_ROUTE: Record<number, EntryRoute> = { 1: 'WC', 6: 'QWC', 9: 'CS', 10: 'OV' };
 
