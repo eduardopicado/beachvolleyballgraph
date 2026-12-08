@@ -257,8 +257,8 @@ every field the same: in the men's draw Boermans and de Groot (3178621 and
 Dong (3178606 and 3178609), Kadeliye and Qi (3178610 and 3178613), and Michelle
 and Corrales (3178619 and 3178620). Each looks like one registration saved
 twice. Beside them, the Latvian pair Tina and Anastasija shows what I take to
-be the usual correction — 3178625 at `Status` 1 and 3178626 at 0 — so setting
-one row of each twin to 1 would bring them in line. Counted on 7 December
+be the usual correction — 3178625 at `Status` 1, deleted, and 3178626 at 0 — so
+deleting one row of each twin the same way would bring them in line. Counted on 7 December
 2026, 209 rows like these sit on 122 tournaments across the archive. I now list
 a repeated row once, but I can send the full list.
 
@@ -302,56 +302,53 @@ WCHs" or similar. I maintain a hand-written list of hosts to fill that gap, and
 so, I suspect, does everyone else working with the archive. Populating that one
 field would retire all of those lists at once.
 
-**5. What do `Status` and `Type` mean on a team entry, and may I have
+**5. What do `Status` 4 and 5 mean on a team entry, and may I have
 `StatusDate` and `StatusText`?** I publish entry lists for events that have not
-been played yet, and three things on `BeachTeam` decide what those pages can
-say.
+been played yet, and `BeachTeam.Status` decides what those pages say about each
+team. Your documentation gives four values as the `BeachTeamStatus` enum, and I
+read them as it says: 0 registered, 1 deleted and not shown, 2 withdrawn, 3
+withdrawn with a medical certificate. Your own page agrees: on 7 December the
+Itapema 2026 men's list showed the 100 rows at 0 as entered, the seven at 2 and
+3 as withdrawn, and none of the five at 1. I should admit I first decoded these
+from your pages, before finding that one, and had 1 down as an entry superseded
+by a later one; the five Itapema rows at 1 have no later entry, which is what
+sent me looking.
 
-`Status` is the one I rely on most, and every value of it I use was read from
-outside, by putting your own published entry list beside what VIS returns for
-the same event. **Could you confirm, or correct, this reading?**
+Two values occur that the enum does not list, and these are what I would like
+to ask about.
 
-| `Status` | I read it as | How |
-|---:|---|---|
-| 0 | in the tournament — main draw, qualification or reserve | BPT Futures Corigliano Rossano, 10 September 2026: 45 rows against the 12 + 16 + 17 your page showed |
-| 1 | an entry superseded by a later one; not shown | never carries a placement; you publish none of these |
-| 2 | withdrawn | three rows against your three withdrawals, same list |
-| 3 | medical certificate | three rows against your three medical certificates |
-| 4 | a late withdrawal | see below |
-| 5 | **unknown to me** — 731 rows across the archive, none with a placement | not shown, for want of a meaning |
+**4** holds 1,040 rows across the archive, none with a placement. I got it wrong
+first. On 14 September the Corigliano Rossano list I show had Marco Ulisse and
+Giacomo Spadoni entered on 840 points; on the 15th they were gone from it. Team
+3174416 had moved from `Status` 0 to `Status` 4, a value I was not showing, so
+the pair simply vanished from the page overnight. On the 17th your page listed
+them under withdrawals with the reason **"Late"**, which is what I now show. So
+a late withdrawal is my reading; but "late" is your word from one page, and I
+would rather have it from you than infer it again.
 
-The fourth line is the one I would most like checked, because I got it wrong
-first. On 14 September the Corigliano list I show had Marco Ulisse and Giacomo
-Spadoni entered on 840 points; on the 15th they were gone from it. Their row had
-not been deleted and they had not withdrawn as far as my reading knew — team
-3174416 had moved from `Status` 0 to `Status` 4, a value I was treating like 1
-and not showing, so the pair simply vanished from the page overnight. On the
-17th your page listed them under withdrawals with the reason **"Late"**, which
-is what I now show. Across the archive, 4 holds 1,037 rows and not one has a
-placement, so a withdrawal is the shape it has; but "late" is your word from one
-page, and I would rather have it from you than infer it again.
+**5** holds 732 rows, 8 of them with a placement, and I have never seen one
+change while I watched. I do not show these. If 5 is anything a reader should
+see, a page of mine is quietly leaving a team out, which is the reason for
+asking rather than carrying on.
 
-If any line of that table is wrong, a page of mine is quietly saying the wrong
-thing about somebody's withdrawal, which is the reason for asking rather than
-carrying on.
-
-Two related questions follow from it. **Is there a published meaning for
-`Type`?** I read 1 as a wild card, 6 as a qualification wild card, 9 as a
-continental quota place and 10 as an open vacancy, decoded against the same
-event, and I show those four as badges. Every other value I treat as "entered
-on ranking" and show nothing, which is safe only if none of them means
-something I ought to be showing. **And how is the main draw, qualification and
-reserve split actually derived?** All 45 of those teams share `Status` 0, so
-whatever separates the 12 from the 16 from the 17 is not in the rows I can see.
-Ordering by `EntryPoints` and cutting at `NbTeamsMainDraw` reproduces your
-split on most events and not all, so I currently do not draw the line at all.
+Two related questions. **`Type` has one value outside its enum too.**
+`BeachTeamType` documents 0 to 10, and I show the routes your own list badges:
+wild card (1), qualification wild card (6), confederation spot (9) and
+organizer vacancy (10). Value 11 occurs on 18 rows; is it something a reader
+should be told? **And how is the main draw, qualification and reserve split
+actually derived?** On 10 September all 45 Corigliano teams shared `Status` 0,
+so whatever separated the 12 from the 16 from the 17 your page showed is not in
+the rows I can see. Ordering by `EntryPoints` and cutting at `NbTeamsMainDraw`
+reproduces your split on most events and not all, so I currently do not draw
+the line at all.
 
 Last, the small one. `StatusDate` and `StatusText` are documented on
 `BeachTeam` as the date of the last status change and the text about it, and
 neither is returned to me — not empty, absent, the same way an unknown field
-name is. Your own site shows a reason beside each withdrawn team, so the text
-is evidently there. Access to those two would let an entry list say when a team
-pulled out and why, in your words rather than my paraphrase of a number.
+name is. `DeletedDT` behaves the same. Your own site shows a reason beside each
+withdrawn team, so the text is evidently there. Access to those would let an
+entry list say when a team pulled out and why, in your words rather than my
+paraphrase of a number.
 
 **6. May I show your photographs?** This one is a permission request rather
 than a question about the data.
@@ -432,14 +429,17 @@ may see, gives 88 attributes for `BeachTeam` and neither is among them.
 straight before sending: "you are not returning this field" is a different
 sentence from "this field is empty", and only one of them is true.
 
-**Why request 5 leads with the enums rather than the field access.** The two
-dates are the small ask and the easy one to say yes to; the meaning of `Status`
-and `Type` is the part that actually protects readers from being told something
-false. Every value in that request was decoded by comparing FIVB's own
-published entry list for one event against what VIS returns for it, and the
-counts are quoted so they can check the reading in a minute rather than take it
-on trust — the same footing as request 4. If the reply corrects even one of
-those values, the mail has paid for itself.
+**Why request 5 asks only about the values the documentation leaves out.**
+Earlier drafts asked FIVB to confirm a table of every `Status` and `Type`
+value, decoded by putting their published lists beside VIS. Both are in fact
+documented, as the `BeachTeamStatus` and `BeachTeamType` enums of the VIS web
+service documentation, a page the survey missed until 7 December 2026; asking
+FIVB to confirm what their own documentation says would have read as not having
+looked. The enums confirmed 0, 2, 3 and the four badged types and corrected 1
+(deleted, not superseded), so the mail says so and asks only about 4, 5 and
+11, which the enums do not list. The meaning of those is still the part that
+protects readers from being told something false; the field access is the easy
+ask to say yes to.
 
 **Those counts are dated, and they have to stay dated.** An entry list moves
 every day until the deadline: Corigliano stood at 45 entered with three
@@ -452,16 +452,15 @@ Re-checking it before sending is cheap; quietly refreshing the figures without
 the date is not, because the whole point of request 5 is that they can
 reproduce the comparison.
 
-**The `Status` table is a request for confirmation, not a report of a gap.**
-An earlier draft said 4 could not be read at all; it has since been read off
+**Status 4 is asked as a reading to confirm, 5 as an honest blank.** An
+earlier draft said 4 could not be read at all; it has since been read off
 FIVB's own page (Ulisse/Spadoni listed under withdrawals as "Late", 17
-September) and the site shows it that way. So the ask is now "is this table
-right", with 5 as the one honest blank. The Ulisse/Spadoni story stays because
-it is the easiest thing in the mail for FIVB to verify — a team number and two
-dates — and the easiest to be embarrassed by if the row has moved again:
-re-check team 3174416 before sending, and if it has changed state, describe
-what it is then, not what it was. Quirks §26 holds the archive-wide numbers the
-table quotes.
+September) and the site shows it that way. The Ulisse/Spadoni story stays
+because it is the easiest thing in the mail for FIVB to verify — a team number
+and two dates — and the easiest to be embarrassed by if the row has moved
+again: re-check team 3174416 before sending (still `Status` 4 on 8 December
+2026), and if it has changed state, describe what it is then, not what it was.
+Quirks §26 holds the archive-wide numbers the request quotes.
 
 **The main-draw split is asked as an open question on purpose.** An earlier
 attempt at it here asserted a rule — order by `EntryPoints`, cut at

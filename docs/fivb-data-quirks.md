@@ -2091,7 +2091,7 @@ Michelle/Corrales (3178619, 3178620). Their `Version`s run consecutively too
 (4364188 then 4364189 for Boermans/de Groot), so each looks like one
 registration saved twice. The same women's list shows FIVB's usual correction
 beside them: Tina/Anastasija (LAT) on 3178625 at `Status` 1 and 3178626 at 0,
-the superseded row marked as §26 describes.
+one row deleted as §26 describes.
 
 **How widespread.** Over the archive (207,615 team rows, 7 December 2026),
 209 rows repeat another row of the same pair on the same tournament in every
