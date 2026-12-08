@@ -2,7 +2,43 @@
   "code": "MJOA2027",
   "gender": "M",
   "teams": [
-
+    [104142,179122,"LAT",null,null],
+    [125329,134415,"CHI",null,null],
+    [133285,145393,"BRA",null,null],
+    [139640,142473,"AUT",null,null],
+    [142889,183549,"BRA",null,null],
+    [147009,156493,"BRA",null,null],
+    [153247,177303,"FRA",null,null],
+    [153921,164474,"POR",null,null],
+    [160555,166274,"SWE",null,null],
+    [171940,202200,"SWE",null,null],
+    [175205,146455,"FRA",null,null],
+    [179478,184095,"FRA",null,null]
   ],
-  "players": {}
+  "players": {
+    "104142": "Martins Plavins",
+    "125329": "Marco Grimalt",
+    "133285": "Evandro Gonçalves Oliveira Júnior",
+    "134415": "Esteban Grimalt",
+    "139640": "Philipp Waller",
+    "142473": "Moritz Pristauz-Telsnigg",
+    "142889": "George Souto Maior Wanderley",
+    "145393": "Arthur Diego Mariano Lanci",
+    "146455": "Arnaud Gauthier-Rat",
+    "147009": "Andre Loyola Stein",
+    "153247": "Rémi Bassereau",
+    "153921": "Joao Pedrosa",
+    "156493": "Renato Andrew Lima de Carvalho",
+    "160555": "David Åhman",
+    "164474": "Hugo Campos",
+    "166274": "Jonatan Hellvig",
+    "171940": "Jacob Hölting Nilsson",
+    "175205": "Téo Rotar",
+    "177303": "Calvin Aye",
+    "179122": "Kristians Fokerots",
+    "179478": "Elouan Chouikh-Barbez",
+    "183549": "Pedro Augusto Sousa De Oliveira",
+    "184095": "Joadel Gardoque",
+    "202200": "Elmer Andersson"
+  }
 }

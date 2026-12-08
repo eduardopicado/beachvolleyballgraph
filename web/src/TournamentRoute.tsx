@@ -23,8 +23,18 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { Gender, Manifest, SeriesFile, Tier, TournamentsFile } from '../../shared/schema';
 import { readFacts } from './lib/tournamentRoute';
-import { fetchManifest, fetchSeries, fetchSeriesIndex, fetchTournaments } from './lib/api';
+import {
+  fetchManifest,
+  fetchSeries,
+  fetchSeriesIndex,
+  fetchTournaments,
+  peekManifest,
+  peekSeries,
+  peekSeriesIndex,
+  peekTournaments,
+} from './lib/api';
 import { sliceSlug, tournamentPath } from '../../shared/slug';
+import { SITE_NAME } from '../../shared/site';
 import { indexPath, paramsFor } from './lib/indexRoute';
 import { buildIndex, drawCounterpart } from './lib/tournamentIndex';
 import { useClassification } from './lib/useClassification';
@@ -60,8 +70,9 @@ interface Resolved {
 
 export default function TournamentRoute({ slug }: { slug: string }) {
   const facts = useMemo(() => readFacts(slug), [slug]);
-  const [tournaments, setTournaments] = useState<TournamentsFile | null>(null);
-  const [manifest, setManifest] = useState<Manifest | null>(null);
+  // Needed only without facts, when main.tsx fetched both before drawing.
+  const [tournaments, setTournaments] = useState<TournamentsFile | null>(peekTournaments);
+  const [manifest, setManifest] = useState<Manifest | null>(peekManifest);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -132,7 +143,14 @@ export default function TournamentRoute({ slug }: { slug: string }) {
    * page without its edition list rather than without its classification,
    * which is the half that matters.
    */
-  const [series, setSeries] = useState<SeriesFile[]>([]);
+  // The editions already fetched by main.tsx, so the list is on the first frame
+  // rather than appearing under it a moment later.
+  const [series, setSeries] = useState<SeriesFile[]>(() => {
+    const index = facts ? peekSeriesIndex() : null;
+    if (!facts || !index) return [];
+    const files = (index.of[facts.code] ?? []).map(peekSeries);
+    return files.every((f): f is SeriesFile => f !== null) ? files : [];
+  });
   useEffect(() => {
     const code = found?.code;
     if (!code) return;
@@ -150,7 +168,7 @@ export default function TournamentRoute({ slug }: { slug: string }) {
   }, [found?.code]);
 
   useEffect(() => {
-    if (found) document.title = `${found.name} ${found.season} — Beach Volleyball Partnership Graph`;
+    if (found) document.title = `${found.name} ${found.season} — ${SITE_NAME}`;
   }, [found]);
 
   const iso2Of = useMemo(() => (federation: string) => found?.federation(federation)?.[1] ?? null, [found]);
@@ -203,7 +221,6 @@ export default function TournamentRoute({ slug }: { slug: string }) {
       tournament={data}
       state={classification}
       iso2Of={iso2Of}
-      homeHref={BASE}
       indexHref={`${indexPath(BASE)}?${paramsFor({
         gender: found.gender,
         season: found.season,

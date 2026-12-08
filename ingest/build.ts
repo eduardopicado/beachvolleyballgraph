@@ -795,26 +795,38 @@ export type EntryStatus = 'in' | WithdrawalReason;
 /**
  * `BeachTeam.Status` -> what the row is, or null for a row that is not shown.
  *
- * There is no published enum, so every value here was read from outside, by
- * putting FIVB's own entry list for one event beside what VIS returns for it:
+ * VIS documents four values, as the `BeachTeamStatus` enum of its web service
+ * documentation (https://www.fivb.org/VisSDK/VisWebService/BeachTeamStatus.html):
  *
- *   0  in the tournament — main draw, qualification or reserve, all of which
- *      can end up playing. 45 rows against the 12 + 16 + 17 FIVB showed.
- *   2  withdrawn; 3  medical certificate — three of each, exactly as listed.
+ *   0  Registered: in the tournament, main draw, qualification or reserve, all
+ *      of which can end up playing.
+ *   1  Deleted: "the team has been deleted". Returns null, as FIVB shows these
+ *      nowhere: on 7 December 2026 its Itapema 2026 men's page listed the 100
+ *      rows at 0 and the 7 at 2 and 3, and none of the five at 1.
+ *   2  Withdrawn.
+ *   3  WithdrawnWithMedicalCert: withdrawn, with a medical certificate.
+ *
+ * and two it does not:
+ *
  *   4  a late withdrawal. Read on 17 September 2026 off a team FIVB's page
  *      lists as "Late": their row had gone from 0 to 4 two days earlier,
  *      *after* this site had shown them entered, and this function's
  *      predecessor dropped them without a word. Across the archive Status 4
- *      holds 1,037 rows and not one carries a placement, which is what a
+ *      holds 1,040 rows and not one carries a placement, which is what a
  *      withdrawal looks like and nothing else does.
- *   1  an entry superseded by a later one; 5  unread. Both return null and
- *      are counted by the caller, so the next unknown value is a line in the
- *      run log rather than a team vanishing from a page.
+ *   5  unread. Returns null and is counted by the caller, so the next unknown
+ *      value is a line in the run log rather than a team vanishing from a page.
  *
- * Measured over the archive (206,934 team rows, 17 September 2026), 0 is the
- * only value that ever carries a placement; the other five are rank 0 on all
- * but 8. That is the check that keeps a wrong reading here from crediting a
- * result to a team that never played.
+ * 0, 2 and 3 were first read from outside, by putting FIVB's own entry list
+ * for Corigliano Rossano beside what VIS returned for it (45 rows at 0 against
+ * the 12 + 16 + 17 FIVB showed, three each at 2 and 3), before the enum page
+ * was found; it agrees. 1 was then taken for an entry superseded by a later
+ * one, which the enum corrects: the five Itapema rows at 1 have no later row.
+ *
+ * Measured over the archive (207,615 team rows, 7 December 2026), 0 carries
+ * 138,361 placements and every other value none, except 8 rows at 5. That is
+ * the check that keeps a wrong reading here from crediting a result to a team
+ * that never played.
  */
 const ENTRY_STATUS: Record<number, EntryStatus> = {
   0: 'in',
@@ -830,13 +842,19 @@ export function entryStatus(status: number): EntryStatus | null {
 /**
  * FIVB's `Type` -> the entry route their own list badges.
  *
- * Decoded against their published entry list for Corigliano Rossano, team by
- * team: the one Type 1 is its wild card, the one Type 6 its qualification wild
- * card, the one Type 9 its continental slot and all four Type 10 rows its open
- * vacancies. Every other value is the ordinary ranking route and gets no badge
- * — including Type 4, which is *not* a category: across the archive it carries
- * both placements and rank-0 rows, and its matching the withdrawn count on one
- * tournament was a coincidence.
+ * VIS documents 0 to 10 as the `BeachTeamType` enum
+ * (https://www.fivb.org/VisSDK/VisWebService/BeachTeamType.html). The four
+ * badged here were decoded against FIVB's published list for Corigliano
+ * Rossano, team by team, before that page was found, and match it: 1 WildCard,
+ * 6 QualificationWildCard, 9 ConfederationSpot ("reserved for a team from a
+ * confederation selection round") and 10 OrganizerVacancy ("its federation
+ * organizes a tournament in the World Tour").
+ *
+ * No badge yet for the others: 0 Normal, 2 TechnicalWildCard, 3 LateEntry,
+ * 4 Reserve, 5 HostTeam, 7 Confederation ("selected by the confederation") and
+ * 8 FederationSpot, nor for 11, which the enum does not list. Rows per value
+ * over the archive (207,615, 7 December 2026): 0 201,068; 1 2,684; 2 34;
+ * 3 161; 4 1,864; 5 131; 6 785; 7 56; 8 66; 9 432; 10 316; 11 18.
  */
 export const ENTRY_ROUTE: Record<number, EntryRoute> = { 1: 'WC', 6: 'QWC', 9: 'CS', 10: 'OV' };
 
@@ -876,13 +894,26 @@ export interface EntryRow {
  * The player guard is the one every aggregation here applies: a row with a
  * missing, zero or self-paired player is not a team and is dropped without
  * being counted as a status — it is a broken row, not an unread state.
+ *
+ * A row that repeats one already listed for the tournament, the same pair
+ * with the same federation, points, route and state, is listed once and
+ * counted in `repeats`. VIS holds such twins under consecutive record numbers:
+ * Dubai 2027 had five, so both of its pages listed teams twice and said 34
+ * and 22 teams had entered, where 32 and 19 had. Measured over the archive
+ * (207,615 team rows, 7 December 2026): 209 extra rows on 122 tournaments.
+ * Rows of the same pair that differ in any of those are both kept, as
+ * `playersEnteredTwice` explains for two partners: nothing says which is real.
+ * Partnerships and classifications already counted these twins once.
  */
 export function aggregateEntries(teamRows: VisRow[]): {
   byTournament: Map<string, EntryRow[]>;
   dropped: Map<number, number>;
+  repeats: number;
 } {
   const byTournament = new Map<string, EntryRow[]>();
   const dropped = new Map<number, number>();
+  const listed = new Set<string>();
+  let repeats = 0;
   for (const row of teamRows) {
     const status = Number(row.Status ?? 0);
     const state = entryStatus(status);
@@ -894,8 +925,7 @@ export function aggregateEntries(teamRows: VisRow[]): {
     const b = Number(row.NoPlayer2);
     if (!Number.isFinite(a) || a <= 0 || !Number.isFinite(b) || b <= 0 || a === b) continue;
     const no = (row.NoTournament ?? '').trim();
-    const list = byTournament.get(no) ?? [];
-    list.push({
+    const entry: EntryRow = {
       a,
       b,
       federation: (row.FederationCode ?? '').trim(),
@@ -903,10 +933,18 @@ export function aggregateEntries(teamRows: VisRow[]): {
       tech: pointsOf(row.TechnicalPoints),
       route: ENTRY_ROUTE[Number(row.Type ?? 0)] ?? null,
       withdrawal: state === 'in' ? null : state,
-    });
+    };
+    const key = JSON.stringify([no, Math.min(a, b), Math.max(a, b), entry.federation, entry.entry, entry.tech, entry.route, entry.withdrawal]);
+    if (listed.has(key)) {
+      repeats++;
+      continue;
+    }
+    listed.add(key);
+    const list = byTournament.get(no) ?? [];
+    list.push(entry);
     byTournament.set(no, list);
   }
-  return { byTournament, dropped };
+  return { byTournament, dropped, repeats };
 }
 
 /**
@@ -1300,6 +1338,29 @@ function blankUnknownName(value: string): string {
   return /^[.…]+$/u.test(value.trim()) ? '' : value;
 }
 
+/**
+ * A `TeamName` that is a note to whoever maintains the record, blanked so it
+ * is never drawn as the player's label.
+ *
+ * 23 of the 133,202 VIS player records (8 November 2026) use `TeamName` for
+ * this: "Duplicate of 134594" (nine of them), "TO BE DELETED" (four),
+ * "WRONG", "Wrong DOB", "Error - delete user", "DUPLICATE - DO NOT USE! ",
+ * and "###DO NOT USE###". One reaches the published graph: Saaga Malosa
+ * (161781, TUV) was labelled "###DO NOT USE###" on his node, his card and in
+ * search. His twin record, 190081, says "Malosa" and has no admitted results,
+ * so the note sits on the record that carries the results; blanking it gives
+ * him the surname, which is what the twin says.
+ *
+ * `TeamName` only. Names are not read here, and the pattern is the five notes
+ * the field actually holds rather than every word an editor might use, so it
+ * matches exactly those 23 records and nothing else, measured over the full
+ * player list. Word boundaries keep it off any real name that contains one of
+ * the words.
+ */
+export function isEditingNote(teamName: string): boolean {
+  return /(?<!\p{L})(duplicate|do not use|to be deleted|delete user|wrong)(?!\p{L})/iu.test(teamName);
+}
+
 function fullName(row: VisRow): string {
   const first = blankUnknownName(stripCompetitionStatus((row.FirstName ?? '').trim()));
   const last = blankUnknownName(stripCompetitionStatus((row.LastName ?? '').trim()));
@@ -1307,7 +1368,8 @@ function fullName(row: VisRow): string {
   // whole name: "Katharina HETZENDORFER" is a marked surname, but a LastName of
   // "HETZENDORFER" on its own looks like a name that simply shouts.
   const joined = tidyName(`${first} ${last}`);
-  return joined || tidyName(stripCompetitionStatus(row.TeamName ?? '')) || `Player ${row.No}`;
+  const team = row.TeamName ?? '';
+  return joined || (isEditingNote(team) ? '' : tidyName(stripCompetitionStatus(team))) || `Player ${row.No}`;
 }
 
 /**
@@ -1315,9 +1377,11 @@ function fullName(row: VisRow): string {
  * is not always populated — fall back to the surname, then the full name.
  */
 function shortName(row: VisRow, full: string): string {
-  // A `TeamName` of nothing but "Suspended" is emptied by the strip, and so
-  // falls through to the surname the same way an unpopulated one does.
-  const team = tidyName(blankUnknownName(stripCompetitionStatus(row.TeamName ?? '')));
+  // A `TeamName` of nothing but "Suspended" is emptied by the strip, and an
+  // editing note is emptied outright, so both fall through to the surname the
+  // same way an unpopulated one does.
+  const raw = row.TeamName ?? '';
+  const team = isEditingNote(raw) ? '' : tidyName(blankUnknownName(stripCompetitionStatus(raw)));
   if (team) return team;
   // From the raw field rather than sliced out of `full`, which is already
   // tidied and may have been title-cased as part of a longer name.

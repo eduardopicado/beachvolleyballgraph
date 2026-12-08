@@ -9,7 +9,7 @@
       App.tsx. Do not add them here — every prerendered page would carry two.
       The title below is a fallback; prerender replaces it per page.
     -->
-    <title>Beach Volleyball Partnership Graph</title>
+    <title>Beach Volleyball Partners</title>
     <!--
       Portraits come from FIVB's image service, which is a different origin and
       is not touched until a reader opens a player. The first one therefore pays
@@ -25,7 +25,67 @@
       it; images are not.)
     -->
     <link rel="preconnect" href="https://sharp.fivb.com" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏐</text></svg>" />
+    <!--
+      The site's icons, from web/public. The tab takes the SVG, or the 32px
+      PNG where SVG icons are not drawn; an iPad or iPhone takes the 180px
+      PNG for its Home Screen and suggests the short name below for it, where
+      the page title ("Brazil Men — Beach Volleyball Partners") would be cut
+      to a few words. ingest/prerender.ts copies these tags from this file
+      into /about/ and 404.html, which are written from templates of their
+      own, so this is the one place they are listed.
+    -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="BV Partners" />
+    <!--
+      From one page of the site to the next, the old page fades into the new
+      one rather than cutting to it, where the browser can (Chrome, Safari
+      18.2). Both pages have to ask, and the new page's answer has to be in
+      before Chrome decides, which can be before a stylesheet has been read
+      even from the cache. Asked in the shared stylesheet, the fade was dropped
+      on 7 of 60 switches between a tournament's two draws, each time with an
+      uncaught "Transition was aborted" error; asked here, inline, on none of
+      80. Copied into /about/ and 404.html with the icons above.
+    -->
+    <style id="page-transitions">
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
+    <!--
+      Chrome can load the page a link points to before the tap, in the
+      background, scripts and all: its data fetched, its first frame drawn.
+      A pointer resting on a link for 200 ms, or a finger going down on it,
+      starts that ("moderate"), and the tap then shows the finished page at
+      once. Safari and Firefox read nothing here.
+
+      Every link on the site that loads a page, but not the cards under
+      "Explore", which the graph page opens itself without leaving the page,
+      nor the raw data and text files /about/ links to, which are not pages.
+      Copied into /about/ and 404.html with the icons above.
+    -->
+    <script type="speculationrules">
+      {
+        "prerender": [
+          {
+            "where": {
+              "and": [
+                { "href_matches": "/*" },
+                {
+                  "not": {
+                    "selector_matches": ["a[href$='.json']", "a[href$='.txt']", "a[href$='.xml']", ".start-here a"]
+                  }
+                }
+              ]
+            },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

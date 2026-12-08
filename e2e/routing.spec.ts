@@ -84,8 +84,8 @@ test.describe('deep links', () => {
     // Links shared before the prerendered paths existed. Cheap to keep
     // working, and there is no way to find out who still holds one.
     await page.goto(`./?country=${COUNTRY}&gender=W`);
-    await expect(page.locator('.graph-section h2')).toContainText(nameOf(COUNTRY));
-    await expect(page.locator('.graph-section h2')).toContainText('Women');
+    await expect(page.locator('.app .masthead h1')).toContainText(nameOf(COUNTRY));
+    await expect(page.locator('.app .masthead h1')).toContainText('women');
     // ...and is rewritten to the path that is actually indexed.
     await expect
       .poll(() => new URL(page.url()).pathname)
@@ -96,7 +96,7 @@ test.describe('deep links', () => {
     // Someone edits a URL, or a page is unpublished when a federation drops
     // below two players. The app should open on something, not on an error.
     await page.goto('./atlantis-men/');
-    await expect(page.locator('.graph-section h2')).toBeVisible();
+    await expect(page.locator('.app .masthead h1')).toBeVisible();
     await expect(page.locator('[data-node]').first()).toBeVisible();
   });
 });
@@ -184,7 +184,7 @@ test.describe('the document head follows the view', () => {
 
     const other = manifest().countries.find((c) => c.code !== COUNTRY && c.genders[GENDER])!;
     await page.locator('.controls select').selectOption(other.code);
-    await expect(page.locator('.graph-section h2')).toContainText(other.name);
+    await expect(page.locator('.app .masthead h1')).toContainText(other.name);
 
     await expect.poll(async () => (await head(page)).title).not.toBe(before.title);
     const after = await head(page);
@@ -203,7 +203,7 @@ test.describe('a country published for one gender only', () => {
     // app's own default does for a women-only country.
     await page.goto(`./?country=${only!.code}&gender=${only!.missing}`);
 
-    await expect(page.locator('.graph-section h2')).toContainText(only!.name);
+    await expect(page.locator('.app .masthead h1')).toContainText(only!.name);
     await expect
       .poll(() => new URL(page.url()).pathname)
       .toBe(`/${sliceSlug(only!.name, only!.has)}/`);
@@ -302,6 +302,31 @@ test.describe('closing a profile opened from elsewhere', () => {
 
     await page.keyboard.press('Escape');
     await expect(page).toHaveURL(tournamentUrl);
+  });
+
+  test('Escape works from the first frame the card is drawn in', async ({ page }) => {
+    // Pressed the moment the card is in the document, before the browser has
+    // painted it: as early as anyone could press it. The layer used to register
+    // in a passive effect, after the paint, and missed a press this early
+    // every time; "the same, via Escape" above caught it 5 times in 30.
+    await page.addInitScript(() => {
+      new MutationObserver((_, watch) => {
+        if (!document.querySelector('.player-card')) return;
+        watch.disconnect();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
+    const tournament = new URL(page.url()).pathname;
+    const paths: string[] = [];
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) paths.push(new URL(frame.url()).pathname);
+    });
+
+    await page.locator('.bands .pair button').first().click();
+    // Off to the player's graph, and straight back.
+    await expect.poll(() => paths.some((p) => p !== tournament)).toBe(true);
+    await expect.poll(() => paths.at(-1)).toBe(tournament);
   });
 
   test('switching to someone else first means close just closes', async ({ page }) => {

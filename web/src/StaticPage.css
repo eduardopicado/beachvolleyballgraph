@@ -1,8 +1,8 @@
 /*
  * Documents that are not the app: `/about/` and `404.html`, written by
- * ingest/prerender.ts with this stylesheet and none of the app's script. The same column, crumb
- * and heading as a tournament page, so leaving the app does not look like
- * leaving the site.
+ * ingest/prerender.ts with this stylesheet and none of the app's script. The same bar
+ * (SiteBar.css), column and heading as a tournament page, so leaving the app
+ * does not look like leaving the site.
  */
 
 .static-page {
@@ -15,24 +15,8 @@
 }
 
 .static-page a {
-  color: var(--series-1);
+  color: var(--link);
   text-underline-offset: 2px;
-}
-
-.static-page > nav {
-  font-size: 13px;
-}
-
-.static-page > nav a {
-  color: var(--text-secondary);
-  text-decoration: none;
-}
-
-@media (hover: hover) {
-  .static-page > nav a:hover {
-    color: var(--series-1);
-    text-decoration: underline;
-  }
 }
 
 .static-page > header {
@@ -94,7 +78,7 @@
 }
 
 .static-page .ways-back .figure {
-  color: var(--series-1);
+  color: var(--link);
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -301,14 +285,18 @@
 }
 
 /* The legend: the graph's own marks at the graph's own sizes, set inline. */
-/* 6px 18px is the spacing this legend has always rendered with: the graph
-   page's own `.legend` rule in App.css shares the class and, while these rules
-   were unscoped, won the tie on source order. Kept, so scoping this sheet
-   changed nothing on the page anyone had seen. */
+/* The margin, colour, size and 6px 18px spacing are what this legend has
+   always rendered with: they came from the graph page's own `.legend` rule in
+   App.css, which shares the class and, while both sheets were unscoped, reached
+   this page too. Copied here when App.css was scoped to `.app`, so containing
+   the two sheets changed nothing on the page anyone had seen. */
 .static-page .legend {
+  margin: 5px 0 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 18px;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .static-page .legend > div {
@@ -417,4 +405,14 @@
 .static-page .about-credits dd {
   margin: 0;
   color: var(--text-secondary);
+}
+
+@media (pointer: coarse) {
+  /* The About page's way back: a link that stands alone rather than inside
+     a sentence. */
+  .static-page.about > p > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
 }

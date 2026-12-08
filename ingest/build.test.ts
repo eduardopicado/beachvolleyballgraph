@@ -49,6 +49,7 @@ import {
   tidyBirthPlace,
   timelineFiltersByPlayer,
   olympicGamesByPlayer,
+  isEditingNote,
 } from './build.js';
 import type { VisRow } from './vis.js';
 import { readTournament } from '../web/src/lib/tournamentMeta.js';
@@ -537,6 +538,45 @@ describe('normalisePlayers', () => {
       { ...player(14, '0', 'USA'), FirstName: 'Brent', LastName: 'Frohoff  SUSPENDED', TeamName: 'Frohoff' },
     ]);
     expect(map.get(14)).toMatchObject({ name: 'Brent Frohoff', short: 'Frohoff' });
+  });
+
+  it('never draws a note to the record keeper as the label', () => {
+    // Saaga Malosa's record exactly (161781): the one of the 23 such notes in
+    // VIS that reached the graph, labelled "###DO NOT USE###" on his node.
+    const map = normalisePlayers([
+      { ...player(15, '0', 'TUV'), FirstName: 'Saaga', LastName: 'Malosa', TeamName: '###DO NOT USE###' },
+      { ...player(16, '0', 'IRI'), FirstName: 'Ramin', LastName: 'Khani M.', TeamName: 'Duplicate of 134594' },
+      { ...player(17, '0', 'ITA'), FirstName: 'Filippo', LastName: 'Angelini ', TeamName: 'TO BE DELETED' },
+    ]);
+    expect(map.get(15)).toMatchObject({ name: 'Saaga Malosa', short: 'Malosa' });
+    expect(map.get(16)!.short).toBe('Khani M.');
+    expect(map.get(17)!.short).toBe('Angelini');
+  });
+});
+
+describe('isEditingNote', () => {
+  it('knows each kind of note VIS holds in TeamName', () => {
+    // One of each kind among the 23 records, 8 November 2026.
+    for (const note of [
+      '###DO NOT USE###',
+      'Duplicate of 134594',
+      'DUPLICATE - DO NOT USE! ',
+      'TO BE DELETED',
+      'Error - delete user',
+      'WRONG',
+      'Wrong DOB',
+    ]) {
+      expect(isEditingNote(note), note).toBe(true);
+    }
+  });
+
+  it('leaves a label that only contains one of the words', () => {
+    // A match inside a word, a single hash, and the real "Riedl-Test".
+    expect(isEditingNote('Emanuel')).toBe(false);
+    expect(isEditingNote('Wronga')).toBe(false);
+    expect(isEditingNote('Duplicates')).toBe(false);
+    expect(isEditingNote('#1 Seed')).toBe(false);
+    expect(isEditingNote('Riedl-Test')).toBe(false);
   });
 });
 
@@ -1756,6 +1796,40 @@ describe('aggregateEntries', () => {
       [5, 1],
       [9, 1],
     ]);
+  });
+
+  it('lists a team VIS holds twice, identically, once', () => {
+    // Dubai 2027: Boermans/de Groot under records 3178621 and 3178622, both
+    // entered, every field the same, and listed twice on the page.
+    const { byTournament, repeats } = aggregateEntries([
+      team('9584', 168503, 162761, { FederationCode: 'NED' }),
+      team('9584', 168503, 162761, { FederationCode: 'NED' }),
+      team('9584', 162761, 168503, { FederationCode: 'NED' }),
+      team('9584', 1, 2),
+      team('9585', 168503, 162761, { FederationCode: 'NED' }),
+    ]);
+    expect(byTournament.get('9584')!.map((t) => [t.a, t.b])).toEqual([
+      [168503, 162761],
+      [1, 2],
+    ]);
+    // Another tournament's row is its own entry, not a repeat.
+    expect(byTournament.get('9585')).toHaveLength(1);
+    expect(repeats).toBe(2);
+  });
+
+  it('keeps both rows of a pair when they differ in anything it publishes', () => {
+    // Entered and withdrawn, two routes, two sets of points: each a different
+    // statement about the team, and nothing says which one is right.
+    const { byTournament, repeats } = aggregateEntries([
+      team('9149', 1, 2),
+      team('9149', 1, 2, { Status: '2' }),
+      team('9149', 1, 2, { Type: '1' }),
+      team('9149', 1, 2, { EntryPoints: '400' }),
+      team('9149', 1, 2, { TechnicalPoints: '400' }),
+      team('9149', 1, 2, { FederationCode: 'SUI' }),
+    ]);
+    expect(byTournament.get('9149')).toHaveLength(6);
+    expect(repeats).toBe(0);
   });
 
   it('drops a broken row without counting it as a status', () => {

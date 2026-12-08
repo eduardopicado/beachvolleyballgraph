@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AwayPartner, Gender, GraphFile, Manifest, MedalCounts, PlayerDetail, PlayersFile } from '../../shared/schema';
 import { GENDERS } from '../../shared/schema';
-import { fetchGraph, fetchManifest, fetchPlayers } from './lib/api';
+import { fetchGraph, fetchManifest, fetchPlayers, peekGraph, peekManifest, peekPlayers } from './lib/api';
 import { flagEmoji, formatMedals, plural } from './lib/format';
 import { CONTACT_EMAIL, DEFAULT_COUNTRY, DEFAULT_GENDER, SOURCE_NAME, SOURCE_URL, sliceHead } from '../../shared/site';
+import { resolveSlice, sliceAddress } from './lib/sliceAddress';
 import { Controls, MIN_TOGETHER_OPTIONS } from './components/Controls';
 import { filterByStrength } from './lib/filter';
 import { parseMinTogether } from './lib/params';
 import { indexPath } from './lib/indexRoute';
 import { recordsPagePath } from './lib/recordsRoute';
 import type { SearchablePlayer } from './lib/search';
-import { sliceSlug, slugFromPath } from '../../shared/slug';
+import { sliceSlug } from '../../shared/slug';
 import { PartnershipGraph } from './components/PartnershipGraph';
 import { PathPanel } from './components/PathPanel';
 import { indexPartnerships, pathEdgeKeys, pathNodeIds, findPath } from './lib/path';
@@ -18,7 +19,8 @@ import { PlayerCard, type AwayRow, type PartnerRow } from './components/PlayerCa
 import { StartHere } from './components/StartHere';
 import { StatTiles, type Stat } from './components/StatTiles';
 import { TableView, type TableRow } from './components/TableView';
-import { ThemeToggle } from './components/ThemeToggle';
+import { NOT_STARTED, phaseOf, retry, settled, type SliceLoad } from './lib/sliceLoad';
+import { nextSlot, selectedOf, slotFrom, type Slot, type SlotEvent } from './lib/cardSlot';
 import './App.css';
 
 /** Read/write the current slice in the URL so a view is linkable. */
@@ -31,15 +33,11 @@ function readUrl(): {
   pathTo: number | null;
 } {
   const params = new URLSearchParams(location.search);
-  const gender = params.get('gender');
   const player = Number(params.get('player'));
   const pathTo = Number(params.get('path'));
   return {
-    // The prerendered path ("/brazil-men/") is the canonical form; the query
-    // parameters stay supported so older links keep working.
-    slug: slugFromPath(location.pathname, import.meta.env.BASE_URL),
-    country: params.get('country'),
-    gender: gender === 'M' || gender === 'W' ? gender : null,
+    // The slice the address names, read as main.tsx reads it to fetch it early.
+    ...sliceAddress(location, import.meta.env.BASE_URL),
     player: Number.isFinite(player) && player > 0 ? player : null,
     min: parseMinTogether(params.get('min'), MIN_TOGETHER_OPTIONS),
     pathTo: Number.isFinite(pathTo) && pathTo > 0 ? pathTo : null,
@@ -73,21 +71,49 @@ export default function App() {
    * URL, so it gets the same treatment.
    */
   const atRoot = initial.slug === null && initial.country === null && initial.player === null;
-  const [manifest, setManifest] = useState<Manifest | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [country, setCountry] = useState(initial.country ?? DEFAULT_COUNTRY);
-  const [gender, setGender] = useState<Gender>(initial.gender ?? DEFAULT_GENDER);
-  const [graph, setGraph] = useState<GraphFile | null>(null);
-  const [details, setDetails] = useState<PlayersFile | null>(null);
-  /**
-   * The slice whose fetch last finished, either way. Loading is "not the one
-   * asked for": set from an effect, the flag stayed false for the first render
-   * after a change of country, so that render showed the old graph undimmed
-   * under the new country's name.
+  /*
+   * Started from whatever main.tsx already fetched for this address: the
+   * index, and the slice it names. With them in hand the first frame is the
+   * finished page. Without them (a fetch that failed or is slow) the page
+   * starts empty and fills in as before.
    */
-  const [doneFor, setDoneFor] = useState<string | null>(null);
-  const loading = doneFor !== `${country}-${gender}`;
-  const [selectedId, setSelectedId] = useState<number | null>(initial.player);
+  const [manifest, setManifest] = useState<Manifest | null>(peekManifest);
+  const [first] = useState(() => {
+    const m = peekManifest();
+    return m ? resolveSlice(m, initial) : null;
+  });
+  /** Why the data index did not load; the page cannot draw anything without it. */
+  const [indexError, setIndexError] = useState<string | null>(null);
+  /** Bumped by the index panel's "Try again", which reruns the fetch below. */
+  const [indexAttempt, setIndexAttempt] = useState(0);
+  const [country, setCountry] = useState(first?.country ?? initial.country ?? DEFAULT_COUNTRY);
+  const [gender, setGender] = useState<Gender>(first?.gender ?? initial.gender ?? DEFAULT_GENDER);
+  const [graph, setGraph] = useState<GraphFile | null>(() => (first ? peekGraph(first.country, first.gender) : null));
+  const [details, setDetails] = useState<PlayersFile | null>(() =>
+    first ? peekPlayers(first.country, first.gender) : null,
+  );
+  /**
+   * The load of the slice last asked for; see lib/sliceLoad.ts. What the page
+   * shows is `phase`, worked out from it, the slice wanted now and whether a
+   * graph is on screen. "Loading" is a load about some other slice as well as
+   * one under way: as an effect-set flag it stayed false for the first render
+   * after a change of country, which showed the old graph undimmed under the
+   * new country's name.
+   */
+  const [load, setLoad] = useState<SliceLoad>(() =>
+    first && graph && details ? settled(NOT_STARTED, `${first.country}-${first.gender}`, { ok: true }) : NOT_STARTED,
+  );
+  const want = `${country}-${gender}`;
+  /**
+   * What the slot beside the graph holds — nothing, a player's card, or the
+   * path from that player — as one value, changed only through `send`. See
+   * lib/cardSlot.ts for the bug three separate flags allowed.
+   */
+  const [slot, setSlot] = useState<Slot>(() => slotFrom(initial.player, initial.pathTo));
+  const send = useCallback((event: SlotEvent) => setSlot((s) => nextSlot(s, event)), []);
+  const selectedId = selectedOf(slot);
+  const pathOpen = slot.kind === 'path';
+  const pathTo = slot.kind === 'path' ? slot.to : null;
   /**
    * The player this page loaded already showing, so closing their card can
    * hand the reader back to wherever sent them here.
@@ -97,7 +123,7 @@ export default function App() {
    * `<slice>/?player=<id>` (`TournamentRoute`'s `onSelectPlayer`), because the
    * graph and the tournament page are separate mounts. That means the
    * browser's own history already has the referring page one entry back;
-   * closing the card with a plain `setSelectedId(null)` never used it, so a
+   * closing the card with a plain deselect never used it, so a
    * reader arriving from a tournament page closed the profile and found
    * themselves stranded in the graph instead of back where they came from.
    *
@@ -111,52 +137,27 @@ export default function App() {
   const [layoutKey, setLayoutKey] = useState(0);
   /** Hide partnerships below this many shared tournaments. 1 = show all. */
   const [minTogether, setMinTogether] = useState(initial.min ?? 1);
-  /**
-   * The far end of an open partnership path, or null when the panel is closed.
-   * The near end is always the selected player, so the panel is a mode of the
-   * card rather than a thing of its own.
-   */
-  const [pathTo, setPathTo] = useState<number | null>(initial.pathTo);
-  /**
-   * Whether the path panel has the card's slot. Kept apart from `pathTo`
-   * because the panel is open for a while before a second player is picked,
-   * and "open with nobody chosen" is a real state rather than a missing value.
-   */
-  const [pathOpen, setPathOpen] = useState(initial.pathTo !== null);
 
   // --- manifest ------------------------------------------------------------
   useEffect(() => {
     fetchManifest()
       .then((m) => {
         setManifest(m);
-
-        // A prerendered path wins over the query string: it is the canonical URL.
-        if (initial.slug) {
-          for (const c of m.countries) {
-            for (const g of GENDERS) {
-              if (c.genders[g] && sliceSlug(c.name, g) === initial.slug) {
-                setCountry(c.code);
-                setGender(g);
-                return;
-              }
-            }
-          }
-        }
-        // Fall back if the requested slice does not exist in this build.
-        const known = m.countries.find((c) => c.code === country);
-        if (!known) {
-          const fallback = m.countries.find((c) => c.code === DEFAULT_COUNTRY) ?? m.countries[0];
-          if (fallback) setCountry(fallback.code);
-        }
+        // The slice this address names; see lib/sliceAddress.ts. Already the
+        // state when main.tsx fetched the index first, and then a no-op.
+        const slice = resolveSlice(m, initial);
+        setCountry(slice.country);
+        setGender(slice.gender);
       })
       .catch((e: Error) =>
-        setError(
+        setIndexError(
           `Could not load the data index (${e.message}). If you are running locally, generate it first with \`npm run ingest\`.`,
         ),
       );
-    // Country is intentionally read once, at mount.
+    // The address is read once, at mount. A retry reads it again, which is
+    // still right: nothing can change the slice before the index has loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [indexAttempt]);
 
   // Keep gender valid for the chosen country. During render rather than in an
   // effect, which React supports for adjusting state to an input: the render
@@ -174,20 +175,21 @@ export default function App() {
     const entry = manifest.countries.find((c) => c.code === country);
     if (!entry?.genders[gender]) return;
 
+    const key = `${country}-${gender}`;
     let cancelled = false;
     Promise.all([fetchGraph(country, gender), fetchPlayers(country, gender)])
       .then(([g, p]) => {
         if (cancelled) return;
         setGraph(g);
         setDetails(p);
-        setError(null);
+        setLoad((l) => settled(l, key, { ok: true }));
       })
-      .catch((e: Error) => !cancelled && setError(`Could not load ${country}-${gender}: ${e.message}`))
-      .finally(() => !cancelled && setDoneFor(`${country}-${gender}`));
+      .catch((e: Error) => !cancelled && setLoad((l) => settled(l, key, { ok: false, message: e.message })));
     return () => {
       cancelled = true;
     };
-  }, [manifest, country, gender]);
+    // `load.attempt`: "Try again" on a failed slice reruns this for the same one.
+  }, [manifest, country, gender, load.attempt]);
 
   // A path is a statement about one slice, so changing country or gender ends
   // it rather than leaving a far end pointing at somebody who is no longer here.
@@ -200,9 +202,8 @@ export default function App() {
     const key = `${country}-${gender}`;
     if (pathSlice.current === key) return;
     pathSlice.current = key;
-    setPathTo(null);
-    setPathOpen(false);
-  }, [country, gender]);
+    send({ type: 'closePath' });
+  }, [country, gender, send]);
 
   // --- URL and document head sync -----------------------------------------
   useEffect(() => {
@@ -361,8 +362,8 @@ export default function App() {
     setCountry(partner.fed);
     setGender(partner.gender);
     setMinTogether(1);
-    setSelectedId(partner.id);
-  }, []);
+    send({ type: 'select', player: partner.id });
+  }, [send]);
 
   /**
    * Open a player from a tournament's field, on the page they belong to.
@@ -387,17 +388,19 @@ export default function App() {
         setCountry(slice.country);
         setGender(slice.gender);
         setMinTogether(1);
-        setSelectedId(id);
+        send({ type: 'select', player: id });
         return;
       }
       // Already here, and possibly hidden by the threshold rather than absent.
       if (!nodesById.has(id)) setMinTogether(1);
-      setSelectedId(id);
+      send({ type: 'select', player: id });
     },
-    [country, gender, nodesById],
+    [country, gender, nodesById, send],
   );
 
   const countryEntry = manifest?.countries.find((c) => c.code === country);
+  const sliceName = countryEntry?.name ?? country;
+  const sliceCounts = countryEntry?.genders[gender];
   const flag = flagEmoji(countryEntry?.iso2, countryEntry?.code);
 
   const tableRows: TableRow[] = useMemo(
@@ -505,7 +508,7 @@ export default function App() {
 
   const selectedNode = selectedId === null ? null : (nodesById.get(selectedId) ?? null);
 
-  const selectPlayer = useCallback((id: number | null) => setSelectedId(id), []);
+  const selectPlayer = useCallback((id: number | null) => send({ type: 'select', player: id }), [send]);
 
   /**
    * The card's own close button and Escape key, as opposed to tapping empty
@@ -523,8 +526,8 @@ export default function App() {
       history.back();
       return;
     }
-    setSelectedId(null);
-  }, [selectedId]);
+    send({ type: 'select', player: null });
+  }, [selectedId, send]);
 
   /**
    * Selection from the search box, which unlike the graph, the table and the
@@ -553,13 +556,13 @@ export default function App() {
         setCountry(player.slice.country);
         setGender(player.slice.gender);
         setMinTogether(1);
-        setSelectedId(player.id);
+        send({ type: 'select', player: player.id });
         return;
       }
       if (!nodesById.has(player.id)) setMinTogether(1);
-      setSelectedId(player.id);
+      send({ type: 'select', player: player.id });
     },
-    [nodesById, country, gender],
+    [nodesById, country, gender, send],
   );
 
   // Matches the player card's height to the graph's actual rendered height
@@ -584,52 +587,56 @@ export default function App() {
     graph.gender === gender &&
     !nodesById.has(selectedId)
   ) {
-    setSelectedId(null);
+    send({ type: 'select', player: null });
   }
 
-  if (error && !graph) {
+  // Without the data index there is no country to choose, so this panel is
+  // the whole page. A slice that fails is shown below the filters instead.
+  if (indexError) {
     return (
       <div className="app">
         <div className="error-panel" role="alert">
           <h1>Data unavailable</h1>
-          <p>{error}</p>
+          <p>{indexError}</p>
+          <button
+            type="button"
+            className="retry"
+            onClick={() => {
+              setIndexError(null);
+              setIndexAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
         </div>
       </div>
     );
   }
 
+  const phase = phaseOf(load, want, graph !== null);
+  const loading = phase === 'loading' || phase === 'switching';
+
   return (
     <div className="app">
-      <header className="masthead">
-        <div>
-          <h1>Beach Volleyball Partnership Graph</h1>
+      {/* The page is titled with what it shows. The site's name is in the bar
+          above, and printing it again here put it on screen twice; the
+          heading that used to sit over the graph ("Brazil · Men") said what
+          this one now says, so it went. The figures are the whole slice's,
+          not the slider's, so the title holds still while the reader filters. */}
+      <div className="masthead">
+        <h1>
+          {sliceName} {gender === 'M' ? 'men' : 'women'}
+        </h1>
+        {sliceCounts && manifest && (
           <p>
-            Who has played with whom in FIVB international beach volleyball — the World Tour, Beach Pro
-            Tour, World Championships and Olympic Games.
+            Who has played with whom in FIVB international beach volleyball since{' '}
+            {manifest.seasons.from}: {sliceCounts.nodes.toLocaleString('en-US')}{' '}
+            {sliceCounts.nodes === 1 ? 'player' : 'players'} and{' '}
+            {sliceCounts.edges.toLocaleString('en-US')}{' '}
+            {sliceCounts.edges === 1 ? 'partnership' : 'partnerships'}.
           </p>
-        </div>
-        <div className="masthead-actions">
-          {/* A full navigation: /tournaments/ is its own prerendered page and
-              mounts a different root (see main.tsx), so there is no client-side
-              route to push. */}
-          <a className="pill" href={indexPath(import.meta.env.BASE_URL)}>
-            Tournaments
-          </a>
-          <ThemeToggle />
-        </div>
-      </header>
-
-      {atRoot && manifest?.highlights && manifest.highlights.length > 0 && (
-        <StartHere
-          highlights={manifest.highlights}
-          countries={manifest.countries}
-          base={import.meta.env.BASE_URL}
-          // The same move a name in a tournament field makes: the slice and the
-          // selection travel together, because a card can name somebody from
-          // any of the 264 pages and almost never names one from this one.
-          onOpen={selectFieldPlayer}
-        />
-      )}
+        )}
+      </div>
 
       {manifest && (
         <Controls
@@ -638,11 +645,11 @@ export default function App() {
           gender={gender}
           onCountry={(code) => {
             setCountry(code);
-            setSelectedId(null);
+            send({ type: 'select', player: null });
           }}
           onGender={(g) => {
             setGender(g);
-            setSelectedId(null);
+            send({ type: 'select', player: null });
           }}
           minTogether={minTogether}
           onMinTogether={setMinTogether}
@@ -654,30 +661,33 @@ export default function App() {
       {/* Refetch keeps the frame: the previous render stays, dimmed. */}
       <main className={loading ? 'is-loading' : ''}>
         {/*
-          A slice that failed to load once another had loaded. The panel above
-          only covers a first load with nothing on screen; here the masthead
-          and controls stay so the reader can choose again, but nothing below
-          them may stay. The graph, the figures and the table all still hold
-          the previous slice, undimmed because the fetch has finished, under
-          the new country's name — and with no word that anything went wrong.
+          A slice that did not arrive, first or after another. The masthead and
+          filters stay so the reader can choose something else, but nothing
+          below them may: after a switch the graph, figures and table would
+          still hold the previous slice, under the new country's name. "Try
+          again" because choosing the same country again cannot work — the
+          select already holds it and fires no change.
         */}
-        {error && graph ? (
+        {phase === 'first-failed' || phase === 'switch-failed' ? (
           <div className="error-panel" role="alert">
             <h2>
               Could not load {countryEntry?.name ?? country} {gender === 'M' ? 'men' : 'women'}
             </h2>
-            <p>The data for this graph did not arrive. Choose it again, or reload the page.</p>
+            <p>The data for this graph did not arrive.</p>
+            <button type="button" className="retry" onClick={() => setLoad(retry)}>
+              Try again
+            </button>
           </div>
         ) : (
           <>
-            <StatTiles stats={stats} hero={hero} />
-
+            {/* The graph comes first, straight under the filters that shape it;
+                the figures and the "Start here" strip follow it. In the old
+                order the graph began 1,602px down a phone's page, two and a
+                half screens, and on a 1366x657 laptop not one pixel of it was
+                on the first screen. */}
             <section className="graph-section">
               <div className="section-head">
                 <div>
-                  <h2>
-                    {countryEntry?.name ?? country} · {gender === 'M' ? 'Men' : 'Women'}
-                  </h2>
                   <p className="legend">
                     <span className="key">
                       <svg width="30" height="12" aria-hidden="true">
@@ -705,6 +715,13 @@ export default function App() {
                 </button>
               </div>
 
+              {/* Shown only while it has focus. The graph is a single tab stop,
+                  but it is still a large thing to be dropped into, and the
+                  table says the same in a form a keyboard reads straight down. */}
+              <a className="skip" href="#all-players">
+                Skip to the player table
+              </a>
+
               {visibleNodes.length > 0 ? (
                 <PartnershipGraph
                   nodes={visibleNodes}
@@ -731,16 +748,9 @@ export default function App() {
                     nodes={visibleNodes}
                     from={selectedNode}
                     toId={pathTo}
-                    onPick={setPathTo}
-                    onSelectPlayer={(id) => {
-                      setPathTo(null);
-                      setPathOpen(false);
-                      setSelectedId(id);
-                    }}
-                    onClose={() => {
-                      setPathTo(null);
-                      setPathOpen(false);
-                    }}
+                    onPick={(to) => send({ type: 'pick', to })}
+                    onSelectPlayer={(id) => send({ type: 'openCard', player: id })}
+                    onClose={() => send({ type: 'closePath' })}
                     country={graph?.country ?? country}
                     gender={graph?.gender ?? gender}
                   />
@@ -765,14 +775,28 @@ export default function App() {
                     onSelectPartner={selectPlayer}
                     onSelectAway={selectAwayPartner}
                     onSelectFieldPlayer={selectFieldPlayer}
-                    onFindPath={() => setPathOpen(true)}
+                    onFindPath={() => send({ type: 'findPath' })}
                     onClose={closeCard}
                   />
                 </div>
               )}
             </section>
 
-            <section className="table-section">
+            <StatTiles stats={stats} hero={hero} />
+
+            {atRoot && manifest?.highlights && manifest.highlights.length > 0 && (
+              <StartHere
+                highlights={manifest.highlights}
+                countries={manifest.countries}
+                base={import.meta.env.BASE_URL}
+                // The same move a name in a tournament field makes: the slice and the
+                // selection travel together, because a card can name somebody from
+                // any of the 264 pages and almost never names one from this one.
+                onOpen={selectFieldPlayer}
+              />
+            )}
+
+            <section className="table-section" id="all-players" tabIndex={-1}>
               <div className="section-head">
                 <h2>All players</h2>
                 <p className="muted">{plural(tableRows.length, 'player')}</p>

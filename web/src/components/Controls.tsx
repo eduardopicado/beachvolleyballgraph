@@ -18,7 +18,9 @@ import {
   type SearchMatch,
   type Slice,
 } from '../lib/search';
+import { IDLE, dataOf, finished, wanted, type Lazy } from '../lib/lazyLoad';
 import { Avatar } from './Avatar';
+import { useEscapeLayer } from '../lib/escapeLayers';
 import './Controls.css';
 
 /** The first option, or none for an empty list. */
@@ -43,24 +45,15 @@ function HelpTip({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLSpanElement>(null);
 
+  // Over the player card when both are open, so Escape closes this first.
+  useEscapeLayer(open, () => setOpen(false));
   useEffect(() => {
     if (!open) return;
     const onOutside = (e: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      // Stopped here so the same Escape does not reach the player card, which
-      // closes on Escape at `window`: the innermost thing open is what goes.
-      e.stopPropagation();
-      setOpen(false);
-    };
     document.addEventListener('pointerdown', onOutside);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onOutside);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('pointerdown', onOutside);
   }, [open]);
 
   return (
@@ -136,25 +129,30 @@ function PlayerSearch({
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
-  const [index, setIndex] = useState<SearchIndex | null>(null);
-  const [wantIndex, setWantIndex] = useState(false);
+  /** Every other country's players; see lib/lazyLoad.ts. */
+  const [indexLoad, setIndexLoad] = useState<Lazy<SearchIndex>>(IDLE);
+  const index = dataOf(indexLoad);
+  const attempt = indexLoad.status === 'loading' ? indexLoad.attempt : null;
   const rootRef = useRef<HTMLDivElement>(null);
   /** The in-flight touch on a result row, so a drag can be told from a tap. */
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
 
-  // Failure is silent on purpose: the slice-local search below still works,
-  // so the box degrades to what it did before this file existed rather than
-  // reporting an error for something the reader did not ask for.
+  // Failure is quiet on purpose: the slice-local search below still works, so
+  // the box degrades to what it did before this file existed rather than
+  // raising an error. Quiet, not false — it used to be swallowed, and the
+  // empty result then said "still loading" for as long as the page was open.
+  // Now it is a state: the empty result says so, and the next keystroke or
+  // focus tries again.
   useEffect(() => {
-    if (!wantIndex) return;
+    if (attempt === null) return;
     let cancelled = false;
     fetchSearchIndex()
-      .then((data) => !cancelled && setIndex(data))
-      .catch(() => {});
+      .then((data) => !cancelled && setIndexLoad((l) => finished(l, attempt, { ok: true, data })))
+      .catch(() => !cancelled && setIndexLoad((l) => finished(l, attempt, { ok: false })));
     return () => {
       cancelled = true;
     };
-  }, [wantIndex]);
+  }, [attempt]);
 
   const onScreen = useMemo(() => new Set(players.map((p) => p.id)), [players]);
 
@@ -274,17 +272,15 @@ function PlayerSearch({
         event.preventDefault();
         select(match);
       }
-    } else if (event.key === 'Escape') {
-      // Only when there is a list to dismiss. Stopped, or the open player
-      // card, which closes on any Escape at `window`, went with it — and on a
-      // card opened from a link, closing can mean leaving the page.
-      if (open && (matches.length > 0 || query.trim().length > 0)) event.stopPropagation();
-      setOpen(false);
     }
   };
 
   const showResults = open && matches.length > 0;
   const showEmpty = open && !showResults && query.trim().length > 0;
+  // A layer only while there is a list to dismiss. With nothing showing,
+  // Escape belongs to the card underneath — which, opened from a link, can
+  // close by going back a page, so taking the key with no list was not free.
+  useEscapeLayer(showResults || showEmpty, () => setOpen(false));
 
   return (
     <div className="player-search field grow" ref={rootRef}>
@@ -303,9 +299,10 @@ function PlayerSearch({
         onChange={(e) => {
           setQuery(e.target.value);
           setOpen(true);
+          setIndexLoad(wanted);
         }}
         onFocus={() => {
-          setWantIndex(true);
+          setIndexLoad(wanted);
           if (query.trim()) setOpen(true);
         }}
         onKeyDown={onKeyDown}
@@ -452,7 +449,9 @@ function PlayerSearch({
         <p className="player-search-empty" role="status">
           {index
             ? `No players match "${query.trim()}".`
-            : `No players on this page match "${query.trim()}" — still loading the other countries.`}
+            : indexLoad.status === 'failed'
+              ? `No players on this page match "${query.trim()}". The other countries did not load; typing again will retry.`
+              : `No players on this page match "${query.trim()}" — still loading the other countries.`}
         </p>
       )}
     </div>

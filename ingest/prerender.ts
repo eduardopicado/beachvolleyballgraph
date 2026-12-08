@@ -31,12 +31,14 @@ import type {
   TournamentPhotosFile,
   TournamentsFile,
 } from '../shared/schema.js';
-import { GENDER_LABEL, GENDERS, RECORD_LABEL, RECORD_TITLE, TOURNAMENT_FACTS_ID } from '../shared/schema.js';
+import { GENDER_LABEL, GENDERS, phaseOf, RECORD_LABEL, RECORD_TITLE, TOURNAMENT_FACTS_ID, type TournamentPhase } from '../shared/schema.js';
 import { nameCarriesSeason, playerPath, sliceSlug, TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { INDEX_PREFIX } from '../web/src/lib/indexRoute.js';
 import { RECORDS_PREFIX, recordsPagePath } from '../web/src/lib/recordsRoute.js';
+import { siteBarHtml, type Section } from '../web/src/lib/siteNav.js';
 import { boardsFor, IN_CM, rowDetail } from '../web/src/lib/records.js';
 import { buildIndex, defaultSeason, drawCounterpart, type IndexRow } from '../web/src/lib/tournamentIndex.js';
+import { openingSort, sortEntries } from '../web/src/lib/entrySort.js';
 import {
   CONTACT_EMAIL,
   DEFAULT_COUNTRY,
@@ -157,6 +159,18 @@ const pct = (n: number, of: number) => `${of > 0 ? ((100 * n) / of).toFixed(1) :
  */
 type Route = 'src/App.tsx' | 'src/TournamentRoute.tsx' | 'src/TournamentIndexRoute.tsx' | 'src/RecordsRoute.tsx';
 
+/**
+ * The bar's current section for each page component — the same choice
+ * main.tsx makes when it mounts one, so the bar in the static page and the
+ * bar the app draws over it underline the same link.
+ */
+const SECTION_OF: Record<Route, Section> = {
+  'src/App.tsx': 'graph',
+  'src/TournamentRoute.tsx': 'tournaments',
+  'src/TournamentIndexRoute.tsx': 'tournaments',
+  'src/RecordsRoute.tsx': 'records',
+};
+
 interface Page {
   slug: string;
   route: Route;
@@ -181,7 +195,7 @@ function headFor(url: string, title: string, description: string): string {
     `<meta name="description" content="${esc(description)}"/>`,
     `<meta name="robots" content="index,follow,max-image-preview:large"/>`,
     `<meta property="og:type" content="website"/>`,
-    `<meta property="og:site_name" content="Beach Volleyball Partnership Graph"/>`,
+    `<meta property="og:site_name" content="${esc(SITE_NAME)}"/>`,
     `<meta property="og:title" content="${esc(title)}"/>`,
     `<meta property="og:description" content="${esc(description)}"/>`,
     `<meta property="og:url" content="${esc(url)}"/>`,
@@ -191,6 +205,50 @@ function headFor(url: string, title: string, description: string): string {
     `<meta name="twitter:description" content="${esc(description)}"/>`,
     `<meta name="twitter:image" content="${esc(image)}"/>`,
   ].join('');
+}
+
+/**
+ * The head tags every document carries, out of the built index.html: every
+ * `<link rel="icon">`, the `apple-touch-icon`, the suggested Home Screen name,
+ * the inline opt-in to fading between pages and the rules for loading a
+ * linked page early. For the two documents written from templates of their
+ * own.
+ */
+export function sharedHeadTags(template: string): string {
+  return (
+    template.match(
+      /<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="apple-mobile-web-app-title"[^>]*>|<style id="page-transitions">[^<]*<\/style>|<script type="speculationrules">[^<]*<\/script>/g,
+    ) ?? []
+  ).join('');
+}
+
+/**
+ * A tournament page's description while it has no result: who is coming, and
+ * where the event is in its life. It said "The tournament has not been played
+ * yet" whatever the date, which was false through the final and for up to
+ * `RESULT_LAG_DAYS` after it, while FIVB had not yet published placements.
+ */
+export function unplayedDescription(
+  what: string,
+  entered: number,
+  phase: TournamentPhase,
+  start: Date | null,
+  end: Date | null,
+): string {
+  const day = (d: Date) =>
+    d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const teams = entered === 1 ? '1 team' : `${entered} teams`;
+  switch (phase) {
+    case 'being-played':
+      return `${what}: being played${end ? ` until ${day(end)}` : ''}, with ${teams} entered.`;
+    case 'results-due':
+      return `${what}: played${end ? `, ending ${day(end)}` : ''}, with ${teams} entered. FIVB has not published the placements yet.`;
+    default:
+      // Upcoming. `gone` and `result` never reach here: neither has an entry page.
+      return entered
+        ? `${what}: ${teams} entered.${start ? ` It starts on ${day(start)}.` : ' It has not been played yet.'}`
+        : `${what}: no teams have entered so far.${start ? ` It starts on ${day(start)}.` : ''}`;
+  }
 }
 
 export function jsonLd(data: unknown): string {
@@ -288,10 +346,9 @@ function sliceBody(graph: GraphFile, manifest: Manifest, others: { name: string;
     .map((o) => `<li><a href="${esc(o.href)}">${esc(o.name)}</a></li>`)
     .join('');
 
+  // Titled as the app titles it, "Brazil men": the site's name is in the bar.
   return `<main>
-<h1>Beach Volleyball Partnership Graph</h1>
-<p>Who has played with whom in FIVB international beach volleyball — the World Tour, Beach Pro Tour, World Championships and Olympic Games.</p>
-<h2>${esc(graph.countryName)} · ${esc(GENDER_LABEL[graph.gender])}</h2>
+<h1>${esc(graph.countryName)} ${gender}</h1>
 <p>${graph.nodes.length} ${gender}'s players from ${esc(graph.countryName)} have entered FIVB international beach volleyball, forming ${graph.edges.length} partnerships across ${manifest.totals.tournaments} tournaments since ${manifest.seasons.from}.</p>
 <table>
 <caption>${esc(graph.countryName)} ${esc(GENDER_LABEL[graph.gender])} — players, tournaments entered, distinct partners and seasons active</caption>
@@ -418,7 +475,7 @@ export function llmsTxt(
     .map((s) => `- [${s.name} ${GENDER_LABEL[s.gender]}](${abs(s.href)})`)
     .join('\n');
 
-  return `# Beach Volleyball Partnership Graph
+  return `# ${SITE_NAME}
 
 > Who has played with whom in FIVB international beach volleyball. ${manifest.totals.players.toLocaleString('en-US')} players and ${manifest.totals.partnerships.toLocaleString('en-US')} partnerships drawn from ${manifest.totals.tournaments.toLocaleString('en-US')} tournaments since ${manifest.seasons.from}, sliced by country and gender. Source data is the official FIVB VIS Web Service; the whole dataset is rebuilt daily.
 
@@ -545,10 +602,11 @@ export function aboutPage(
   seasons: readonly SeasonCount[],
   legend: GraphFile,
   styleHref: string | null,
+  shared = '',
 ): string {
   const url = abs(`${BASE}about/`);
   const title = `About — ${SITE_NAME}`;
-  const description = `What the ${SITE_NAME} shows, where its data comes from, how the numbers are counted, and how to get in touch.`;
+  const description = `What ${SITE_NAME} shows, where its data comes from, how the numbers are counted, and how to get in touch.`;
   const style = styleHref ? `<link rel="stylesheet" href="${esc(styleHref)}"/>` : '';
   const n = (v: number) => v.toLocaleString('en-US');
   const and = (items: string[]) => new Intl.ListFormat('en', { type: 'conjunction' }).format(items);
@@ -634,11 +692,12 @@ export function aboutPage(
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>${esc(title)}</title>
 ${style}
+${shared}
 ${headFor(url, title, description)}
 </head>
 <body>
+${siteBarHtml(BASE, 'about')}
 <main class="static-page about">
-<nav><a href="${esc(BASE)}">${esc(SITE_NAME)}</a></nav>
 
 <div class="about-top">
 <header>
@@ -745,7 +804,7 @@ ${figures.map(([unit, value]) => `<div><dt>${unit}</dt><dd>${n(value)}</dd></div
  * The one script names the missing path, as text. Without it the sentence
  * reads "this address" and nothing else changes.
  */
-export function notFoundPage(manifest: Manifest, recordKinds: number, styleHref: string | null): string {
+export function notFoundPage(manifest: Manifest, recordKinds: number, styleHref: string | null, shared = ''): string {
   const style = styleHref ? `<link rel="stylesheet" href="${esc(styleHref)}"/>` : '';
   const n = (v: number) => v.toLocaleString('en-US');
   const way = (href: string, figure: string, unit: string, name: string, what: string) =>
@@ -759,10 +818,11 @@ export function notFoundPage(manifest: Manifest, recordKinds: number, styleHref:
 <meta name="robots" content="noindex"/>
 <title>Page not found — ${esc(SITE_NAME)}</title>
 ${style}
+${shared}
 </head>
 <body>
+${siteBarHtml(BASE, null)}
 <main class="static-page">
-<nav><a href="${esc(BASE)}">${esc(SITE_NAME)}</a></nav>
 <header>
 <h1>Nothing at this address</h1>
 <p class="lede">There is no page at <span id="missing-path">this address</span>. If a link brought you here, it may have been mistyped. Three ways back in:</p>
@@ -977,7 +1037,11 @@ async function main() {
   const declared = manifest.withoutField;
   const withoutField = new Set(declared ?? []);
   const hasField = declared ? (code: string) => !withoutField.has(code) : onDisk;
-  const indexRows = buildIndex(tournamentsFile.tournaments, hasField);
+  // One clock for the page set and for each page's stage: buildIndex decides
+  // which fieldless events still have a page by it, and an entry page's
+  // description says where the event is by it.
+  const now = new Date();
+  const indexRows = buildIndex(tournamentsFile.tournaments, hasField, now);
 
   // Every row the index shows gets a page, played or not: an event with no
   // result has an entry list to put on it, and a reader following a link from
@@ -1069,10 +1133,19 @@ async function main() {
         elsewhere: entries.elsewhere,
       };
       title = `${named} ${label} — entry list`;
-      description = entered
-        ? `${named}, ${label.toLowerCase()}: ${entered} teams entered. The tournament has not been played yet.`
-        : `${named}, ${label.toLowerCase()}: not played yet, and no teams have entered so far.`;
-      rows = (entries?.teams ?? [])
+      description = unplayedDescription(
+        `${named}, ${label.toLowerCase()}`,
+        entered,
+        phaseOf(false, t.start, t.end, now),
+        t.start,
+        t.end,
+      );
+      // In the order the page opens on — FIVB's once the list has points, by
+      // country until then — so the static list and the hydrated one agree.
+      const teams = entries?.teams ?? [];
+      const nameOf = (id: number) => entries?.players[id] ?? `Player ${id}`;
+      rows = sortEntries(teams, openingSort(teams), nameOf)
+        .map(({ team }) => team)
         .map(
           ([a, b, federation]) =>
             `<li>${esc(
@@ -1083,13 +1156,21 @@ async function main() {
         .join('');
     }
 
+    const pageTitle = `${title} — ${SITE_NAME}`;
     pages.push({
       slug: `tournament/${slug}`,
       route: 'src/TournamentRoute.tsx',
       url: href,
-      title: `${title} — ${SITE_NAME}`,
+      title: pageTitle,
       description,
+      // The tags every other page kind has had from the start, which a
+      // tournament page went without: no canonical address, no description
+      // for a search result, and nothing for a link preview to build a card
+      // from — a Gstaad 2019 link pasted into a chat showed a bare title or
+      // the URL. `description` was written all along; it reached only the
+      // page body.
       head:
+        headFor(url, pageTitle, description) +
         factsScript(
           tournamentFacts(t, drawCounterpart(addressable, t), field, manifest.countries, await photoCount(t.code)),
         ) +
@@ -1106,7 +1187,7 @@ async function main() {
 <h1>${esc(named)}</h1>
 <p>${esc(description)}</p>
 ${rows ? (t.played ? `<ol>${rows}</ol>` : `<ul>${rows}</ul>`) : ''}
-<p><a href="${esc(BASE)}">Beach Volleyball Partnership Graph</a> · <a href="${esc(
+<p><a href="${esc(
         `${BASE}${INDEX_PREFIX}/?${t.gender === 'M' ? '' : 'gender=W&'}season=${t.season}`,
       )}">${t.season} ${esc(GENDER_LABEL[t.gender])}</a></p>
 </main>`,
@@ -1266,7 +1347,6 @@ ${staticFooter()}
       }),
     modified: changedAt('records.json'),
     body: `<main>
-<nav aria-label="Breadcrumb"><a href="${esc(BASE)}">${esc(SITE_NAME)}</a></nav>
 <h1>Records</h1>
 <p>${esc(recordsDescription)}</p>
 ${recordSections}
@@ -1276,7 +1356,7 @@ ${staticFooter()}
 
   // --- home page -----------------------------------------------------------
   const homeUrl = abs(BASE);
-  const homeTitle = 'Beach Volleyball Partnership Graph — who has played with whom on the FIVB tour';
+  const homeTitle = `${SITE_NAME} — who has played with whom on the FIVB tour`;
   const homeDescription = `Explore ${manifest.totals.players.toLocaleString('en-US')} beach volleyball players and ${manifest.totals.partnerships.toLocaleString('en-US')} partnerships from ${manifest.totals.tournaments.toLocaleString('en-US')} FIVB international tournaments since ${manifest.seasons.from}. Pick a country and gender to see the partnership graph.`;
   /**
    * The "start here" strip, in static HTML.
@@ -1307,9 +1387,9 @@ ${staticFooter()}
   });
 
   const homeBody = `<main>
-<h1>Beach Volleyball Partnership Graph</h1>
+<h1>Who has played with whom in FIVB beach volleyball</h1>
 <p>${esc(homeDescription)}</p>
-${strip.length > 0 ? `<h2>Start here</h2>\n<ul>${strip.join('')}</ul>\n<p><a href="${esc(recordsHref)}">All records</a></p>` : ''}
+${strip.length > 0 ? `<h2>Explore</h2>\n<ul>${strip.join('')}</ul>\n<p><a href="${esc(recordsHref)}">All records</a></p>` : ''}
 <p><a href="${esc(indexHref)}">Browse every tournament by season</a></p>
 <h2>Countries</h2>
 <ul>${slices.map((s) => `<li><a href="${esc(s.href)}">${esc(s.name)} ${esc(GENDER_LABEL[s.gender])}</a></li>`).join('')}</ul>
@@ -1334,7 +1414,7 @@ ${strip.length > 0 ? `<h2>Start here</h2>\n<ul>${strip.join('')}</ul>\n<p><a hre
             '@type': 'WebSite',
             '@id': homeUrl,
             url: homeUrl,
-            name: 'Beach Volleyball Partnership Graph',
+            name: SITE_NAME,
             description: homeDescription,
           },
           {
@@ -1371,7 +1451,15 @@ ${strip.length > 0 ? `<h2>Start here</h2>\n<ul>${strip.join('')}</ul>\n<p><a hre
       .join('');
     let html = template;
     html = html.replace('</head>', () => `${preload}${page.head}</head>`);
-    html = html.replace('<div id="root"></div>', () => `<div id="root">${page.body}</div>`);
+    // The bar first, as the app will draw it: it is the page's way to the
+    // other sections before the script runs, and the only one without it.
+    // Then the page, in the wrapper theme.css hides from a browser that will
+    // run the app, which draws a page of its own over it.
+    html = html.replace(
+      '<div id="root"></div>',
+      () =>
+        `<div id="root">${siteBarHtml(BASE, SECTION_OF[page.route])}<div class="prerendered">${page.body}</div></div>`,
+    );
     // The static <title> in index.html is generic; each page overrides it.
     html = html.replace(/<title>.*?<\/title>/, () => `<title>${esc(page.title)}</title>`);
 
@@ -1387,6 +1475,14 @@ ${strip.length > 0 ? `<h2>Start here</h2>\n<ul>${strip.join('')}</ul>\n<p><a hre
   // degrades rather than failing the build.
   const styleHref = /<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/.exec(template)?.[1] ?? null;
   if (!styleHref) console.warn('  ! no stylesheet found in index.html; /about/ will be unstyled');
+  // The icons too, as Vite wrote them, base path included: index.html is the
+  // one place they are listed, and without them these two pages had none at
+  // all — not even the tab's — and a browser asked for a /favicon.ico that
+  // does not exist. And the fade between pages, which both ends must ask for.
+  const shared = sharedHeadTags(template);
+  if (!shared.includes('rel="icon"')) console.warn('  ! no icon tags found in index.html; /about/ and 404.html will have no icon');
+  if (!shared.includes('page-transitions')) console.warn('  ! no page-transitions style in index.html; /about/ and 404.html will not fade');
+  if (!shared.includes('speculationrules')) console.warn('  ! no speculation rules in index.html; /about/ and 404.html will not load links early');
   // The legend's graph is the one `/` opens on, falling back as App.tsx does
   // when that country is not published.
   const opening = manifest.countries.find((c) => c.code === DEFAULT_COUNTRY) ?? manifest.countries[0];
@@ -1398,7 +1494,7 @@ ${strip.length > 0 ? `<h2>Start here</h2>\n<ul>${strip.join('')}</ul>\n<p><a hre
   await mkdir(path.join(DIST, 'about'), { recursive: true });
   await writeFile(
     path.join(DIST, 'about', 'index.html'),
-    aboutPage(manifest, seasonCounts(tournamentsFile.tournaments, hasField), legendGraph, styleHref),
+    aboutPage(manifest, seasonCounts(tournamentsFile.tournaments, hasField), legendGraph, styleHref, shared),
   );
 
   // --- not found -------------------------------------------------------------
@@ -1406,7 +1502,7 @@ ${strip.length > 0 ? `<h2>Start here</h2>\n<ul>${strip.join('')}</ul>\n<p><a hre
   // page anyone should land on from a search.
   await writeFile(
     path.join(DIST, '404.html'),
-    notFoundPage(manifest, Object.keys(recordsFile.categories).length, styleHref),
+    notFoundPage(manifest, Object.keys(recordsFile.categories).length, styleHref, shared),
   );
 
   // --- sitemap & robots ----------------------------------------------------

@@ -1904,25 +1904,41 @@ dates from its main draw if the tier allowlist ever widens to admit one.
 
 ---
 
-## 26. `BeachTeam.Status`: six values, no enum, and the one that took a team off a page
+## 26. `BeachTeam.Status`: four documented values, two more that occur, and the one that took a team off a page
 
-**What.** Every team row carries a `Status`, and VIS documents no meaning for
-it. Measured over the whole archive on 2026-09-17, 206,934 rows:
+**What.** Every team row carries a `Status`. VIS documents 0 to 3 as the
+`BeachTeamStatus` enum of its web service documentation
+([BeachTeamStatus.html](https://www.fivb.org/VisSDK/VisWebService/BeachTeamStatus.html));
+4 and 5 occur and are not in it. Measured over the whole archive on
+7 December 2026, 207,615 rows:
 
-| `Status` | Rows | Ever carries a placement | Read as |
-|---:|---:|---|---|
-| 0 | 168,146 | yes — the only one that does | in the tournament |
-| 1 | 8,527 | no (8 rows, all rank ≤ 0 noise) | superseded entry — not shown |
-| 2 | 24,453 | no | withdrawn |
-| 3 | 4,040 | no | medical certificate |
-| 4 | 1,037 | no | **late withdrawal** |
-| 5 | 731 | no | unread — not shown |
+| `Status` | Rows | Placements | VIS's name | Shown as |
+|---:|---:|---:|---|---|
+| 0 | 168,716 | 138,361 | Registered | in the tournament |
+| 1 | 8,559 | 0 | Deleted, "the team has been deleted" | not shown |
+| 2 | 24,508 | 0 | Withdrawn | withdrawn |
+| 3 | 4,060 | 0 | WithdrawnWithMedicalCert | medical certificate |
+| 4 | 1,040 | 0 | *not documented* | **late withdrawal** |
+| 5 | 732 | 8 | *not documented* | unread — not shown |
 
-**How each was read.** By putting FIVB's own entry list for one event beside
-what VIS returns for it. Corigliano Rossano 2026 (`MCOR2026`, tournament
-9149) on 10 September: 45 rows at 0 against the 12 main draw, 16
-qualification and 17 reserves their page showed; three each at 2 and 3
-against their three withdrawals and three medical certificates.
+**How each was read.** First by putting FIVB's own entry list for one event
+beside what VIS returns for it, because the enum page was not found until
+7 December. Corigliano Rossano 2026 (`MCOR2026`, tournament 9149) on
+10 September: 45 rows at 0 against the 12 main draw, 16 qualification and 17
+reserves their page showed; three each at 2 and 3 against their three
+withdrawals and three medical certificates. The enum agrees with all of that.
+
+**What the enum corrected.** 1 had been read as an entry superseded by a
+later one, since FIVB lists such rows nowhere and they never carry a
+placement. "Deleted" is the documented meaning, and the difference shows on
+Itapema 2026 (`MITAPE26`): five rows at 1 — Huerta/Gavira and four Chinese
+pairs — with no later row for any of them. FIVB's page for that draw on
+7 December listed 24 + 16 + 60 = 100 teams, the rows at 0, and 7 withdrawn,
+the rows at 2 and 3, and none of the five; this site matches it. A
+third-party site reading the same rows, fivb.12ndr.at, lists status-1 teams
+as withdrawn. Note too that FIVB's newer page gives "Withdrawn" as the reason
+for its rows at 3, where the September page said medical certificate; the
+enum is why this site keeps saying so.
 
 **The one this cost.** On 15 September the site's Corigliano list dropped
 from 40 entered to 39 while its withdrawals held at 7 and 4. Nothing had
@@ -1941,9 +1957,10 @@ what it dropped and logs `entries      not published: status 1 ×N, status 5
 missing from a page. Published as `WithdrawalReason` `'late'`, shown as
 "Late" with "withdrawal" for screen readers.
 
-**Still open.** What 5 means (731 rows, none placed, none seen moving live);
-and the `StatusDate`/`StatusText` that would replace all of this reading with
-FIVB's own words, which VIS withholds — see survey §1.5 and the FIVB email,
+**Still open.** What 4 and 5 mean in FIVB's own terms, since the enum stops
+at 3 (5: 732 rows, 8 placed, none seen moving live); and the
+`StatusDate`/`StatusText` that would give the date and FIVB's own words, which
+VIS withholds, as it does `DeletedDT` — see survey §1.5 and the FIVB email,
 request 5.
 
 ---
@@ -1957,8 +1974,8 @@ apart (`Version` 4355117 and 4355125). Neither has entry or technical points.
 The site published both, so the page's entered count is one team higher than
 the field can be.
 
-**Why it is not filtered.** `Status` 1 is how FIVB marks an entry superseded
-by a later one (§26), and neither row has it. The obvious rules — keep the
+**Why it is not filtered.** `Status` 1 is how VIS marks a deleted team (§26),
+and neither row has it. The obvious rules — keep the
 later registration, or the earlier — are both wrong about as often as right.
 Measured over the 1,614 published played events on 8 November 2026: a player
 held live entries with two *different* partners 142 times, and the placings

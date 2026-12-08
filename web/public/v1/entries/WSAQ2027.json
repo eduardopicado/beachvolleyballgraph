@@ -2,7 +2,25 @@
   "code": "WSAQ2027",
   "gender": "W",
   "teams": [
-
+    [135488,169390,"LTU",null,null],
+    [164576,148474,"CZE",null,null],
+    [182240,182239,"CZE",null,null],
+    [185922,150057,"JPN",null,null],
+    [192301,141784,"CHN",null,null],
+    [202842,210161,"CHN",null,null]
   ],
-  "players": {}
+  "players": {
+    "135488": "Monika Paulikiene",
+    "141784": "Xinyi Xia",
+    "148474": "Marie-Sara Bercik",
+    "150057": "Miki Ishii",
+    "164576": "Marketa Svozilova",
+    "169390": "Aine Raupelyte",
+    "182239": "Anna Pavelková",
+    "182240": "Katerina Pavelková",
+    "185922": "Sakura Ito",
+    "192301": "Xu Yan",
+    "202842": "Kadeliye Halaiti",
+    "210161": "Siyu Qi"
+  }
 }

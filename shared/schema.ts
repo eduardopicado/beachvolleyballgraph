@@ -224,9 +224,44 @@ export function hasPage(
   now: Date,
 ): boolean {
   if (!t.code || !t.gender) return false;
-  if (played) return true;
-  return endsOn !== null && endsOn.getTime() >= now.getTime() - RESULT_LAG_DAYS * 86_400_000;
+  return phaseOf(played, null, endsOn, now) !== 'gone';
 }
+
+/**
+ * Where a tournament is in its life, on a given day.
+ *
+ * A single `played` flag — "FIVB has published placements" — used to stand
+ * in for all of this, with each place that needed more redoing the date
+ * arithmetic: `hasPage`, the ingest's list of events late with results, and
+ * the tournament page's description, which said "The tournament has not been
+ * played yet" through the final and for up to `RESULT_LAG_DAYS` after it.
+ *
+ * - `upcoming`: before its first day.
+ * - `being-played`: from its first day to the end of its last.
+ * - `results-due`: finished, placements not published, within the lag.
+ * - `result`: placements published. Whatever the dates say.
+ * - `gone`: no placements, and the lag long past. Cancellations and
+ *   postponements, which FIVB keeps under their old dates; no page.
+ *
+ * Dates are UTC midnights of the first and last day, as the index builds
+ * them. An event in another time zone can begin or end a few hours either
+ * side of that; the stage is a day's precision, which is what the daily
+ * ingest has anyway. Without a start date an unplayed event that has not
+ * ended counts as upcoming.
+ */
+export type TournamentPhase = 'upcoming' | 'being-played' | 'results-due' | 'result' | 'gone';
+
+export function phaseOf(played: boolean, startsOn: Date | null, endsOn: Date | null, now: Date): TournamentPhase {
+  if (played) return 'result';
+  if (endsOn === null) return 'gone';
+  const t = now.getTime();
+  if (endsOn.getTime() < t - RESULT_LAG_DAYS * DAY_MS) return 'gone';
+  if (endsOn.getTime() + DAY_MS <= t) return 'results-due';
+  if (startsOn !== null && t >= startsOn.getTime()) return 'being-played';
+  return 'upcoming';
+}
+
+const DAY_MS = 86_400_000;
 
 /** Lazy-loaded detail for every player in one country x gender slice. */
 export interface PlayerDetail {
@@ -856,9 +891,9 @@ export const searchPath = (base: string) => `${base}${DATA_VERSION}/search.json`
 /**
  * How a team got into the field, when it was not by ranking.
  *
- * FIVB's own labels, decoded from `BeachTeam.Type` against their published
- * entry lists: 1 is a wild card, 6 a qualification wild card, 9 a continental
- * slot and 10 an open vacancy. Type 0 is the ordinary route and carries no
+ * FIVB's own labels, from `BeachTeam.Type` as VIS's `BeachTeamType` enum names
+ * it: 1 is a wild card, 6 a qualification wild card, 9 a confederation spot
+ * and 10 an organizer vacancy. Type 0 is the ordinary route and carries no
  * label, which is why this is absent rather than `'MD'` on most teams.
  */
 export type EntryRoute = 'WC' | 'QWC' | 'CS' | 'OV';
@@ -866,13 +901,14 @@ export type EntryRoute = 'WC' | 'QWC' | 'CS' | 'OV';
 /**
  * Why a team that entered will not play.
  *
- * `BeachTeam.Status` 2, 3 and 4, each matched against FIVB's own entry list
- * for Corigliano Rossano: three withdrawals and three medical certificates on
- * 10 September 2026, and on the 17th a pair shown there as "Late" whose row
- * had moved from 0 to 4 — after the site had listed them as entered, and
- * two days after it had silently dropped them. Status 1 is a fourth kind, an
- * entry superseded by a later one, and is published nowhere, including by
- * FIVB. See `entryStatus` in ingest/build.ts and quirks §26.
+ * `BeachTeam.Status` 2, 3 and 4. VIS's `BeachTeamStatus` enum documents 2 as
+ * withdrawn and 3 as withdrawn with a medical certificate, which is how FIVB's
+ * own entry list for Corigliano Rossano showed them on 10 September 2026. 4
+ * is not in the enum: on the 17th that list showed a pair as "Late" whose row
+ * had moved from 0 to 4 — after the site had listed them as entered, and two
+ * days after it had silently dropped them. Status 1, which the enum documents
+ * as a deleted team, is published nowhere, including by FIVB. See
+ * `entryStatus` in ingest/build.ts and quirks §26.
  */
 export type WithdrawalReason = 'withdrawn' | 'medical' | 'late';
 
