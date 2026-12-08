@@ -209,14 +209,15 @@ function headFor(url: string, title: string, description: string): string {
 
 /**
  * The head tags every document carries, out of the built index.html: every
- * `<link rel="icon">`, the `apple-touch-icon`, the suggested Home Screen name
- * and the inline opt-in to fading between pages. For the two documents
- * written from templates of their own.
+ * `<link rel="icon">`, the `apple-touch-icon`, the suggested Home Screen name,
+ * the inline opt-in to fading between pages and the rules for loading a
+ * linked page early. For the two documents written from templates of their
+ * own.
  */
 export function sharedHeadTags(template: string): string {
   return (
     template.match(
-      /<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="apple-mobile-web-app-title"[^>]*>|<style id="page-transitions">[^<]*<\/style>/g,
+      /<link rel="(?:icon|apple-touch-icon)"[^>]*>|<meta name="apple-mobile-web-app-title"[^>]*>|<style id="page-transitions">[^<]*<\/style>|<script type="speculationrules">[^<]*<\/script>/g,
     ) ?? []
   ).join('');
 }
@@ -1481,6 +1482,7 @@ ${strip.length > 0 ? `<h2>Explore</h2>\n<ul>${strip.join('')}</ul>\n<p><a href="
   const shared = sharedHeadTags(template);
   if (!shared.includes('rel="icon"')) console.warn('  ! no icon tags found in index.html; /about/ and 404.html will have no icon');
   if (!shared.includes('page-transitions')) console.warn('  ! no page-transitions style in index.html; /about/ and 404.html will not fade');
+  if (!shared.includes('speculationrules')) console.warn('  ! no speculation rules in index.html; /about/ and 404.html will not load links early');
   // The legend's graph is the one `/` opens on, falling back as App.tsx does
   // when that country is not published.
   const opening = manifest.countries.find((c) => c.code === DEFAULT_COUNTRY) ?? manifest.countries[0];
