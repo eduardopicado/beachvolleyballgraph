@@ -891,9 +891,9 @@ export const searchPath = (base: string) => `${base}${DATA_VERSION}/search.json`
 /**
  * How a team got into the field, when it was not by ranking.
  *
- * FIVB's own labels, decoded from `BeachTeam.Type` against their published
- * entry lists: 1 is a wild card, 6 a qualification wild card, 9 a continental
- * slot and 10 an open vacancy. Type 0 is the ordinary route and carries no
+ * FIVB's own labels, from `BeachTeam.Type` as VIS's `BeachTeamType` enum names
+ * it: 1 is a wild card, 6 a qualification wild card, 9 a confederation spot
+ * and 10 an organizer vacancy. Type 0 is the ordinary route and carries no
  * label, which is why this is absent rather than `'MD'` on most teams.
  */
 export type EntryRoute = 'WC' | 'QWC' | 'CS' | 'OV';
@@ -901,13 +901,14 @@ export type EntryRoute = 'WC' | 'QWC' | 'CS' | 'OV';
 /**
  * Why a team that entered will not play.
  *
- * `BeachTeam.Status` 2, 3 and 4, each matched against FIVB's own entry list
- * for Corigliano Rossano: three withdrawals and three medical certificates on
- * 10 September 2026, and on the 17th a pair shown there as "Late" whose row
- * had moved from 0 to 4 — after the site had listed them as entered, and
- * two days after it had silently dropped them. Status 1 is a fourth kind, an
- * entry superseded by a later one, and is published nowhere, including by
- * FIVB. See `entryStatus` in ingest/build.ts and quirks §26.
+ * `BeachTeam.Status` 2, 3 and 4. VIS's `BeachTeamStatus` enum documents 2 as
+ * withdrawn and 3 as withdrawn with a medical certificate, which is how FIVB's
+ * own entry list for Corigliano Rossano showed them on 10 September 2026. 4
+ * is not in the enum: on the 17th that list showed a pair as "Late" whose row
+ * had moved from 0 to 4 — after the site had listed them as entered, and two
+ * days after it had silently dropped them. Status 1, which the enum documents
+ * as a deleted team, is published nowhere, including by FIVB. See
+ * `entryStatus` in ingest/build.ts and quirks §26.
  */
 export type WithdrawalReason = 'withdrawn' | 'medical' | 'late';
 
