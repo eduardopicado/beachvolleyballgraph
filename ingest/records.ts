@@ -29,6 +29,7 @@ import type {
   Gender,
   Highlight,
   RecordBoard,
+  RecordEvent,
   RecordHolder,
   RecordKey,
   RecordRow,
@@ -70,6 +71,11 @@ export interface RecordPair {
   /** Distinct seasons the pair played, ascending. */
   seasons: number[];
   decoration: PairDecoration;
+  /**
+   * Every podium behind `decoration`, oldest first, by tournament code. A
+   * decoration board publishes the slice of these its number counts.
+   */
+  podiums: { code: string; rank: number; category: 'olympics' | 'world-champs' | 'tour' }[];
 }
 
 /** Rows per board. Top five: one name reads like a trivia card, and is one retirement from stale. */
@@ -213,6 +219,7 @@ interface Candidate {
   first?: number;
   last?: number;
   gap?: [number, number];
+  events?: RecordEvent[];
 }
 
 const holder = (p: RecordPlayer): RecordHolder => ({ id: p.id, name: p.name, federation: p.federation });
@@ -276,15 +283,30 @@ export function candidatesFor(
         const found = longestGap(q.seasons);
         return found ? [{ ...two(q, found.idle), gap: found.gap }] : [];
       });
+    // The decorations carry the finishes they count. Filtered here, beside the
+    // count, with the same test the count was made with in `decorationOf`, so
+    // a list that disagrees with its number has to be written twice to exist.
     case 'pair-podiums':
-      return pairs.filter((q) => q.decoration.podiums > 0).map((q) => two(q, q.decoration.podiums));
+      return pairs
+        .filter((q) => q.decoration.podiums > 0)
+        .map((q) => ({ ...two(q, q.decoration.podiums), events: eventsOf(q, () => true) }));
     case 'pair-titles':
-      return pairs.filter((q) => q.decoration.titles > 0).map((q) => two(q, q.decoration.titles));
+      return pairs
+        .filter((q) => q.decoration.titles > 0)
+        .map((q) => ({ ...two(q, q.decoration.titles), events: eventsOf(q, (p) => p.rank === 1) }));
     case 'pair-olympics':
-      return pairs.filter((q) => q.decoration.olympics > 0).map((q) => two(q, q.decoration.olympics));
+      return pairs
+        .filter((q) => q.decoration.olympics > 0)
+        .map((q) => ({ ...two(q, q.decoration.olympics), events: eventsOf(q, (p) => p.category === 'olympics') }));
     case 'pair-worlds':
-      return pairs.filter((q) => q.decoration.worlds > 0).map((q) => two(q, q.decoration.worlds));
+      return pairs
+        .filter((q) => q.decoration.worlds > 0)
+        .map((q) => ({ ...two(q, q.decoration.worlds), events: eventsOf(q, (p) => p.category === 'world-champs') }));
   }
+}
+
+function eventsOf(q: RecordPair, counts: (p: RecordPair['podiums'][number]) => boolean): RecordEvent[] {
+  return q.podiums.filter(counts).map((p) => [p.code, p.rank]);
 }
 
 const idsOf = (c: Candidate) => c.who.map((w) => w.id);
@@ -340,6 +362,7 @@ export function rankBoard(
     const row: RecordRow = { rank, value: c.value, who: c.who };
     if (c.first !== undefined && c.last !== undefined) Object.assign(row, { first: c.first, last: c.last });
     if (c.gap) Object.assign(row, { gap: c.gap });
+    if (c.events) Object.assign(row, { events: c.events });
     return row;
   });
   return { board: { rows, ties }, withheld };
@@ -428,6 +451,50 @@ export function recordsBelowFloor(file: RecordsFile): string[] {
         problems.push(`${key} ${gender}: leader withheld on a board with no gate`);
       } else if (lead.value < floor) {
         problems.push(`${key} ${gender}: leader holds ${lead.value}, floor is ${floor}`);
+      }
+    }
+  }
+  return problems;
+}
+
+/**
+ * `records.json` as committed: pretty-printed, except that a row's `events`
+ * sit on one line.
+ *
+ * Plain `JSON.stringify(file, null, 2)` gives every code and every rank a
+ * line of its own, which turned 813 finishes into 3,400 lines of diff — the
+ * file more than doubled, and a day on which one pair won one event read as a
+ * wall of brackets. One line per row puts the diff where the change is.
+ */
+export function serializeRecords(file: RecordsFile): string {
+  const lists: string[] = [];
+  const marked = JSON.stringify(
+    file,
+    (key, value: unknown) => (key === 'events' ? `\u0000${lists.push(JSON.stringify(value)) - 1}` : value),
+    2,
+  );
+  return marked.replace(/"\\u0000(\d+)"/g, (_, i: string) => lists[Number(i)]!);
+}
+
+/**
+ * One line per record row whose list of finishes is not its number.
+ *
+ * The list under a number is the reader's way of checking it, so a list one
+ * short is worse than no list: it says the number is wrong. `candidatesFor`
+ * builds the two from one filter; this is what notices if a podium's
+ * tournament ever has no code to publish it by, and stops the run there rather
+ * than on the page.
+ */
+export function recordEventsAstray(file: RecordsFile): string[] {
+  const problems: string[] = [];
+  for (const key of RECORD_KEYS) {
+    for (const gender of GENDERS) {
+      for (const row of file.categories[key]?.[gender]?.rows ?? []) {
+        if ('withheld' in row || !row.events) continue;
+        if (row.events.length !== row.value) {
+          const who = row.who.map((w) => w.name).join(' & ');
+          problems.push(`${key} ${gender}: ${who} counts ${row.value}, lists ${row.events.length}`);
+        }
       }
     }
   }

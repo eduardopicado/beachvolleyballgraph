@@ -57,13 +57,16 @@ import {
   entryTuple,
   aggregatePairHonours,
   decorationOf,
+  podiumsInOrder,
 } from './build.js';
 import {
   buildRecords,
   DISPROVEN_HEIGHTS,
   HIGHLIGHTS,
   pickHighlights,
+  recordEventsAstray,
   recordsBelowFloor,
+  serializeRecords,
   type RecordPair,
   type RecordPlayer,
 } from './records.js';
@@ -1062,6 +1065,7 @@ export async function writeTree(
       last: pair.lastSeason,
       seasons,
       decoration: honours ? decorationOf(honours) : { podiums: 0, titles: 0, olympics: 0, worlds: 0 },
+      podiums: honours ? podiumsInOrder(honours.podiums, tournaments) : [],
     });
   }
   const records = buildRecords(recordPlayers, recordPairs);
@@ -1069,7 +1073,7 @@ export async function writeTree(
   // number is the whole content: a leaderboard built from half the team rows
   // still looks like a leaderboard.
   // The floor check on these boards runs in verifyTree, with the others.
-  await writeFile(path.join(dir, 'records.json'), JSON.stringify(records.file, null, 2));
+  await writeFile(path.join(dir, 'records.json'), serializeRecords(records.file));
 
   log(
     'records',
@@ -1112,7 +1116,7 @@ async function verifyTree(dir: string, agg: Aggregate, tree: Written, previousTo
   // The same instinct as the regression check, for the one file where a wrong
   // number is the whole content: a leaderboard built from half the team rows
   // still looks like a leaderboard.
-  const belowFloor = recordsBelowFloor(tree.records);
+  const belowFloor = [...recordsBelowFloor(tree.records), ...recordEventsAstray(tree.records)];
   if (belowFloor.length > 0) {
     throw new Error(`Refusing to publish — the records look broken, not merely changed:\n  ${belowFloor.join('\n  ')}`);
   }

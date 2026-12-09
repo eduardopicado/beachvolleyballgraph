@@ -10,7 +10,9 @@ import {
   pickHighlights,
   rankBoard,
   RECORD_FLOORS,
+  recordEventsAstray,
   recordsBelowFloor,
+  serializeRecords,
   type RecordPair,
   type RecordPlayer,
 } from './records.js';
@@ -50,6 +52,7 @@ const pair = (a: number, b: number, over: Partial<RecordPair> = {}): RecordPair 
   last: 2015,
   seasons: [2010, 2011, 2012, 2013, 2014, 2015],
   decoration: { podiums: 0, titles: 0, olympics: 0, worlds: 0 },
+  podiums: [],
   ...over,
 });
 
@@ -127,12 +130,41 @@ describe('candidatesFor', () => {
     expect(candidatesFor('pair-olympics', players, pairs).map((c) => c.value)).toEqual([2]);
     expect(candidatesFor('pair-worlds', players, pairs).map((c) => c.value)).toEqual([3]);
   });
+
+  it('gives each decoration board the finishes its number counts, and no others', () => {
+    const decorated = pair(1, 2, {
+      decoration: { podiums: 4, titles: 2, olympics: 1, worlds: 2 },
+      podiums: [
+        { code: 'MWCH2019', rank: 3, category: 'world-champs' },
+        { code: 'MTOK2020', rank: 1, category: 'olympics' },
+        { code: 'MGST2021', rank: 2, category: 'tour' },
+        { code: 'MROM2022', rank: 1, category: 'world-champs' },
+      ],
+    });
+    const events = (key: RecordKey) => candidatesFor(key, [], [decorated])[0]!.events;
+    expect(events('pair-podiums')).toEqual([['MWCH2019', 3], ['MTOK2020', 1], ['MGST2021', 2], ['MROM2022', 1]]);
+    expect(events('pair-titles')).toEqual([['MTOK2020', 1], ['MROM2022', 1]]);
+    expect(events('pair-olympics')).toEqual([['MTOK2020', 1]]);
+    expect(events('pair-worlds')).toEqual([['MWCH2019', 3], ['MROM2022', 1]]);
+    // A board that is not a count of finishes has nothing to list.
+    expect(candidatesFor('partnership', [], [decorated])[0]!.events).toBeUndefined();
+  });
 });
 
 describe('rankBoard', () => {
   const c = (value: number, ...who: number[]) => ({
     value,
     who: who.map((id) => ({ id, name: `P${id}`, federation: 'X' })),
+  });
+
+  it('publishes the events a candidate carries on its row, and none on a row without them', () => {
+    const { board } = rankBoard([{ ...c(2, 1), events: [['MTOK2020', 1], ['MPAR2024', 3]] }, c(1, 2)], {
+      top: 2,
+      ascending: false,
+      gate: null,
+    });
+    expect(board.rows[0]).toMatchObject({ events: [['MTOK2020', 1], ['MPAR2024', 3]] });
+    expect('events' in board.rows[1]!).toBe(false);
   });
 
   it('ranks largest first and cuts at top', () => {
@@ -306,6 +338,51 @@ describe('buildRecords', () => {
   });
 });
 
+describe('serializeRecords', () => {
+  const file = {
+    top: 5,
+    categories: {
+      'pair-olympics': {
+        M: { rows: [{ rank: 1, value: 2, who: [{ id: 1, name: 'A "Zé" B', federation: 'NOR' }], events: [['MTOK2020', 1], ['MPAR2024', 3]] }], ties: 0 },
+        W: { rows: [{ rank: 1, value: 3, who: [] }], ties: 2 },
+      },
+    },
+  } as unknown as RecordsFile;
+
+  it('reads back as the same file', () => {
+    expect(JSON.parse(serializeRecords(file))).toEqual(file);
+  });
+
+  it('keeps a row\'s events on one line and everything else pretty-printed', () => {
+    const text = serializeRecords(file);
+    expect(text).toContain('"events": [["MTOK2020",1],["MPAR2024",3]]');
+    expect(text).toMatch(/\n +"rank": 1,\n/);
+  });
+});
+
+describe('recordEventsAstray', () => {
+  const file = (row: RecordRow): RecordsFile =>
+    ({ top: 5, categories: { 'pair-olympics': { M: { rows: [row], ties: 0 }, W: { rows: [], ties: 0 } } } }) as unknown as RecordsFile;
+  const who = [
+    { id: 1, name: 'Sørum', federation: 'NOR' },
+    { id: 2, name: 'Mol', federation: 'NOR' },
+  ];
+
+  it('passes a row whose list is its number', () => {
+    expect(recordEventsAstray(file({ rank: 1, value: 2, who, events: [['MTOK2020', 1], ['MPAR2024', 3]] }))).toEqual([]);
+  });
+
+  it('names a row whose list is short of its number', () => {
+    expect(recordEventsAstray(file({ rank: 1, value: 2, who, events: [['MTOK2020', 1]] }))).toEqual([
+      'pair-olympics M: Sørum & Mol counts 2, lists 1',
+    ]);
+  });
+
+  it('leaves alone a row that lists nothing, which is every board that is not a count of finishes', () => {
+    expect(recordEventsAstray(file({ rank: 1, value: 2, who }))).toEqual([]);
+  });
+});
+
 describe('recordsBelowFloor', () => {
   const healthy = (): RecordsFile => {
     const many = Array.from({ length: 6 }, (_, i) =>
@@ -450,6 +527,47 @@ describe('the published records', () => {
     }
     // Every entry is somebody with a page, or the check above proved nothing.
     expect(seen).toBe(DISPROVEN_HEIGHTS.size);
+  });
+
+  it('lists, under every decoration row, exactly the finishes its number counts', () => {
+    // Read against tournaments.json, which is what the page resolves a code
+    // through: every code has a tournament, of the kind the board is about,
+    // at a place the board counts, oldest first.
+    const facts = new Map<string, { season: number; tier: string; start: number | null }>();
+    for (const meta of Object.values(read('tournaments.json').tournaments as Record<string, unknown[]>)) {
+      facts.set(meta[4] as string, { season: meta[1] as number, tier: meta[2] as string, start: (meta[3] as number | null) ?? null });
+    }
+    const counts: Partial<Record<RecordKey, (tier: string, rank: number) => boolean>> = {
+      'pair-podiums': (_, rank) => rank >= 1 && rank <= 3,
+      'pair-titles': (_, rank) => rank === 1,
+      'pair-olympics': (tier, rank) => tier === 'olympics' && rank <= 3,
+      'pair-worlds': (tier, rank) => tier === 'world-champs' && rank <= 3,
+    };
+    let listed = 0;
+    for (const key of RECORD_KEYS) {
+      for (const gender of GENDERS) {
+        for (const row of file.categories[key][gender].rows) {
+          if ('withheld' in row) continue;
+          const where = `${key} ${gender}: ${row.who.map((w) => w.name).join(' & ')}`;
+          const counted = counts[key];
+          if (!counted) {
+            expect(row.events, where).toBeUndefined();
+            continue;
+          }
+          expect(row.events?.length, where).toBe(row.value);
+          let previous: { season: number; start: number | null } | null = null;
+          for (const [code, rank] of row.events!) {
+            const t = facts.get(code);
+            expect(t, `${where}: ${code}`).toBeDefined();
+            expect(counted(t!.tier, rank), `${where}: ${code} ${t!.tier} ${rank}`).toBe(true);
+            if (previous) expect(previous.season <= t!.season, `${where}: ${code} out of order`).toBe(true);
+            previous = t!;
+            listed++;
+          }
+        }
+      }
+    }
+    expect(listed).toBeGreaterThan(500);
   });
 
   it('withholds nothing off a board that has no gate', () => {

@@ -20,8 +20,9 @@
  * before anyone has checked them.
  */
 
-import type { Gender, RecordKey, RecordRow, RecordsFile } from '../../../shared/schema';
-import { RECORD_KEYS } from '../../../shared/schema';
+import type { Gender, RecordEvent, RecordKey, RecordRow, RecordsFile, Tier } from '../../../shared/schema';
+import { RECORD_KEYS, TIER_BADGE } from '../../../shared/schema';
+import { formatMedals } from './format';
 
 /** A row the page draws: everything a published row has, never a withheld one. */
 export type ShownRow = Exclude<RecordRow, { withheld: true }>;
@@ -84,3 +85,87 @@ export function rowDetail(key: RecordKey, row: ShownRow, countryName: (code: str
 
 /** The boards measured in centimetres, whose value carries its unit inline. */
 export const IN_CM: ReadonlySet<RecordKey> = new Set(['tallest-champion', 'shortest-champion']);
+
+/** Which of the three counts a finish belongs to, by its tournament's tier. */
+export type EventKind = 'Olympics' | 'Worlds' | 'Tour';
+
+/** The facts about a tournament a finish needs to be drawn; `IndexRow` carries them. */
+export interface EventTournament {
+  slug: string;
+  name: string;
+  season: number;
+  tier: Tier;
+  level: string | null;
+  country: string | null;
+}
+
+/** One finish under a record, resolved for drawing. */
+export interface ShownEvent {
+  code: string;
+  rank: number;
+  kind: EventKind;
+  /** The tournament, or null when the index has no page for the code. */
+  tournament: EventTournament | null;
+  /** "Olympics", "Worlds", or the tour event's level — the player card's badge. */
+  badge: string | null;
+}
+
+const kindOf = (tier: Tier | null): EventKind =>
+  tier === 'olympics' ? 'Olympics' : tier === 'world-champs' ? 'Worlds' : 'Tour';
+
+/**
+ * A row's `events`, resolved against the tournament index the page loads.
+ *
+ * A code the index does not know stays in the list as its code, unlinked,
+ * rather than dropping out: the list is how a reader checks the number above
+ * it, and one short would say the number is wrong. The ingest refuses a file
+ * where that could happen (`recordEventsAstray`), so this is for an index and
+ * a records file published a day apart.
+ */
+export function resolveEvents(
+  events: readonly RecordEvent[],
+  byCode: ReadonlyMap<string, EventTournament>,
+): ShownEvent[] {
+  return events.map(([code, rank]) => {
+    const tournament = byCode.get(code) ?? null;
+    return {
+      code,
+      rank,
+      kind: kindOf(tournament?.tier ?? null),
+      tournament,
+      badge: tournament ? (TIER_BADGE[tournament.tier] ?? tournament.level) : null,
+    };
+  });
+}
+
+/**
+ * Whether a board's list says where each finish placed.
+ *
+ * Not on the titles board, where every finish is a win: a column of "1st"
+ * beside forty-five events is the board's own heading said forty-five times.
+ */
+export const showsFinish = (key: RecordKey): boolean => key !== 'pair-titles';
+
+/**
+ * The line above a list: what the number is made of, one phrase per kind.
+ *
+ * A medal tally ("🥇2 🥈1") on the boards whose finishes differ, a count on
+ * the titles board, where they cannot. The kind is named only when there is
+ * more than one: under "Most Olympic medals as a pair", "Olympics" says
+ * nothing the heading did not.
+ */
+export function eventSummary(key: RecordKey, events: readonly ShownEvent[]): string[] {
+  const kinds = (['Olympics', 'Worlds', 'Tour'] as const)
+    .map((kind) => ({ kind, of: events.filter((e) => e.kind === kind) }))
+    .filter(({ of }) => of.length > 0);
+  return kinds.map(({ kind, of }) => {
+    const figure = showsFinish(key)
+      ? formatMedals({
+          gold: of.filter((e) => e.rank === 1).length,
+          silver: of.filter((e) => e.rank === 2).length,
+          bronze: of.filter((e) => e.rank === 3).length,
+        })
+      : String(of.length);
+    return kinds.length > 1 ? `${kind} ${figure}` : figure;
+  });
+}

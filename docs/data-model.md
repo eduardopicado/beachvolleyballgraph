@@ -20,7 +20,7 @@ web/public/v1/                                   measured 8 Nov 2026, 21.3 MB in
 ├── classifications/{CODE}.json    9.4 MB    1,614 files: the full field of one played tournament
 ├── entries/{CODE}.json             68 KB    12 files: who has entered a tournament still to come
 ├── series/{slug}.json              52 KB    4 series + index.json: every edition of a recurring event
-└── records.json                    52 KB    the archive's extremes, 14 categories x 2 genders x top 5
+└── records.json                    66 KB    the archive's extremes, 14 categories x 2 genders x top 5
 ```
 
 `{CC}` is a **FIVB federation code** (BRA, USA, GER, ENG) — *not* an ISO
@@ -542,11 +542,22 @@ of five rows. **Lazy**, for the page that lists them. Built by
                      "W": { … } },
     "reunion": { "W": { "rows": [ { "rank": 1, "value": 16, "who": [ {…}, {…} ],
                                     "first": 2003, "last": 2024, "gap": [2004, 2021] } ] } },
+    "pair-olympics": { "M": { "rows": [ …, { "rank": 1, "value": 2, "who": [ {…}, {…} ],
+                                             "first": 2016, "last": 2026,
+                                             "events": [["MTOK2020",1],["MPAR2024",3]] } ] } },
     "shortest-champion": { "M": { "rows": [ { "rank": 1, "value": 185, "who": [ {…} ] },
                                             { "rank": 2, "value": 186, "who": [ {…} ] },
                                             { "rank": 2, "value": 186, "who": [ {…} ] }, … ],
                                   "ties": 1 } } } }
 ```
+
+**A number that counts finishes carries them.** The four pair decorations
+put `events` on each row: `[tournament code, rank]` per finish, oldest first,
+as many as `value` — the run refuses a file where they differ
+(`recordEventsAstray`). The records page opens a number to list them, naming
+and linking each through `tournaments.json`. 813 finishes on 9 December 2026,
+written one row's list to a line, which takes the file from 52,858 bytes to
+66,051 (6,952 gzipped).
 
 **Its own file because of what it reads.** Every other file is one slice, and
 the site is built never to load the archive at once; a leaderboard is the one

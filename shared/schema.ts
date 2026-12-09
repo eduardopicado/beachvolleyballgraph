@@ -1105,8 +1105,24 @@ export type RecordRow =
       first?: number;
       last?: number;
       gap?: [from: number, to: number];
+      /**
+       * The events the number counts, on the boards whose number is a count
+       * of finishes: the four pair decorations. One entry per finish, so its
+       * length is `value`, oldest first.
+       */
+      events?: RecordEvent[];
     }
   | { rank: number; withheld: true };
+
+/**
+ * One finish behind a record: `[tournament code, rank]`.
+ *
+ * The code rather than VIS's number because it is the key every other public
+ * file uses (`/v1/classifications/{CODE}.json`), and the page resolves it to a
+ * name, a season and an address through `tournaments.json`, which it reads for
+ * that anyway. The rank is FIVB's placement, 1 to 3.
+ */
+export type RecordEvent = [code: string, rank: number];
 
 export interface RecordBoard {
   /**

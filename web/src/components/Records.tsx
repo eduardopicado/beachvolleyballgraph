@@ -18,12 +18,29 @@
  *
  * What is and is not shown is decided in `lib/records.ts`, including the rule
  * that an unconfirmed height never appears.
+ *
+ * **A number that counts finishes opens to show them**, under its row and
+ * inside its board — chosen from a mockup over a sheet on top of the page. The
+ * four pair decorations carry their events in the file; the number becomes the
+ * button, because the number is what a reader doubts ("they have 2 medals!").
+ * The list costs the page its length rather than another layer to dismiss.
  */
 
-import type { Gender, ManifestCountry, RecordsFile } from '../../../shared/schema';
+import { useState } from 'react';
+import type { Gender, ManifestCountry, RecordKey, RecordsFile } from '../../../shared/schema';
 import { GENDER_LABEL, GENDERS, RECORD_LABEL, RECORD_TITLE } from '../../../shared/schema';
-import { playerPath } from '../../../shared/slug';
-import { boardsFor, IN_CM, rowDetail } from '../lib/records';
+import { playerPath, tournamentPath } from '../../../shared/slug';
+import { flagEmoji, formatFinish, medalFor } from '../lib/format';
+import {
+  boardsFor,
+  eventSummary,
+  IN_CM,
+  resolveEvents,
+  rowDetail,
+  showsFinish,
+  type EventTournament,
+  type ShownRow,
+} from '../lib/records';
 import './Records.css';
 
 interface Props {
@@ -33,11 +50,39 @@ interface Props {
   onGender: (gender: Gender) => void;
   base: string;
   seasons: { from: number };
+  /**
+   * The tournament index, by code, for naming and linking a record's events.
+   * Loaded after the boards, so a number can be opened before it arrives.
+   */
+  tournaments: ReadonlyMap<string, EventTournament> | 'loading' | 'failed';
 }
 
-export function Records({ file, countries, gender, onGender, base, seasons }: Props) {
+/** A list this long gets a second way to close it, at its foot, where the reader has scrolled to. */
+const HIDE_AT_FOOT = 8;
+
+export function Records({ file, countries, gender, onGender, base, seasons, tournaments }: Props) {
   const nameOf = (code: string) => countries.find((c) => c.code === code)?.name ?? code;
   const boards = boardsFor(file, gender);
+  // Open rows, by draw, board and pair, so switching draws does not carry a
+  // row open into a board where it means someone else. 'closing' keeps a list
+  // mounted while it folds away; see Records.css.
+  const [shown, setShown] = useState<ReadonlyMap<string, 'open' | 'closing'>>(new Map());
+  const toggle = (id: string) =>
+    setShown((was) => {
+      const next = new Map(was);
+      if (was.get(id) === 'open') {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) next.delete(id);
+        else next.set(id, 'closing');
+      } else next.set(id, 'open');
+      return next;
+    });
+  const folded = (id: string) =>
+    setShown((was) => {
+      if (was.get(id) !== 'closing') return was;
+      const next = new Map(was);
+      next.delete(id);
+      return next;
+    });
 
   return (
     <main className="records-page">
@@ -75,7 +120,11 @@ export function Records({ file, countries, gender, onGender, base, seasons }: Pr
               <h2 id={`board-${board.key}`}>{RECORD_TITLE[board.key]}</h2>
               <p className="unit">{RECORD_LABEL[board.key]}</p>
               <ol>
-                {board.rows.map((row) => (
+                {board.rows.map((row) => {
+                  const id = `${gender}-${board.key}-${row.who.map((w) => w.id).join('-')}`;
+                  const state = shown.get(id);
+                  const opens = (row.events?.length ?? 0) > 0;
+                  return (
                   <li key={row.who.map((w) => w.id).join('-')} className={row.rank === 1 ? 'lead' : ''}>
                     {/* The rank is printed, not left to the list's own
                         counter: two rows can share one, and a hidden row
@@ -94,13 +143,58 @@ export function Records({ file, countries, gender, onGender, base, seasons }: Pr
                         </span>
                       ))}
                     </span>
-                    <span className="value">
-                      {row.value.toLocaleString()}
-                      {unit}
-                    </span>
+                    {opens ? (
+                      <button
+                        type="button"
+                        className="value"
+                        id={`${id}-n`}
+                        aria-expanded={state === 'open'}
+                        aria-controls={`${id}-events`}
+                        aria-label={`${row.value.toLocaleString()} ${RECORD_LABEL[board.key]}: ${state === 'open' ? 'hide' : 'show'} the events`}
+                        onClick={() => toggle(id)}
+                      >
+                        {row.value.toLocaleString()}
+                        <Chevron />
+                      </button>
+                    ) : (
+                      <span className="value">
+                        {row.value.toLocaleString()}
+                        {unit}
+                      </span>
+                    )}
                     <span className="detail">{rowDetail(board.key, row, nameOf)}</span>
+                    {state && (
+                      <div
+                        className="events"
+                        id={`${id}-events`}
+                        data-state={state}
+                        onTransitionEnd={(e) => e.target === e.currentTarget && folded(id)}
+                      >
+                        <div>
+                          <Events
+                            boardKey={board.key}
+                            row={row}
+                            tournaments={tournaments}
+                            base={base}
+                            onHide={
+                              (row.events?.length ?? 0) > HIDE_AT_FOOT
+                                ? () => {
+                                    toggle(id);
+                                    // Back to the number the list hung from, which
+                                    // forty-five lines have pushed off the top.
+                                    const n = document.getElementById(`${id}-n`);
+                                    n?.focus({ preventScroll: true });
+                                    if (n && n.getBoundingClientRect().top < 0) n.scrollIntoView({ block: 'center' });
+                                  }
+                                : null
+                            }
+                          />
+                        </div>
+                      </div>
+                    )}
                   </li>
-                ))}
+                  );
+                })}
               </ol>
               {board.ties > 0 && (
                 <p className="ties">
@@ -113,5 +207,88 @@ export function Records({ file, countries, gender, onGender, base, seasons }: Pr
         })}
       </div>
     </main>
+  );
+}
+
+function Chevron() {
+  return (
+    <svg className="chevron" viewBox="0 0 10 10" aria-hidden="true">
+      <path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/**
+ * The finishes behind one number: what they add up to, then each one, oldest
+ * first, with the season printed where it changes.
+ */
+function Events({
+  boardKey,
+  row,
+  tournaments,
+  base,
+  onHide,
+}: {
+  boardKey: RecordKey;
+  row: ShownRow;
+  tournaments: ReadonlyMap<string, EventTournament> | 'loading' | 'failed';
+  base: string;
+  onHide: (() => void) | null;
+}) {
+  if (tournaments === 'loading') return <p className="events-note">Loading…</p>;
+  if (tournaments === 'failed') return <p className="events-note">Could not load the events.</p>;
+  const events = resolveEvents(row.events ?? [], tournaments);
+  const finish = showsFinish(boardKey);
+  // Where a season starts, which is where its year is printed.
+  const opensSeason = events.map(
+    (e, i) => e.tournament !== null && (i === 0 || events[i - 1]!.tournament?.season !== e.tournament.season),
+  );
+  return (
+    <>
+      <p className="sum">
+        {eventSummary(boardKey, events).map((part) => (
+          <span key={part}>{part}</span>
+        ))}
+      </p>
+      <ol className={finish ? '' : 'no-finish'}>
+        {events.map((e, i) => {
+          const t = e.tournament;
+          const first = opensSeason[i]!;
+          const medal = medalFor(e.rank);
+          const place = formatFinish(e.rank);
+          return (
+            <li key={`${e.code}-${i}`} className={first && i > 0 ? 'season' : ''}>
+              <span className="year">{first ? t?.season : ''}</span>
+              <span className="name">
+                {t?.country && (
+                  <span className="flag" aria-hidden="true">
+                    {flagEmoji(t.country)}
+                  </span>
+                )}
+                {t ? <a href={tournamentPath(base, t.slug)}>{t.name}</a> : e.code}
+                {/* The season is the column on the left, printed once per
+                    season; a screen reader reading row by row needs it here. */}
+                {t && !first && <span className="sr-only"> {t.season}</span>}
+              </span>
+              <span className="badge">{e.badge}</span>
+              {finish && (
+                <span className="finish">
+                  <span className="medal" aria-hidden="true">
+                    {medal}
+                  </span>
+                  <span aria-hidden="true">{place.text}</span>
+                  <span className="sr-only">{place.label}</span>
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {onHide && (
+        <button type="button" className="hide" onClick={onHide}>
+          Hide these {row.value}
+        </button>
+      )}
+    </>
   );
 }
