@@ -561,9 +561,11 @@ achievements. Per player: tournaments, career (years from first to last
 season), partners, tour titles, Olympic Games, and the tallest and shortest
 world champion. Per pair, both halves named:
 tournaments together, span, the longest reunion (idle years between two stints,
-with `gap` naming the seasons either side), and the three decorations —
-podiums, titles, Olympic and World medals — read from the team rows, never
-assembled from two players' own tallies. Pairs are every partnership with both
+with `gap` naming the seasons either side), and four decorations — podiums,
+titles, Olympic medals, World Championship medals — read from the team rows,
+never assembled from two players' own tallies. The two medal counts were one
+board until December 2026; its 4 beside Mol and Sørum read as four Olympic
+medals, when it was two of each. Pairs are every partnership with both
 halves published, so a cross-federation pair counts here even though no graph
 draws it: the longest women's partnership is the Nyström sisters, filed under
 Cyprus and Finland.

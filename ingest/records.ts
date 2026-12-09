@@ -280,10 +280,10 @@ export function candidatesFor(
       return pairs.filter((q) => q.decoration.podiums > 0).map((q) => two(q, q.decoration.podiums));
     case 'pair-titles':
       return pairs.filter((q) => q.decoration.titles > 0).map((q) => two(q, q.decoration.titles));
-    case 'pair-olympic-worlds':
-      return pairs
-        .filter((q) => q.decoration.olympicAndWorlds > 0)
-        .map((q) => two(q, q.decoration.olympicAndWorlds));
+    case 'pair-olympics':
+      return pairs.filter((q) => q.decoration.olympics > 0).map((q) => two(q, q.decoration.olympics));
+    case 'pair-worlds':
+      return pairs.filter((q) => q.decoration.worlds > 0).map((q) => two(q, q.decoration.worlds));
   }
 }
 
@@ -395,6 +395,11 @@ export function buildRecords(
  * file where a wrong number is the whole content. The height boards have no
  * floor, because a board every row of which is withheld is a legitimate state
  * for them.
+ *
+ * The two medal boards sit at their men's leader rather than half of it — 2
+ * each on 9 December 2026 — because half of 2 is a floor any non-empty board
+ * clears. A medal does not leave the archive once won, so a real run never
+ * lowers these; a run that does has lost rows.
  */
 export const RECORD_FLOORS: Readonly<Record<Exclude<RecordKey, 'tallest-champion' | 'shortest-champion'>, number>> = {
   tournaments: 120,
@@ -407,7 +412,8 @@ export const RECORD_FLOORS: Readonly<Record<Exclude<RecordKey, 'tallest-champion
   reunion: 4,
   'pair-podiums': 40,
   'pair-titles': 20,
-  'pair-olympic-worlds': 3,
+  'pair-olympics': 2,
+  'pair-worlds': 2,
 };
 
 /** One line per board that fails its floor; empty when the file is fit to publish. */
@@ -456,7 +462,7 @@ export const HIGHLIGHTS: readonly { key: RecordKey; gender: Gender }[] = [
   { key: 'pair-podiums', gender: 'W' },
   { key: 'partnership', gender: 'M' },
   { key: 'titles', gender: 'W' },
-  { key: 'pair-olympic-worlds', gender: 'M' },
+  { key: 'span', gender: 'M' },
   { key: 'tournaments', gender: 'W' },
 ];
 
@@ -467,8 +473,9 @@ export const HIGHLIGHTS: readonly { key: RecordKey; gender: Gender }[] = [
  * and the page that shows leaderboards is a different page.
  *
  * **No player opens two cards.** The top of this archive is a small club: 28
- * boards have 28 distinct leaders between them, and seven of those people lead
- * more than one — Emanuel Rego leads four, Carolina Solberg Salgado three. The
+ * boards have 37 people leading them, joint leaders counted, and 13 of those
+ * lead more than one — Emanuel Rego five; Carolina Solberg Salgado, Larissa,
+ * Ricardo and Shelda Bede three each (9 December 2026). The
  * six boards in `HIGHLIGHTS` are chosen not to overlap, so nothing is dropped
  * today; this is what keeps that true as the archive moves under a list nobody
  * is editing.
@@ -494,8 +501,9 @@ export function pickHighlights(
     // A record two people share has no single holder to put on a card: the
     // strip names one row, and naming whichever of them has the smaller id
     // would repeat, on the home page, the arbitrary "2nd" this rank rule
-    // exists to remove. Only Olympic Games, women, is tied at the top today,
-    // and it is not one of the six.
+    // exists to remove. Four boards are tied at the top today — Olympic
+    // Games, women, and three of the four pair-medal boards — and none of them
+    // is one of the six.
     if (board[1]?.rank === 1) continue;
 
     // `who[0]` is the half whose id broke the tie in `rankBoard`, and the half

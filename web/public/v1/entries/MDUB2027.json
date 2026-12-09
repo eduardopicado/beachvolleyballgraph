@@ -14,6 +14,7 @@
     [142889,183549,"BRA",null,null],
     [147009,156493,"BRA",null,null],
     [149120,148483,"EST",null,null],
+    [152347,224058,"GER",null,null],
     [153247,177303,"FRA",null,null],
     [153921,164474,"POR",null,null],
     [153926,147930,"GER",null,null],
@@ -66,6 +67,7 @@
     "147930": "Sven Winter",
     "148483": "Dimitriy Korotkov",
     "149120": "Mart Tiisaar",
+    "152347": "Paul Henning",
     "153247": "Rémi Bassereau",
     "153921": "Joao Pedrosa",
     "153926": "Jonas Sagstetter",
@@ -114,6 +116,7 @@
     "199950": "Sofyan Rachman Efendi",
     "202200": "Elmer Andersson",
     "208610": "Pedro Joaquim Brandao Ribeiro",
+    "224058": "Filo Wüst",
     "233406": "Lucas Sotelle Silva"
   }
 }

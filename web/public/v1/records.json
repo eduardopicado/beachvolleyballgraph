@@ -1631,48 +1631,12 @@
         "ties": 0
       }
     },
-    "pair-olympic-worlds": {
+    "pair-olympics": {
       "M": {
         "rows": [
           {
             "rank": 1,
-            "value": 4,
-            "who": [
-              {
-                "id": 137127,
-                "name": "Christian Sandlie Sørum",
-                "federation": "NOR"
-              },
-              {
-                "id": 143192,
-                "name": "Anders Berntsen Mol",
-                "federation": "NOR"
-              }
-            ],
-            "first": 2016,
-            "last": 2026
-          },
-          {
-            "rank": 2,
-            "value": 3,
-            "who": [
-              {
-                "id": 100425,
-                "name": "Todd Rogers",
-                "federation": "USA"
-              },
-              {
-                "id": 105143,
-                "name": "Philip Dalhausser",
-                "federation": "USA"
-              }
-            ],
-            "first": 2005,
-            "last": 2012
-          },
-          {
-            "rank": 2,
-            "value": 3,
+            "value": 2,
             "who": [
               {
                 "id": 100427,
@@ -1689,8 +1653,218 @@
             "last": 2016
           },
           {
-            "rank": 2,
+            "rank": 1,
+            "value": 2,
+            "who": [
+              {
+                "id": 137127,
+                "name": "Christian Sandlie Sørum",
+                "federation": "NOR"
+              },
+              {
+                "id": 143192,
+                "name": "Anders Berntsen Mol",
+                "federation": "NOR"
+              }
+            ],
+            "first": 2016,
+            "last": 2026
+          },
+          {
+            "rank": 3,
+            "value": 1,
+            "who": [
+              {
+                "id": 100002,
+                "name": "John Child",
+                "federation": "CAN"
+              },
+              {
+                "id": 100088,
+                "name": "Mark Heese",
+                "federation": "CAN"
+              }
+            ],
+            "first": 1995,
+            "last": 2005
+          },
+          {
+            "rank": 3,
+            "value": 1,
+            "who": [
+              {
+                "id": 100096,
+                "name": "Javier Bosma Minguez",
+                "federation": "ESP"
+              },
+              {
+                "id": 103311,
+                "name": "Pablo Herrera Allepuz",
+                "federation": "ESP"
+              }
+            ],
+            "first": 2003,
+            "last": 2004
+          },
+          {
+            "rank": 3,
+            "value": 1,
+            "who": [
+              {
+                "id": 100132,
+                "name": "Kent Steffes",
+                "federation": "USA"
+              },
+              {
+                "id": 100458,
+                "name": "Karch Kiraly",
+                "federation": "USA"
+              }
+            ],
+            "first": 1996,
+            "last": 1996
+          }
+        ],
+        "ties": 17
+      },
+      "W": {
+        "rows": [
+          {
+            "rank": 1,
             "value": 3,
+            "who": [
+              {
+                "id": 102850,
+                "name": "Misty May-Treanor",
+                "federation": "USA"
+              },
+              {
+                "id": 103242,
+                "name": "Kerri Walsh Jennings",
+                "federation": "USA"
+              }
+            ],
+            "first": 2001,
+            "last": 2012
+          },
+          {
+            "rank": 2,
+            "value": 2,
+            "who": [
+              {
+                "id": 100251,
+                "name": "Natalie \"Nat\" Cook",
+                "federation": "AUS"
+              },
+              {
+                "id": 100371,
+                "name": "Kerri-Ann \"Kez\" Pottharst",
+                "federation": "AUS"
+              }
+            ],
+            "first": 1995,
+            "last": 2002
+          },
+          {
+            "rank": 2,
+            "value": 2,
+            "who": [
+              {
+                "id": 100256,
+                "name": "Adriana Brandão Behar",
+                "federation": "BRA"
+              },
+              {
+                "id": 100926,
+                "name": "Shelda Kelly Bruno Bede",
+                "federation": "BRA"
+              }
+            ],
+            "first": 1995,
+            "last": 2007
+          },
+          {
+            "rank": 4,
+            "value": 1,
+            "who": [
+              {
+                "id": 100250,
+                "name": "Jacqueline Louise \"Jackie\" Cruz Silva",
+                "federation": "BRA"
+              },
+              {
+                "id": 100258,
+                "name": "Sandra Pires Tavares",
+                "federation": "BRA"
+              }
+            ],
+            "first": 1995,
+            "last": 1998
+          },
+          {
+            "rank": 4,
+            "value": 1,
+            "who": [
+              {
+                "id": 100252,
+                "name": "Mônica Rodrigues",
+                "federation": "BRA"
+              },
+              {
+                "id": 100253,
+                "name": "Adriana Samuel Ramos",
+                "federation": "BRA"
+              }
+            ],
+            "first": 1993,
+            "last": 1998
+          }
+        ],
+        "ties": 15
+      }
+    },
+    "pair-worlds": {
+      "M": {
+        "rows": [
+          {
+            "rank": 1,
+            "value": 2,
+            "who": [
+              {
+                "id": 100182,
+                "name": "Guilherme Luiz Marques",
+                "federation": "BRA"
+              },
+              {
+                "id": 100564,
+                "name": "Rogério \"Pará\" de Souza Ferreira",
+                "federation": "BRA"
+              }
+            ],
+            "first": 1994,
+            "last": 2000
+          },
+          {
+            "rank": 1,
+            "value": 2,
+            "who": [
+              {
+                "id": 100425,
+                "name": "Todd Rogers",
+                "federation": "USA"
+              },
+              {
+                "id": 105143,
+                "name": "Philip Dalhausser",
+                "federation": "USA"
+              }
+            ],
+            "first": 2005,
+            "last": 2012
+          },
+          {
+            "rank": 1,
+            "value": 2,
             "who": [
               {
                 "id": 103109,
@@ -1707,8 +1881,26 @@
             "last": 2012
           },
           {
-            "rank": 2,
-            "value": 3,
+            "rank": 1,
+            "value": 2,
+            "who": [
+              {
+                "id": 137127,
+                "name": "Christian Sandlie Sørum",
+                "federation": "NOR"
+              },
+              {
+                "id": 143192,
+                "name": "Anders Berntsen Mol",
+                "federation": "NOR"
+              }
+            ],
+            "first": 2016,
+            "last": 2026
+          },
+          {
+            "rank": 1,
+            "value": 2,
             "who": [
               {
                 "id": 160555,
@@ -1731,25 +1923,7 @@
         "rows": [
           {
             "rank": 1,
-            "value": 7,
-            "who": [
-              {
-                "id": 102850,
-                "name": "Misty May-Treanor",
-                "federation": "USA"
-              },
-              {
-                "id": 103242,
-                "name": "Kerri Walsh Jennings",
-                "federation": "USA"
-              }
-            ],
-            "first": 2001,
-            "last": 2012
-          },
-          {
-            "rank": 2,
-            "value": 6,
+            "value": 4,
             "who": [
               {
                 "id": 100256,
@@ -1766,8 +1940,26 @@
             "last": 2007
           },
           {
-            "rank": 3,
-            "value": 5,
+            "rank": 1,
+            "value": 4,
+            "who": [
+              {
+                "id": 102850,
+                "name": "Misty May-Treanor",
+                "federation": "USA"
+              },
+              {
+                "id": 103242,
+                "name": "Kerri Walsh Jennings",
+                "federation": "USA"
+              }
+            ],
+            "first": 2001,
+            "last": 2012
+          },
+          {
+            "rank": 1,
+            "value": 4,
             "who": [
               {
                 "id": 103903,
@@ -1785,7 +1977,7 @@
           },
           {
             "rank": 4,
-            "value": 3,
+            "value": 2,
             "who": [
               {
                 "id": 103653,
@@ -1803,7 +1995,7 @@
           },
           {
             "rank": 4,
-            "value": 3,
+            "value": 2,
             "who": [
               {
                 "id": 139087,
@@ -1820,7 +2012,7 @@
             "last": 2026
           }
         ],
-        "ties": 0
+        "ties": 1
       }
     },
     "tallest-champion": {

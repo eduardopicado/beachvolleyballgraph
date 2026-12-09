@@ -1648,36 +1648,39 @@ describe('decorationOf', () => {
     expect(decorationOf(pair([1, 0, 0], [1, 0, 0], [1, 0, 0])).titles).toBe(3);
   });
 
-  it('counts Olympic and World Championships medals of any colour, and no tour podium', () => {
-    const counted = decorationOf(pair([0, 1, 0], [0, 0, 1], [9, 9, 9]));
-    expect(counted.olympicAndWorlds).toBe(2);
+  it('counts Olympic and World Championship medals of any colour, apart, and no tour podium', () => {
+    const counted = decorationOf(pair([1, 1, 0], [0, 0, 1], [9, 9, 9]));
+    expect(counted.olympics).toBe(2);
+    expect(counted.worlds).toBe(1);
   });
 
-  it('gives the archive the three different leaders it actually has', () => {
+  it('gives the archive the different leaders it actually has', () => {
     // The real honours of the three leading partnerships, measured against the
     // published tree on 15 Sept 2026 — not illustrative numbers. This is the
-    // case for three leaderboards rather than one: each of these pairs is top
-    // of exactly one of them, and none is top of all three.
+    // case for several leaderboards rather than one: each of these pairs is
+    // top of exactly one of the first three, and the World Championships
+    // board is a three-way tie between them.
     const behar = pair([0, 2, 0], [2, 1, 1], [30, 26, 23]); // Behar & Bede
     const larissa = pair([0, 0, 1], [1, 2, 1], [44, 18, 15]); // Larissa & Juliana
     const misty = pair([3, 0, 0], [3, 1, 0], [34, 13, 6]); // May-Treanor & Walsh Jennings
 
-    expect(decorationOf(behar)).toEqual({ podiums: 85, titles: 32, olympicAndWorlds: 6 });
-    expect(decorationOf(larissa)).toEqual({ podiums: 82, titles: 45, olympicAndWorlds: 5 });
-    expect(decorationOf(misty)).toEqual({ podiums: 60, titles: 40, olympicAndWorlds: 7 });
+    expect(decorationOf(behar)).toEqual({ podiums: 85, titles: 32, olympics: 2, worlds: 4 });
+    expect(decorationOf(larissa)).toEqual({ podiums: 82, titles: 45, olympics: 1, worlds: 4 });
+    expect(decorationOf(misty)).toEqual({ podiums: 60, titles: 40, olympics: 3, worlds: 4 });
 
     const winner = (m: keyof PairDecoration) =>
       [behar, larissa, misty].sort((x, y) => decorationOf(y)[m] - decorationOf(x)[m])[0];
     expect(winner('podiums')).toBe(behar);
     expect(winner('titles')).toBe(larissa);
-    expect(winner('olympicAndWorlds')).toBe(misty);
+    expect(winner('olympics')).toBe(misty);
   });
 
   it('is all zero for a pair that never reached a podium', () => {
     expect(decorationOf(pair([0, 0, 0], [0, 0, 0], [0, 0, 0]))).toEqual({
       podiums: 0,
       titles: 0,
-      olympicAndWorlds: 0,
+      olympics: 0,
+      worlds: 0,
     });
   });
 });
@@ -2196,6 +2199,15 @@ describe('aggregatePairHonours (real FIVB medal history)', () => {
     // to Ross above, and the reason a pair tally is worth having at all.
     const pair = byPair.get(pairKey(103242, 102850))!;
     expect(pair.olympics).toEqual({ gold: 3, silver: 0, bronze: 0 });
+  });
+
+  it('gives Mol and Sørum two Olympic medals and two World Championship medals, not four of either', () => {
+    // The pair whose one combined "4" read as four Olympic medals: Tokyo 2020
+    // gold and Paris 2024 bronze at the Games, Hamburg 2019 bronze and Rome
+    // 2022 gold at the Worlds.
+    const decoration = decorationOf(byPair.get(pairKey(137127, 143192))!);
+    expect(decoration.olympics).toBe(2);
+    expect(decoration.worlds).toBe(2);
   });
 
   it('credits both 1997 bronze pairs, exactly as the player tally does', () => {

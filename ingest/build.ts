@@ -739,54 +739,50 @@ export function aggregatePairHonours(
 }
 
 /**
- * The three counts a partnership can be ranked by, each plain arithmetic.
+ * The four counts a partnership can be ranked by, each plain arithmetic.
  *
- * There is no single answer to "most decorated", so the page asks three
- * questions instead of inventing a weighting. Measured over the archive they
- * crown three different pairs, which is the argument for all three:
+ * There is no single answer to "most decorated", so the page asks four
+ * questions instead of inventing a weighting. Measured over the archive's
+ * women (9 December 2026), three pairs lead them between them:
  *
- *   podiums           Behar & Bede              85
- *   titles            Larissa & Juliana         45
- *   olympicAndWorlds  May-Treanor & Walsh        7
+ *   podiums    Behar & Bede              85
+ *   titles     Larissa & Juliana         45
+ *   olympics   May-Treanor & Walsh        3
+ *   worlds     all three of those, 4 each
  *
- * Defined here rather than at each call site so the three leaderboards cannot
- * drift apart — "titles" meaning rank 1 everywhere is the sort of thing that
- * quietly stops being true once two places compute it.
+ * Olympic and World Championship medals are two counts, not one. They were one
+ * board, adding the two, and its 4 beside Mol and Sørum read as four Olympic
+ * medals when it was two of each; a sum of two different events needs the
+ * breakdown beside it to mean anything, and a board has room for one number.
+ *
+ * Defined here rather than at each call site so the leaderboards cannot drift
+ * apart — "titles" meaning rank 1 everywhere is the sort of thing that quietly
+ * stops being true once two places compute it.
  */
 export interface PairDecoration {
   /** Every podium finish, all three categories, any colour. */
   podiums: number;
   /** Wins only — rank 1, all three categories. */
   titles: number;
-  /**
-   * Medals at the Olympic Games and the World Championships, any colour.
-   *
-   * Deliberately not called "majors": Major Series is a real FIVB tier name
-   * (ingest/tiers.ts, Type 32) sitting inside the *tour* tally, so the short
-   * name would point at the wrong events.
-   */
-  olympicAndWorlds: number;
+  /** Medals at the Olympic Games, any colour. */
+  olympics: number;
+  /** Medals at the senior World Championships, any colour. */
+  worlds: number;
 }
 
 const COUNTS = ['olympics', 'world-champs', 'tour'] as const;
 
-/** The three rankable counts for one partnership. */
+const medalsIn = ({ gold, silver, bronze }: MedalCounts) => gold + silver + bronze;
+
+/** The four rankable counts for one partnership. */
 export function decorationOf(honours: PairHonours): PairDecoration {
   let podiums = 0;
   let titles = 0;
   for (const category of COUNTS) {
-    const { gold, silver, bronze } = honours[category];
-    podiums += gold + silver + bronze;
-    titles += gold;
+    podiums += medalsIn(honours[category]);
+    titles += honours[category].gold;
   }
-  const games = honours.olympics;
-  const worlds = honours['world-champs'];
-  return {
-    podiums,
-    titles,
-    olympicAndWorlds:
-      games.gold + games.silver + games.bronze + worlds.gold + worlds.silver + worlds.bronze,
-  };
+  return { podiums, titles, olympics: medalsIn(honours.olympics), worlds: medalsIn(honours['world-champs']) };
 }
 
 /** What a `BeachTeam` row is on an entry list: in the field, or gone for a reason. */
