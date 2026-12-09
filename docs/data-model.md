@@ -20,7 +20,7 @@ web/public/v1/                                   measured 8 Nov 2026, 21.3 MB in
 ├── classifications/{CODE}.json    9.4 MB    1,614 files: the full field of one played tournament
 ├── entries/{CODE}.json             68 KB    12 files: who has entered a tournament still to come
 ├── series/{slug}.json              52 KB    4 series + index.json: every edition of a recurring event
-└── records.json                    48 KB    the archive's extremes, 13 categories x 2 genders x top 5
+└── records.json                    52 KB    the archive's extremes, 14 categories x 2 genders x top 5
 ```
 
 `{CC}` is a **FIVB federation code** (BRA, USA, GER, ENG) — *not* an ISO
@@ -529,7 +529,7 @@ photographs", for the switch.
 
 ## records.json
 
-The archive's extremes: thirteen categories, each a men's and a women's board
+The archive's extremes: fourteen categories, each a men's and a women's board
 of five rows. **Lazy**, for the page that lists them. Built by
 `ingest/records.ts` once per run.
 
