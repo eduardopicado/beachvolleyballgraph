@@ -743,12 +743,12 @@ export function aggregatePairHonours(
  *
  * There is no single answer to "most decorated", so the page asks four
  * questions instead of inventing a weighting. Measured over the archive's
- * women (__DATE__), they crown different pairs:
+ * women (9 December 2026), three pairs lead them between them:
  *
  *   podiums    Behar & Bede              85
  *   titles     Larissa & Juliana         45
  *   olympics   May-Treanor & Walsh        3
- *   worlds     both of those and Larissa & Juliana, 4 each
+ *   worlds     all three of those, 4 each
  *
  * Olympic and World Championship medals are two counts, not one. They were one
  * board, adding the two, and its 4 beside Mol and Sørum read as four Olympic

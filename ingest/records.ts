@@ -473,8 +473,9 @@ export const HIGHLIGHTS: readonly { key: RecordKey; gender: Gender }[] = [
  * and the page that shows leaderboards is a different page.
  *
  * **No player opens two cards.** The top of this archive is a small club: 28
- * boards have 28 distinct leaders between them, and seven of those people lead
- * more than one — Emanuel Rego leads four, Carolina Solberg Salgado three. The
+ * boards have 37 people leading them, joint leaders counted, and 13 of those
+ * lead more than one — Emanuel Rego five; Carolina Solberg Salgado, Larissa,
+ * Ricardo and Shelda Bede three each (9 December 2026). The
  * six boards in `HIGHLIGHTS` are chosen not to overlap, so nothing is dropped
  * today; this is what keeps that true as the archive moves under a list nobody
  * is editing.
@@ -500,8 +501,9 @@ export function pickHighlights(
     // A record two people share has no single holder to put on a card: the
     // strip names one row, and naming whichever of them has the smaller id
     // would repeat, on the home page, the arbitrary "2nd" this rank rule
-    // exists to remove. Only Olympic Games, women, is tied at the top today,
-    // and it is not one of the six.
+    // exists to remove. Four boards are tied at the top today — Olympic
+    // Games, women, and three of the four pair-medal boards — and none of them
+    // is one of the six.
     if (board[1]?.rank === 1) continue;
 
     // `who[0]` is the half whose id broke the tie in `rankBoard`, and the half
