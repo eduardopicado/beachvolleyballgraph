@@ -2,7 +2,7 @@
  * The records page, at `/records/`.
  *
  * `records.json` had been published for a while with nothing on the site
- * reading it; the start-here strip showed six of its 28 boards and had nowhere
+ * reading it; the start-here strip showed six of its boards and had nowhere
  * to send a reader who wanted the rest. This is the rest.
  *
  * **One draw at a time**, like the tournament index, and chosen over the two

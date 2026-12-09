@@ -280,10 +280,10 @@ export function candidatesFor(
       return pairs.filter((q) => q.decoration.podiums > 0).map((q) => two(q, q.decoration.podiums));
     case 'pair-titles':
       return pairs.filter((q) => q.decoration.titles > 0).map((q) => two(q, q.decoration.titles));
-    case 'pair-olympic-worlds':
-      return pairs
-        .filter((q) => q.decoration.olympicAndWorlds > 0)
-        .map((q) => two(q, q.decoration.olympicAndWorlds));
+    case 'pair-olympics':
+      return pairs.filter((q) => q.decoration.olympics > 0).map((q) => two(q, q.decoration.olympics));
+    case 'pair-worlds':
+      return pairs.filter((q) => q.decoration.worlds > 0).map((q) => two(q, q.decoration.worlds));
   }
 }
 
@@ -395,6 +395,11 @@ export function buildRecords(
  * file where a wrong number is the whole content. The height boards have no
  * floor, because a board every row of which is withheld is a legitimate state
  * for them.
+ *
+ * The two medal boards sit at their men's leader rather than half of it — 2
+ * each on 9 December 2026 — because half of 2 is a floor any non-empty board
+ * clears. A medal does not leave the archive once won, so a real run never
+ * lowers these; a run that does has lost rows.
  */
 export const RECORD_FLOORS: Readonly<Record<Exclude<RecordKey, 'tallest-champion' | 'shortest-champion'>, number>> = {
   tournaments: 120,
@@ -407,7 +412,8 @@ export const RECORD_FLOORS: Readonly<Record<Exclude<RecordKey, 'tallest-champion
   reunion: 4,
   'pair-podiums': 40,
   'pair-titles': 20,
-  'pair-olympic-worlds': 3,
+  'pair-olympics': 2,
+  'pair-worlds': 2,
 };
 
 /** One line per board that fails its floor; empty when the file is fit to publish. */
@@ -456,7 +462,7 @@ export const HIGHLIGHTS: readonly { key: RecordKey; gender: Gender }[] = [
   { key: 'pair-podiums', gender: 'W' },
   { key: 'partnership', gender: 'M' },
   { key: 'titles', gender: 'W' },
-  { key: 'pair-olympic-worlds', gender: 'M' },
+  { key: 'span', gender: 'M' },
   { key: 'tournaments', gender: 'W' },
 ];
 

@@ -1061,7 +1061,7 @@ export async function writeTree(
       first: pair.firstSeason,
       last: pair.lastSeason,
       seasons,
-      decoration: honours ? decorationOf(honours) : { podiums: 0, titles: 0, olympicAndWorlds: 0 },
+      decoration: honours ? decorationOf(honours) : { podiums: 0, titles: 0, olympics: 0, worlds: 0 },
     });
   }
   const records = buildRecords(recordPlayers, recordPairs);

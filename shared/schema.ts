@@ -1054,7 +1054,8 @@ export type RecordKey =
   | 'shortest-champion'
   | 'pair-podiums'
   | 'pair-titles'
-  | 'pair-olympic-worlds';
+  | 'pair-olympics'
+  | 'pair-worlds';
 
 export const RECORD_KEYS: readonly RecordKey[] = [
   'tournaments',
@@ -1067,7 +1068,8 @@ export const RECORD_KEYS: readonly RecordKey[] = [
   'reunion',
   'pair-podiums',
   'pair-titles',
-  'pair-olympic-worlds',
+  'pair-olympics',
+  'pair-worlds',
   'tallest-champion',
   'shortest-champion',
 ];
@@ -1143,15 +1145,17 @@ export const recordsPath = (base: string) => `${base}${DATA_VERSION}/records.jso
 
 /**
  * What each board's number is, phrased to follow the number itself: "255
- * tournaments", "159 tournaments together", "4 Olympic and world medals".
+ * tournaments", "159 tournaments together", "3 Olympic medals together".
  *
  * Shared rather than written in the component, because the prerenderer writes
  * the same phrases into the home page's static HTML and the two have to agree
  * — a crawler reading "255 tournaments" and a reader seeing "255 events" on
  * the hydrated page is the sort of disagreement nobody notices and Google does.
  *
- * `pair-olympic-worlds` counts medals of any colour at the Games and the
- * Worlds, not titles — see `PairDecoration` for why it is not called "majors".
+ * `pair-olympics` and `pair-worlds` count medals of any colour, not titles,
+ * each at its own event. They were one board, adding the two, until its "4"
+ * beside Mol and Sørum read as four Olympic medals: it was two of each, and
+ * nothing on the board said so. See `PairDecoration`.
  */
 export const RECORD_LABEL: Record<RecordKey, string> = {
   tournaments: 'tournaments',
@@ -1166,7 +1170,8 @@ export const RECORD_LABEL: Record<RecordKey, string> = {
   'shortest-champion': 'centimetres',
   'pair-podiums': 'podiums together',
   'pair-titles': 'titles together',
-  'pair-olympic-worlds': 'Olympic and world medals',
+  'pair-olympics': 'Olympic medals together',
+  'pair-worlds': 'World Championship medals together',
 };
 
 /**
@@ -1191,7 +1196,8 @@ export const RECORD_TITLE: Record<RecordKey, string> = {
   'shortest-champion': 'Shortest world champion',
   'pair-podiums': 'Most podiums as a pair',
   'pair-titles': 'Most titles as a pair',
-  'pair-olympic-worlds': 'Most Olympic and world medals as a pair',
+  'pair-olympics': 'Most Olympic medals as a pair',
+  'pair-worlds': 'Most World Championship medals as a pair',
 };
 
 /**

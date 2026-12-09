@@ -49,7 +49,7 @@ const pair = (a: number, b: number, over: Partial<RecordPair> = {}): RecordPair 
   first: 2010,
   last: 2015,
   seasons: [2010, 2011, 2012, 2013, 2014, 2015],
-  decoration: { podiums: 0, titles: 0, olympicAndWorlds: 0 },
+  decoration: { podiums: 0, titles: 0, olympics: 0, worlds: 0 },
   ...over,
 });
 
@@ -81,7 +81,7 @@ describe('candidatesFor', () => {
   ];
   const pairs = [
     pair(1, 3, { tournaments: 30, first: 2000, last: 2019, seasons: [2000, 2001, 2019] }),
-    pair(1, 2, { tournaments: 1, first: 2010, last: 2010, seasons: [2010], decoration: { podiums: 2, titles: 1, olympicAndWorlds: 1 } }),
+    pair(1, 2, { tournaments: 1, first: 2010, last: 2010, seasons: [2010], decoration: { podiums: 6, titles: 1, olympics: 2, worlds: 3 } }),
   ];
 
   it('measures a career as years between first and last season', () => {
@@ -120,10 +120,12 @@ describe('candidatesFor', () => {
     ]);
   });
 
-  it('reads the three pair decorations from the pair, not the players', () => {
-    expect(candidatesFor('pair-podiums', players, pairs).map((c) => c.value)).toEqual([2]);
+  it('reads the four pair decorations from the pair, not the players', () => {
+    // Four different values, so a board reading its neighbour's count fails.
+    expect(candidatesFor('pair-podiums', players, pairs).map((c) => c.value)).toEqual([6]);
     expect(candidatesFor('pair-titles', players, pairs).map((c) => c.value)).toEqual([1]);
-    expect(candidatesFor('pair-olympic-worlds', players, pairs).map((c) => c.value)).toEqual([1]);
+    expect(candidatesFor('pair-olympics', players, pairs).map((c) => c.value)).toEqual([2]);
+    expect(candidatesFor('pair-worlds', players, pairs).map((c) => c.value)).toEqual([3]);
   });
 });
 
@@ -324,7 +326,7 @@ describe('recordsBelowFloor', () => {
         first: 1990,
         last: 2020,
         seasons: [1990, 2000 + i, 2020],
-        decoration: { podiums: 90 - i, titles: 50 - i, olympicAndWorlds: 8 - i },
+        decoration: { podiums: 90 - i, titles: 50 - i, olympics: 8 - i, worlds: 8 - i },
       }),
     );
     const both = [...many, ...many.map((p) => ({ ...p, id: p.id + 100, gender: 'W' as const }))];
@@ -596,7 +598,7 @@ describe('pickHighlights', () => {
     // The strip's shape, asserted where it is decided rather than trusted to
     // stay true — a seventh card or a fourth men's board is an edit to
     // HIGHLIGHTS that should have to change a test.
-    const pairKeys = new Set<RecordKey>(['partnership', 'span', 'reunion', 'pair-podiums', 'pair-titles', 'pair-olympic-worlds']);
+    const pairKeys = new Set<RecordKey>(['partnership', 'span', 'reunion', 'pair-podiums', 'pair-titles', 'pair-olympics', 'pair-worlds']);
     expect(HIGHLIGHTS).toHaveLength(6);
     expect(HIGHLIGHTS.filter((h) => pairKeys.has(h.key))).toHaveLength(3);
     expect(HIGHLIGHTS.filter((h) => h.gender === 'M')).toHaveLength(3);
