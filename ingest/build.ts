@@ -532,6 +532,7 @@ export function medalTournaments(rows: VisRow[]): Map<string, MedalCategory> {
 }
 
 const RANK_TO_MEDAL: Record<number, keyof MedalCounts> = { 1: 'gold', 2: 'silver', 3: 'bronze' };
+const MEDAL_TO_RANK = { gold: 1, silver: 2, bronze: 3 } as const;
 
 /**
  * Per-player medal counts from `Rank` at real Olympic Games / World
@@ -666,6 +667,21 @@ export interface PairHonours {
   'world-champs': MedalCounts;
   /** World Tour and Beach Pro Tour podiums, levels mixed. */
   tour: MedalCounts;
+  /**
+   * The podiums the counts above are made of, one per team row, in the order
+   * the rows came. Kept beside the counts rather than derived again later, so
+   * the records page's list under a number is the number: both are written by
+   * the one `credit` call.
+   */
+  podiums: PairPodium[];
+}
+
+/** One podium finish of one pair: which tournament, which place, which count it is in. */
+export interface PairPodium {
+  /** VIS tournament number. */
+  tournament: string;
+  rank: 1 | 2 | 3;
+  category: 'olympics' | 'world-champs' | 'tour';
 }
 
 /**
@@ -693,8 +709,9 @@ export function aggregatePairHonours(
   const credit = (
     a: number,
     b: number,
-    category: keyof Omit<PairHonours, 'a' | 'b'>,
+    category: PairPodium['category'],
     medal: keyof MedalCounts,
+    tournament: string,
   ) => {
     const key = pairKey(a, b);
     let entry = out.get(key);
@@ -707,10 +724,12 @@ export function aggregatePairHonours(
           olympics: { gold: 0, silver: 0, bronze: 0 },
           'world-champs': { gold: 0, silver: 0, bronze: 0 },
           tour: { gold: 0, silver: 0, bronze: 0 },
+          podiums: [],
         }),
       );
     }
     entry[category][medal]++;
+    entry.podiums.push({ tournament, rank: MEDAL_TO_RANK[medal], category });
   };
 
   for (const row of teamRows) {
@@ -723,7 +742,7 @@ export function aggregatePairHonours(
     // A medal event and a tour stop are mutually exclusive by construction —
     // `medalTournaments` takes VIS Types 4 and 5, `TOUR_TIERS` takes neither —
     // so at most one of these two branches can fire for a row.
-    const slot: keyof Omit<PairHonours, 'a' | 'b'> | null = category
+    const slot: PairPodium['category'] | null = category
       ? category
       : tournament && TOUR_TIERS.has(tournament.tier)
         ? 'tour'
@@ -733,7 +752,7 @@ export function aggregatePairHonours(
     const a = Number(row.NoPlayer1);
     const b = Number(row.NoPlayer2);
     if (!Number.isFinite(a) || a <= 0 || !Number.isFinite(b) || b <= 0 || a === b) continue;
-    credit(a, b, slot, medal);
+    credit(a, b, slot, medal, tournamentNo);
   }
   return out;
 }
@@ -773,6 +792,33 @@ export interface PairDecoration {
 const COUNTS = ['olympics', 'world-champs', 'tour'] as const;
 
 const medalsIn = ({ gold, silver, bronze }: MedalCounts) => gold + silver + bronze;
+
+/**
+ * A pair's podiums by tournament code, oldest first: by season, then by the
+ * day the event opened, then by code so two undated events in one season keep
+ * one order between runs.
+ *
+ * A podium whose tournament has no entry here is left out, and
+ * `recordEventsAstray` then refuses the run: its list would be one short of
+ * its number. None is, today — `credit` only fires for a tournament it found.
+ */
+export function podiumsInOrder(
+  podiums: readonly PairPodium[],
+  tournaments: Map<string, Tournament>,
+): { code: string; rank: number; category: PairPodium['category'] }[] {
+  return podiums
+    .flatMap((p) => {
+      const t = tournaments.get(p.tournament);
+      return t ? [{ code: t.code, rank: p.rank, category: p.category, season: t.season, start: t.startOffset }] : [];
+    })
+    .sort(
+      (x, y) =>
+        x.season - y.season ||
+        (x.start ?? Infinity) - (y.start ?? Infinity) ||
+        x.code.localeCompare(y.code),
+    )
+    .map(({ code, rank, category }) => ({ code, rank, category }));
+}
 
 /** The four rankable counts for one partnership. */
 export function decorationOf(honours: PairHonours): PairDecoration {

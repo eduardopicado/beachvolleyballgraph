@@ -17,6 +17,7 @@ import {
   aggregateMedals,
   aggregatePairHonours,
   decorationOf,
+  podiumsInOrder,
   entryStatus,
   aggregateEntries,
   classificationRows,
@@ -1635,6 +1636,7 @@ describe('decorationOf', () => {
     olympics: { gold: olympics[0], silver: olympics[1], bronze: olympics[2] },
     'world-champs': { gold: worlds[0], silver: worlds[1], bronze: worlds[2] },
     tour: { gold: tour[0], silver: tour[1], bronze: tour[2] },
+    podiums: [],
   });
 
   it('counts every podium of every colour across all three categories', () => {
@@ -1682,6 +1684,28 @@ describe('decorationOf', () => {
       olympics: 0,
       worlds: 0,
     });
+  });
+});
+
+describe('podiumsInOrder', () => {
+  const tournaments = normaliseTournaments([
+    { ...tournament('1', 2022), Code: 'MROM2022', StartDateMainDraw: '2022-06-10' },
+    { ...tournament('2', 2019), Code: 'MHAM2019', StartDateMainDraw: '2019-06-28' },
+    { ...tournament('3', 2022), Code: 'MGST2022', StartDateMainDraw: '2022-07-05' },
+    { ...tournament('4', 2022), Code: 'MCAN2022', StartDateMainDraw: '2022-03-20' },
+    { ...tournament('5', 2022), Code: 'MAAA2022' }, // undated
+  ]);
+
+  it('lists them by season, then by the day they opened, undated last', () => {
+    const order = podiumsInOrder(
+      ['1', '5', '3', '2', '4'].map((no) => ({ tournament: no, rank: 1 as const, category: 'tour' as const })),
+      tournaments,
+    ).map((p) => p.code);
+    expect(order).toEqual(['MHAM2019', 'MCAN2022', 'MROM2022', 'MGST2022', 'MAAA2022']);
+  });
+
+  it('leaves out a podium whose tournament it cannot name', () => {
+    expect(podiumsInOrder([{ tournament: '99', rank: 2, category: 'tour' }], tournaments)).toEqual([]);
   });
 });
 
@@ -2199,6 +2223,26 @@ describe('aggregatePairHonours (real FIVB medal history)', () => {
     // to Ross above, and the reason a pair tally is worth having at all.
     const pair = byPair.get(pairKey(103242, 102850))!;
     expect(pair.olympics).toEqual({ gold: 3, silver: 0, bronze: 0 });
+  });
+
+  it('keeps, beside the counts, the podium finishes they are made of', () => {
+    // Mol and Sørum's four: Hamburg 2019 bronze, Tokyo 2020 gold, Rome 2022
+    // gold, Paris 2024 bronze — VIS numbers in this fixture.
+    const { podiums } = byPair.get(pairKey(137127, 143192))!;
+    expect(podiums).toEqual([
+      { tournament: '5022', rank: 3, category: 'world-champs' },
+      { tournament: '5872', rank: 1, category: 'olympics' },
+      { tournament: '6296', rank: 1, category: 'world-champs' },
+      { tournament: '7643', rank: 3, category: 'olympics' },
+    ]);
+    // And every pair's list is as long as its counts, across all 46 events.
+    for (const p of byPair.values()) {
+      const counted = (['olympics', 'world-champs', 'tour'] as const).reduce(
+        (s, c) => s + p[c].gold + p[c].silver + p[c].bronze,
+        0,
+      );
+      expect(p.podiums).toHaveLength(counted);
+    }
   });
 
   it('gives Mol and Sørum two Olympic medals and two World Championship medals, not four of either', () => {

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { RecordBoard, RecordKey, RecordRow, RecordsFile } from '../../../shared/schema';
+import type { Manifest, RecordBoard, RecordKey, RecordRow, RecordsFile, TournamentsFile } from '../../../shared/schema';
 import { GENDERS, RECORD_KEYS } from '../../../shared/schema';
-import { boardsFor, rowDetail } from './records';
+import { boardsFor, eventSummary, resolveEvents, rowDetail, showsFinish, type EventTournament } from './records';
+import { buildIndex } from './tournamentIndex';
 import { genderFromParams, isRecordsPath, paramsForGender, recordsPagePath } from './recordsRoute';
 
 const who = (id: number, federation = 'BRA') => ({ id, name: `Player ${id}`, federation });
@@ -129,6 +130,55 @@ describe('the records route', () => {
   });
 });
 
+describe('the events behind a number', () => {
+  const at = (name: string, season: number, tier: EventTournament['tier'], level: string | null = null): EventTournament => ({
+    slug: `${name.toLowerCase()}-${season}-men`,
+    name,
+    season,
+    tier,
+    level,
+    country: null,
+  });
+  const index = new Map<string, EventTournament>([
+    ['MWCH2019', at('Hamburg', 2019, 'world-champs')],
+    ['MTOK2020', at('Tokyo 2020', 2021, 'olympics')],
+    ['MGST2021', at('Gstaad', 2021, 'beach-pro-tour', 'Elite16')],
+    ['MROM2022', at('Rome', 2022, 'world-champs')],
+    ['MPAR2024', at('Paris 2024', 2024, 'olympics')],
+  ]);
+
+  it('names each by its tournament and badges it the way the player card does', () => {
+    const [hamburg, gstaad] = resolveEvents([['MWCH2019', 3], ['MGST2021', 1]], index);
+    expect(hamburg).toMatchObject({ kind: 'Worlds', badge: 'Worlds', rank: 3 });
+    expect(hamburg!.tournament?.name).toBe('Hamburg');
+    expect(gstaad).toMatchObject({ kind: 'Tour', badge: 'Elite16' });
+  });
+
+  it('keeps a code the index does not know, so the list stays as long as its number', () => {
+    const shown = resolveEvents([['MTOK2020', 1], ['MXXX1999', 2]], index);
+    expect(shown).toHaveLength(2);
+    expect(shown[1]).toMatchObject({ code: 'MXXX1999', tournament: null, badge: null });
+  });
+
+  it('sums Mol and Sørum\'s four as two kinds, not one', () => {
+    // The pair whose "4" was read as four Olympic medals.
+    const four = resolveEvents([['MWCH2019', 3], ['MTOK2020', 1], ['MROM2022', 1], ['MPAR2024', 3]], index);
+    expect(eventSummary('pair-podiums', four)).toEqual(['Olympics 🥇\u20601 🥉\u20601', 'Worlds 🥇\u20601 🥉\u20601']);
+  });
+
+  it('leaves the kind out where the board already names it', () => {
+    const games = resolveEvents([['MTOK2020', 1], ['MPAR2024', 3]], index);
+    expect(eventSummary('pair-olympics', games)).toEqual(['🥇\u20601 🥉\u20601']);
+  });
+
+  it('counts titles rather than tallying them, and shows no finish beside a list of wins', () => {
+    const wins = resolveEvents([['MTOK2020', 1], ['MGST2021', 1], ['MROM2022', 1]], index);
+    expect(eventSummary('pair-titles', wins)).toEqual(['Olympics 1', 'Worlds 1', 'Tour 1']);
+    expect(showsFinish('pair-titles')).toBe(false);
+    expect(showsFinish('pair-podiums')).toBe(true);
+  });
+});
+
 /**
  * The rule the owner set — an unconfirmed record is not shown — checked on
  * what was actually published, where the withheld rows really are.
@@ -158,5 +208,26 @@ describe('the published records, as the page shows them', () => {
       );
       expect(shown, gender).toBe(published);
     }
+  });
+
+  it('links every event behind a number to a tournament page the index has', () => {
+    // Resolved the way RecordsRoute resolves them, through the index's own
+    // slugs, so an event with no page would show here as a bare code.
+    const read = (rel: string) => JSON.parse(readFileSync(new URL(`../../public/v1/${rel}`, import.meta.url), 'utf8'));
+    const tournaments = read('tournaments.json') as TournamentsFile;
+    const withoutField = new Set((read('manifest.json') as Manifest).withoutField ?? []);
+    const byCode = new Map(buildIndex(tournaments.tournaments, (code) => !withoutField.has(code)).map((r) => [r.code, r]));
+    let linked = 0;
+    for (const gender of GENDERS) {
+      for (const board of boardsFor(file, gender)) {
+        for (const row of board.rows) {
+          for (const e of resolveEvents(row.events ?? [], byCode)) {
+            expect(e.tournament, `${board.key} ${gender}: ${e.code}`).not.toBeNull();
+            linked++;
+          }
+        }
+      }
+    }
+    expect(linked).toBeGreaterThan(500);
   });
 });

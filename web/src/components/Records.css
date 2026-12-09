@@ -104,7 +104,9 @@
   padding: 0;
 }
 
-.records-page li {
+/* The board's own rows, by the child combinator: an opened row holds a list
+   of its own, which is not a board row and takes none of this. */
+.records-page .board > ol > li {
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr) auto;
   column-gap: 8px;
@@ -113,7 +115,7 @@
   border-top: 1px solid var(--gridline);
 }
 
-.records-page li:first-child {
+.records-page .board > ol > li:first-child {
   border-top: 0;
 }
 
@@ -150,7 +152,7 @@
   border-radius: 2px;
 }
 
-.records-page li.lead .who a {
+.records-page .board > ol > li.lead .who a {
   font-weight: 600;
 }
 
@@ -184,5 +186,231 @@
   .records-page .who a {
     display: inline-block;
     padding-block: 7px;
+  }
+}
+
+/* --- a number that opens -------------------------------------------------
+   The figure stays where it was and looks like the figure; the chevron and a
+   faint ground on hover say it does something. Open, it takes the link blue
+   and the chevron turns over, the two ways the row says which list is its. */
+
+.records-page button.value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: -3px -6px -3px 0;
+  padding: 3px 6px 3px 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.records-page .value .chevron {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  align-self: center;
+  color: var(--text-muted);
+  transition: transform 0.22s ease;
+}
+
+@media (hover: hover) {
+  .records-page button.value:hover {
+    background: var(--track);
+  }
+}
+
+.records-page button.value[aria-expanded='true'] {
+  background: var(--series-1-wash);
+  color: var(--link);
+}
+
+.records-page button.value[aria-expanded='true'] .chevron {
+  color: var(--link);
+  transform: rotate(180deg);
+}
+
+.records-page button.value:focus-visible {
+  outline-offset: 0;
+}
+
+@media (pointer: coarse) {
+  .records-page button.value {
+    padding-block: 9px;
+    margin-block: -9px;
+  }
+}
+
+/* --- the list under it ----------------------------------------------------
+   Folds open by its grid row, 0fr to 1fr, which animates to the list's real
+   height without anyone measuring it. @starting-style gives the first frame
+   of a list just mounted, so opening slides too; a browser without it opens
+   at once, which is the reduced-motion behaviour anyway. Closing keeps the
+   list mounted as 'closing' until the fold ends (Records.tsx), and
+   visibility takes it out of the tab order and the accessibility tree the
+   moment it starts. */
+
+.records-page .events {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.24s ease;
+}
+
+@starting-style {
+  .records-page .events[data-state='open'] {
+    grid-template-rows: 0fr;
+  }
+}
+
+.records-page .events[data-state='closing'] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.24s ease,
+    visibility 0s linear 0.24s;
+}
+
+.records-page .events > div {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.records-page .events > div > * {
+  margin: 0;
+}
+
+/* A sunk ground rather than a card: it belongs to the row above it, and a
+   second border inside the board would read as a second board. */
+.records-page .events > div:not(:empty) {
+  margin-top: 7px;
+  padding: 8px 10px 6px;
+  border-radius: 8px;
+  background: var(--track);
+}
+
+.records-page .events[data-state='closing'] > div {
+  padding-block: 0;
+  margin-top: 0;
+  transition:
+    padding 0.24s ease,
+    margin 0.24s ease;
+}
+
+.records-page .events .sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.records-page .events .sum span {
+  white-space: nowrap;
+}
+
+.records-page .events-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Year, event, level, finish: the year printed where a season starts, so the
+   column reads as a timeline rather than as the same number down the side. */
+.records-page .events ol > li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto 46px;
+  column-gap: 7px;
+  align-items: baseline;
+  padding: 3px 0;
+  font-size: 13px;
+}
+
+.records-page .events ol.no-finish > li {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+}
+
+.records-page .events ol > li.season {
+  margin-top: 2px;
+  padding-top: 5px;
+  border-top: 1px solid var(--gridline);
+}
+
+.records-page .events .year {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.records-page .events .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.records-page .events .flag {
+  margin-right: 5px;
+}
+
+.records-page .events .name a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .records-page .events .name a:hover {
+    text-decoration: underline;
+  }
+}
+
+/* The player card's level badge, the same pill. */
+.records-page .events .badge {
+  justify-self: end;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.records-page .events .badge:empty {
+  visibility: hidden;
+}
+
+.records-page .events .finish {
+  justify-self: end;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.records-page .events .finish .medal {
+  margin-right: 3px;
+  font-size: 11px;
+}
+
+.records-page .events .hide {
+  align-self: flex-start;
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .records-page .value .chevron,
+  .records-page .events,
+  .records-page .events[data-state='closing'] > div {
+    transition: none;
   }
 }

@@ -99,6 +99,65 @@ test('the static page holds every confirmed name and no unconfirmed one', async 
   }
 });
 
+/** The men's Olympic medals board, where Mol and Sørum's two are: the case that asked for this. */
+const olympics = () => {
+  const rows = boardsFor(file, 'M').find((b) => b.key === 'pair-olympics')!.rows;
+  const row = rows.find((r) => r.who.some((w) => w.name.includes('Sørum')))!;
+  return { row, index: rows.indexOf(row) };
+};
+
+test('a number that counts finishes opens to list them, under its row', async ({ page }) => {
+  const { row, index } = olympics();
+  await page.goto('/records/');
+  const board = page.locator('.records-page .board', { has: page.locator('h2', { hasText: /^Most Olympic medals as a pair$/ }) });
+  const li = board.locator(':scope > ol > li').nth(index);
+  const number = li.locator('button.value');
+  await expect(number).toHaveAttribute('aria-expanded', 'false');
+  await number.click();
+  await expect(number).toHaveAttribute('aria-expanded', 'true');
+  const list = li.locator('.events li');
+  // As many as the number says, oldest first: Tokyo 2020 gold, Paris 2024 bronze.
+  await expect(list).toHaveCount(row.value);
+  await expect(list.first()).toContainText('Tokyo 2020');
+  await expect(list.first()).toContainText('1st');
+  await expect(list.last()).toContainText('Paris 2024');
+  // And closes on the same number.
+  await number.click();
+  await expect(number).toHaveAttribute('aria-expanded', 'false');
+  await expect(li.locator('.events')).toHaveCount(0);
+});
+
+test('an event opens its tournament page', async ({ page }) => {
+  const { index } = olympics();
+  await page.goto('/records/');
+  const board = page.locator('.records-page .board', { has: page.locator('h2', { hasText: /^Most Olympic medals as a pair$/ }) });
+  const li = board.locator(':scope > ol > li').nth(index);
+  await li.locator('button.value').click();
+  await li.locator('.events a', { hasText: 'Paris 2024' }).click();
+  await expect(page).toHaveURL(/\/tournament\/paris-2024-men\/$/);
+});
+
+test('a long list can be closed from its foot, and hands focus back to its number', async ({ page }) => {
+  // The longest list on the women's draw: Behar and Bede's podiums, or
+  // whichever pair leads that board today.
+  const lead = boardsFor(file, 'W').find((b) => b.key === 'pair-podiums')!.rows[0]!;
+  await page.goto('/records/?gender=W');
+  const board = page.locator('.records-page .board', { has: page.locator('h2', { hasText: /^Most podiums as a pair$/ }) });
+  const li = board.locator(':scope > ol > li').first();
+  await li.locator('button.value').click();
+  await expect(li.locator('.events li')).toHaveCount(lead.value);
+  await li.locator('button.hide').click();
+  await expect(li.locator('button.value')).toBeFocused();
+  await expect(li.locator('button.value')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a number that does not count finishes is not a button', async ({ page }) => {
+  await page.goto('/records/');
+  const board = page.locator('.records-page .board', { has: page.locator('h2', { hasText: /^Most tournaments$/ }) });
+  await expect(board.locator('.value').first()).toBeVisible();
+  await expect(board.locator('button.value')).toHaveCount(0);
+});
+
 test('the strip and the footer both lead here', async ({ page }) => {
   // Not the masthead: a third item there scrolls a 390px phone sideways (see
   // layout.spec.ts), and the strip's link sits just below it on the home page.
