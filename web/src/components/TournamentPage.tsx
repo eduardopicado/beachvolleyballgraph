@@ -32,6 +32,7 @@ import { hasEntryPoints, nextEntrySort, openingSort, sortEntries, type EntrySort
 import { useLive } from '../lib/useLive';
 import { useStateFor } from '../lib/useStateFor';
 import { LiveMatches } from './LiveMatches';
+import { placeOf, venueZone } from '../lib/venueTime';
 import { nameCarriesSeason } from '../../../shared/slug';
 import {
   countryName,
@@ -411,6 +412,10 @@ export function TournamentPage({
 }: Props) {
   const { name, season, tier, level, gender, country, start, end } = tournament;
   const live = useLive(liveNo);
+  const venue = useMemo(() => {
+    const zone = venueZone(country, name);
+    return zone ? { zone, place: placeOf(name) } : null;
+  }, [country, name]);
   const showLive = live.status === 'ready' && live.data.matches.length > 0;
   const bands = useMemo(
     () => (state.status === 'ready' ? bandsOf(state.data.teams) : []),
@@ -478,6 +483,7 @@ export function TournamentPage({
         <LiveMatches
           live={live}
           iso2Of={iso2Of}
+          venue={venue}
           nameOf={(id, federation) =>
             // Only a player the entry list names: the rest fall back to VIS's
             // own short name, unlinked, rather than to "Player 157546".

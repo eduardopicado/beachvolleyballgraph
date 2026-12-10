@@ -7,9 +7,18 @@
  * and spread the matches being played across eight pools. Today first,
  * because that is what a reader opening the page during the event came for.
  *
- * **Times are the venue's.** VIS gives each match its local day and clock and
- * this site knows no venue's time zone, so the times are printed as VIS gives
- * them and the page says whose they are.
+ * **Times are the reader's**, in bold, with the venue's beside them wherever
+ * the two differ: "**07:00** 10:00 in Itapema". Chosen from a mockup over a
+ * switch between the two, so a reader planning to watch from home and one
+ * at the venue read the same line and neither has a control to find. VIS
+ * gives only the venue's day and clock; its zone comes from the site's own
+ * table (lib/venueTime.ts), and a venue that table cannot place keeps the
+ * venue's times, as every venue did before, with the page saying whose they
+ * are.
+ *
+ * The "Today" tab stays the venue's day of play — a session at the venue is
+ * the thing being followed — and a match that falls on another day where the
+ * reader is says which.
  *
  * Data from `useLive`; nothing here fetches.
  */
@@ -28,6 +37,7 @@ import {
 } from '../lib/live';
 import type { LiveState } from '../lib/useLive';
 import { flagEmoji, plural } from '../lib/format';
+import { offsetLabel, readerZone, toZone } from '../lib/venueTime';
 import './LiveMatches.css';
 
 interface Props {
@@ -35,6 +45,10 @@ interface Props {
   /** One player's name as the entry list draws it: a link to their page or to FIVB's. Null when the entry list cannot name them. */
   nameOf: (id: number, federation: string) => ReactNode | null;
   iso2Of: (federation: string) => string | null;
+  /** The venue's zone and the place to name it by, or null when the site cannot place the venue. */
+  venue: { zone: string; place: string } | null;
+  /** The reader's zone; the browser's own unless a test fixes one. */
+  reader?: string | null;
 }
 
 type Tab = 'today' | Stage;
@@ -58,8 +72,37 @@ const readerDay = (now: Date) =>
 const courtLabel = (court: string | null) => (court === null ? null : court === 'CC' ? 'Centre court' : `Court ${court}`);
 
 
-export function LiveMatches({ live, nameOf, iso2Of }: Props) {
+export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone() }: Props) {
   const { data, updated, stale } = live;
+  // Both ends known, or the venue's own clock as VIS gives it.
+  const zones = venue && reader ? { venue, reader } : null;
+
+  /** A match's clock where the reader is, or null when it cannot be moved there. */
+  const moved = (m: LiveMatch) => (zones && m.date && m.time ? toZone(m.date, m.time, zones.venue.zone, zones.reader) : null);
+
+  /**
+   * A match's time as the page prints it: the reader's in bold, then the
+   * venue's when it reads differently, and the reader's day in front when
+   * asked for or when it is not the venue's.
+   */
+  const clock = (m: LiveMatch, withDay: boolean): ReactNode => {
+    if (!m.time) return withDay && m.date ? dayLabel(m.date) : null;
+    const at = moved(m);
+    if (!at) return withDay && m.date ? `${dayLabel(m.date)} · ${m.time}` : m.time;
+    const otherDay = at.date !== m.date;
+    return (
+      <>
+        {(withDay || otherDay) && `${dayLabel(at.date)} · `}
+        <b className="t">{at.time}</b>
+        {(otherDay || at.time !== m.time) && (
+          <span className="alt">
+            {m.time} in {zones!.venue.place}
+          </span>
+        )}
+      </>
+    );
+  };
+
   const today = currentDay(data.matches);
   const stageByRound = new Map(data.rounds.map((r) => [r.code, stageOf(r)] as const));
   const stages = (['qualification', 'pools', 'knockout'] as const).filter((s) =>
@@ -91,7 +134,7 @@ export function LiveMatches({ live, nameOf, iso2Of }: Props) {
     );
   };
 
-  const card = (m: LiveMatch, label: string) => {
+  const card = (m: LiveMatch, label: ReactNode) => {
     const state = stateOf(m.status);
     const [wonA, wonB] = setsWon(m);
     const final = state.kind === 'final';
@@ -136,8 +179,17 @@ export function LiveMatches({ live, nameOf, iso2Of }: Props) {
     );
   };
 
-  const where = (m: LiveMatch, withDay: boolean) =>
-    [withDay && m.date ? dayLabel(m.date) : null, m.time, courtLabel(m.court)].filter(Boolean).join(' · ');
+  const where = (m: LiveMatch) => {
+    const when = clock(m, true);
+    const court = courtLabel(m.court);
+    return (
+      <>
+        {when}
+        {when && court && ' · '}
+        {court}
+      </>
+    );
+  };
 
   let body: ReactNode;
   if (tab === 'today' && today) {
@@ -150,8 +202,8 @@ export function LiveMatches({ live, nameOf, iso2Of }: Props) {
       else slots.push([slot, [m]]);
     }
     body = slots.map(([slot, ms]) => (
-      <section key={slot} className="slot" aria-label={slot}>
-        <h3>{slot}</h3>
+      <section key={slot} className="slot" aria-label={moved(ms[0]!)?.time ?? slot}>
+        <h3>{clock(ms[0]!, false) ?? slot}</h3>
         <ol>{ms.map((m) => card(m, [roundName.get(m.round), courtLabel(m.court)].filter(Boolean).join(' · ')))}</ol>
       </section>
     ));
@@ -164,7 +216,7 @@ export function LiveMatches({ live, nameOf, iso2Of }: Props) {
           <section key={r.code} className="pool" aria-label={r.name}>
             <h3>{r.name}</h3>
             <PoolTable lines={data.pools[r.no] ?? []} matches={ms} team={team} />
-            <ol>{ms.map((m) => card(m, where(m, true)))}</ol>
+            <ol>{ms.map((m) => card(m, where(m)))}</ol>
           </section>
         );
       });
@@ -178,13 +230,24 @@ export function LiveMatches({ live, nameOf, iso2Of }: Props) {
         return (
           <section key={r.code} className="slot" aria-label={r.name}>
             <h3>{r.name}</h3>
-            <ol>{ms.map((m) => card(m, where(m, true)))}</ol>
+            <ol>{ms.map((m) => card(m, where(m)))}</ol>
           </section>
         );
       });
   }
 
   const time = updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  // Whose times these are. The offset is the reader's as of the last
+  // refresh, which is what their own clock shows; a match across a change of
+  // clocks is still converted at its own moment.
+  const whose = zones
+    ? data.matches.some((m) => {
+        const at = moved(m);
+        return at !== null && (at.time !== m.time || at.date !== m.date);
+      })
+      ? `times in your zone (${offsetLabel(updated.getTime(), zones.reader)})`
+      : `times in ${zones.venue.place}, the same as yours`
+    : 'times the venue’s';
   return (
     <section className="live-matches" aria-label="Matches">
       <h2>Matches</h2>
@@ -200,7 +263,7 @@ export function LiveMatches({ live, nameOf, iso2Of }: Props) {
           ) : (
             <>Being played</>
           )}{' '}
-          · {stale ? `could not refresh, showing ${time}` : `updated ${time}`} · scores from FIVB, times the venue&rsquo;s
+          · {stale ? `could not refresh, showing ${time}` : `updated ${time}`} · scores from FIVB, {whose}
         </span>
       </p>
       {tabs.length > 1 && (
