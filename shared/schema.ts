@@ -920,6 +920,32 @@ export const ENTRY_ROUTE_NAME: Record<EntryRoute, string> = {
   CP: 'Confederation pick',
 };
 
+/**
+ * A line on what a route means, for the badge's hover text, where there is
+ * more to say than its name.
+ *
+ * From the `BeachTeamType` enum's own descriptions, and for `CP` from FIVB's
+ * World Championship rules: in 2025 each draw took up to 20 teams through the
+ * continental pathway, at most four per confederation, and Adelaide's men's
+ * list carried exactly 20 at Type 7. The enum says no more about a technical
+ * wild card than its name, so neither does this.
+ */
+export const ENTRY_ROUTE_ABOUT: Partial<Record<EntryRoute, string>> = {
+  WC: 'a place given outside the entry ranking',
+  QWC: 'a wild card into the qualification tournament',
+  CS: 'a place reserved for a team from a confederation selection round',
+  OV: 'in because its federation organizes a World Tour event',
+  LE: 'entered after the deadline',
+  HT: 'a team from the host country',
+  CP: 'selected by its continental confederation; at the World Championships, a continental quota place',
+};
+
+/** The badge's hover text: its name, and what it means where that says more. */
+export function entryRouteTitle(route: EntryRoute): string {
+  const about = ENTRY_ROUTE_ABOUT[route];
+  return about ? `${ENTRY_ROUTE_NAME[route]}: ${about}` : ENTRY_ROUTE_NAME[route];
+}
+
 const isEntryRoute = (value: unknown): value is EntryRoute =>
   typeof value === 'string' && Object.hasOwn(ENTRY_ROUTE_NAME, value);
 

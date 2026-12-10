@@ -26,7 +26,7 @@
 
 import { useMemo, useState, type ReactNode } from 'react';
 import type { ClassificationFile, EntriesFile, EntryRoute, Gender, SeriesFile, Tier } from '../../../shared/schema';
-import { ENTRY_ROUTE_NAME, fieldPlayerSlice, playerProfileUrl, readEntry, TIER_BADGE } from '../../../shared/schema';
+import { ENTRY_ROUTE_NAME, entryRouteTitle, fieldPlayerSlice, playerProfileUrl, readEntry, TIER_BADGE } from '../../../shared/schema';
 import { bandsOf } from '../lib/classification';
 import { hasEntryPoints, nextEntrySort, openingSort, sortEntries, type EntrySortKey } from '../lib/entrySort';
 import { useStateFor } from '../lib/useStateFor';
@@ -154,10 +154,12 @@ const ENTRY_COLUMNS: { key: EntrySortKey; label: string; numeric: boolean }[] = 
  * An entry route's badge: the abbreviation, and its meaning on a hover or a tap.
  *
  * The owner's condition for abbreviations over words — most sites print the
- * letters and leave the reader to guess them. A `title` covers a mouse; a
- * phone has no hover, so a tap opens the badge where it is, to "CP ·
- * Confederation pick", and teaches the letters for the rows below it. A
- * screen reader hears the full name either way.
+ * letters and leave the reader to guess them. A `title` covers a mouse, with
+ * a line on what the route means; a phone has no hover, so a tap opens the
+ * badge where it is, to "CP · Confederation pick", and teaches the letters for
+ * the rows below it. The name alone on a tap, by the owner's call: a sentence
+ * wrapping inside a pill in a phone's team column reads badly. A screen reader
+ * hears the full name either way.
  */
 function RouteBadge({ route }: { route: EntryRoute }) {
   const [open, setOpen] = useState(false);
@@ -166,7 +168,7 @@ function RouteBadge({ route }: { route: EntryRoute }) {
     <button
       type="button"
       className={`route${open ? ' is-open' : ''}`}
-      title={name}
+      title={entryRouteTitle(route)}
       aria-label={name}
       aria-expanded={open}
       onClick={() => setOpen((was) => !was)}

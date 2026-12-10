@@ -61,9 +61,15 @@ test.describe('an entry route badge', () => {
     await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
   });
 
-  test('names its route on a hover, for one this site added and one FIVB uses', async ({ page }) => {
-    await expect(page.locator('.entries .route', { hasText: /^CP$/ })).toHaveAttribute('title', 'Confederation pick');
-    await expect(page.locator('.entries .route', { hasText: /^WC$/ })).toHaveAttribute('title', 'Wild card');
+  test('names its route on a hover, and says what it means, for one this site added and one FIVB uses', async ({ page }) => {
+    await expect(page.locator('.entries .route', { hasText: /^CP$/ })).toHaveAttribute(
+      'title',
+      'Confederation pick: selected by its continental confederation; at the World Championships, a continental quota place',
+    );
+    await expect(page.locator('.entries .route', { hasText: /^WC$/ })).toHaveAttribute(
+      'title',
+      'Wild card: a place given outside the entry ranking',
+    );
   });
 
   test('opens to its full name on a tap, and closes on another', async ({ page }) => {
