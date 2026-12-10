@@ -118,7 +118,9 @@ test.describe('entrant names', () => {
 
     for (let i = 0; i < count; i++) {
       const cell = cells.nth(i);
-      const links = await cell.locator('button, a').count();
+      // Names only: the entry-route badge beside them is a button too, one
+      // that names the route rather than a player.
+      const links = await cell.locator('button:not(.route), a').count();
       expect(links, `row ${i} has ${links} links, expected two names`).toBe(2);
     }
   });

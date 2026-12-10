@@ -83,7 +83,52 @@ test.describe('an entry route badge', () => {
     await expect(badge).toHaveText('CP');
   });
 
+  test('looks like a badge, not like a third name', async ({ page }) => {
+    // The names beside it are buttons too, and their rule — no ground, link
+    // blue — once took the badge with them. It has to keep a ground of its own.
+    const badge = page.locator('.entries .route').first();
+    const name = page.locator('.entries .who button:not(.route)').first();
+    const look = (el: Element) => {
+      const s = getComputedStyle(el);
+      return { ground: s.backgroundColor, ink: s.color };
+    };
+    const [b, n] = [await badge.evaluate(look), await name.evaluate(look)];
+    expect(b.ground).not.toBe('rgba(0, 0, 0, 0)');
+    expect(b.ink).not.toBe(n.ink);
+  });
+
   test('is read out by its full name', async ({ page }) => {
     await expect(page.getByRole('button', { name: 'Confederation pick' })).toBeVisible();
+  });
+});
+
+test.describe('an entry route badge, on a touch screen', () => {
+  test.skip(!found, 'no published entry list has three teams');
+  test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+
+  test('stays a small pill, with a thumb-sized reach around it', async ({ page }) => {
+    const { code, slug, entries } = found!;
+    const teams = entries.teams.map((t, i) => {
+      if (i > 0) return t;
+      const copy = [...t] as unknown as unknown[];
+      copy[3] ??= null;
+      copy[4] ??= null;
+      copy[5] = 'HT';
+      return copy as unknown as typeof t;
+    });
+    await page.route(`**/v1/entries/${code}.json`, (route) => route.fulfill({ json: { ...entries, teams } }));
+    await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
+    const badge = page.locator('.entries .route').first();
+    const { height, reach } = await badge.evaluate((el) => {
+      const after = getComputedStyle(el, '::after');
+      const px = (v: string) => (v === 'auto' ? 0 : parseFloat(v));
+      return { height: el.getBoundingClientRect().height, reach: -px(after.top) - px(after.bottom) };
+    });
+    // Not the 32px floor the names take, nor the 44px every button takes…
+    expect(height).toBeLessThan(24);
+    // …and still the list floor to a thumb.
+    expect(height + reach).toBeGreaterThanOrEqual(32);
+    await badge.tap();
+    await expect(badge).toHaveText('HT · Host team');
   });
 });

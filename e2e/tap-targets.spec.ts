@@ -32,6 +32,8 @@ const LIST_LINKS = [
   '.tournament-page .pair button',
   '.tournament-page .entries .who button',
   '.tournament-page .entries .who .offsite',
+  // The entry-route badge, one per row in the same long list as the names.
+  '.tournament-page .entries .who .route',
   '.tournament-page .edition a.year',
   '.tournament-index td.what a',
   '.records-page .who a',
