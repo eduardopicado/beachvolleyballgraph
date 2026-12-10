@@ -29,7 +29,9 @@ import type { ClassificationFile, EntriesFile, EntryRoute, Gender, SeriesFile, T
 import { ENTRY_ROUTE_NAME, entryRouteTitle, fieldPlayerSlice, playerProfileUrl, readEntry, TIER_BADGE } from '../../../shared/schema';
 import { bandsOf } from '../lib/classification';
 import { hasEntryPoints, nextEntrySort, openingSort, sortEntries, type EntrySortKey } from '../lib/entrySort';
+import { useLive } from '../lib/useLive';
 import { useStateFor } from '../lib/useStateFor';
+import { LiveMatches } from './LiveMatches';
 import { nameCarriesSeason } from '../../../shared/slug';
 import {
   countryName,
@@ -89,6 +91,11 @@ interface Props {
   editionHref: (slug: string) => string;
   /** This edition's own code, so it can be marked rather than linked. */
   code: string;
+  /**
+   * VIS's number for an event being played, whose page then shows its matches
+   * live (`useLive`); null for every other page, which asks VIS nothing.
+   */
+  liveNo?: string | null;
   /**
    * FIVB's photographs, as a strip between the heading and the results. Only
    * ever set by a build with tournament photos switched on (see
@@ -178,6 +185,42 @@ function RouteBadge({ route }: { route: EntryRoute }) {
   );
 }
 
+/**
+ * One entrant's name, as whichever kind of link it can be.
+ *
+ * A published player opens their card here; anyone else opens FIVB's page
+ * for them in a new tab, marked the same way the player card marks its own
+ * FIVB link. The arrow is the only thing distinguishing the two, and it is
+ * doing real work: the reader is about to leave the site. Shared by the
+ * entry list and the live matches above it, so a name is the same link in
+ * both.
+ */
+function entrantName(
+  file: EntriesFile,
+  id: number,
+  federation: string,
+  onSelectPlayer: Props['onSelectPlayer'],
+  label: string,
+): ReactNode {
+  const to = fieldPlayerSlice(file, id, federation);
+  if (to) {
+    return (
+      <button type="button" onClick={() => onSelectPlayer(id, to)}>
+        {label}
+      </button>
+    );
+  }
+  return (
+    <a className="offsite" href={playerProfileUrl(id)} target="_blank" rel="noopener noreferrer">
+      {label}
+      <span aria-hidden="true"> ↗</span>
+      {/* The arrow carries the meaning visually and nothing carries it
+          otherwise, so a reader who cannot see it is told in words. */}
+      <span className="sr-only"> — FIVB profile, opens in a new tab</span>
+    </a>
+  );
+}
+
 function EntryList({
   entries,
   iso2Of,
@@ -198,34 +241,8 @@ function EntryList({
 
   const { teams, withdrawn, players } = entries.data;
 
-  /**
-   * One entrant's name, as whichever kind of link it can be.
-   *
-   * A published player opens their card here; anyone else opens FIVB's page
-   * for them in a new tab, marked the same way the player card marks its own
-   * FIVB link. The arrow is the only thing distinguishing the two, and it is
-   * doing real work: the reader is about to leave the site.
-   */
-  const name = (id: number, federation: string) => {
-    const label = players[id] ?? `Player ${id}`;
-    const to = fieldPlayerSlice(entries.data, id, federation);
-    if (to) {
-      return (
-        <button type="button" onClick={() => onSelectPlayer(id, to)}>
-          {label}
-        </button>
-      );
-    }
-    return (
-      <a className="offsite" href={playerProfileUrl(id)} target="_blank" rel="noopener noreferrer">
-        {label}
-        <span aria-hidden="true"> ↗</span>
-        {/* The arrow carries the meaning visually and nothing carries it
-            otherwise, so a reader who cannot see it is told in words. */}
-        <span className="sr-only"> — FIVB profile, opens in a new tab</span>
-      </a>
-    );
-  };
+  const name = (id: number, federation: string) =>
+    entrantName(entries.data, id, federation, onSelectPlayer, players[id] ?? `Player ${id}`);
 
   const pair = (a: number, b: number, federation: string) => (
     <>
@@ -390,8 +407,11 @@ export function TournamentPage({
   editionHref,
   code,
   photos,
+  liveNo = null,
 }: Props) {
   const { name, season, tier, level, gender, country, start, end } = tournament;
+  const live = useLive(liveNo);
+  const showLive = live.status === 'ready' && live.data.matches.length > 0;
   const bands = useMemo(
     () => (state.status === 'ready' ? bandsOf(state.data.teams) : []),
     [state],
@@ -454,8 +474,30 @@ export function TournamentPage({
 
       {photos}
 
-      {entries && (
-        <EntryList entries={entries} iso2Of={iso2Of} onSelectPlayer={onSelectPlayer} />
+      {showLive && (
+        <LiveMatches
+          live={live}
+          iso2Of={iso2Of}
+          nameOf={(id, federation) =>
+            // Only a player the entry list names: the rest fall back to VIS's
+            // own short name, unlinked, rather than to "Player 157546".
+            entries?.status === 'ready' && entries.data.players[id]
+              ? entrantName(entries.data, id, federation, onSelectPlayer, entries.data.players[id])
+              : null
+          }
+        />
+      )}
+
+      {entries && showLive ? (
+        <details className="entries-fold">
+          <summary>
+            Who entered
+            {entries.status === 'ready' && ` · ${plural(entries.data.teams.length, 'team')}`}
+          </summary>
+          <EntryList entries={entries} iso2Of={iso2Of} onSelectPlayer={onSelectPlayer} />
+        </details>
+      ) : (
+        entries && <EntryList entries={entries} iso2Of={iso2Of} onSelectPlayer={onSelectPlayer} />
       )}
 
       {!entries && state.status === 'loading' && (

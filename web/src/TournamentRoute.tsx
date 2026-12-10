@@ -22,6 +22,7 @@
 
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { Gender, Manifest, SeriesFile, Tier, TournamentsFile } from '../../shared/schema';
+import { phaseOf } from '../../shared/schema';
 import { readFacts } from './lib/tournamentRoute';
 import {
   fetchManifest,
@@ -54,6 +55,8 @@ const TournamentPhotos = __TOURNAMENT_PHOTOS__ ? lazy(() => import('./components
 /** One tournament as this page uses it, from the facts or from the index. */
 interface Resolved {
   code: string;
+  /** VIS's number, for live scores; absent on a page prerendered before it was carried. */
+  no: string | null;
   name: string;
   season: number;
   gender: Gender;
@@ -112,6 +115,7 @@ export default function TournamentRoute({ slug }: { slug: string }) {
       const day = (d: string | null) => (d ? new Date(`${d}T00:00:00Z`) : null);
       return {
         ...facts,
+        no: facts.no ?? null,
         start: day(facts.start),
         end: day(facts.end),
         federation: (code) => facts.federations[code],
@@ -172,6 +176,14 @@ export default function TournamentRoute({ slug }: { slug: string }) {
   }, [found]);
 
   const iso2Of = useMemo(() => (federation: string) => found?.federation(federation)?.[1] ?? null, [found]);
+
+  // Live scores while the event is on, and in the days after the final before
+  // FIVB publishes the placements: its matches are all VIS has to show then.
+  // Decided once per page, on the reader's clock; a page left open across the
+  // last day keeps asking until every match is over, which `useLive` stops at.
+  const [opened] = useState(() => new Date());
+  const phase = found ? phaseOf(found.played, found.start, found.end, opened) : null;
+  const liveNo = found?.no && (phase === 'being-played' || phase === 'results-due') ? found.no : null;
 
   if (failed) {
     return (
@@ -235,6 +247,7 @@ export default function TournamentRoute({ slug }: { slug: string }) {
       entries={entries}
       series={series}
       code={found.code}
+      liveNo={liveNo}
       photos={
         // Only from the facts: the prerenderer counts the photo file, so a
         // page without one never asks for it.

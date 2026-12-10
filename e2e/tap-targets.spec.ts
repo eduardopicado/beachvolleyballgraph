@@ -34,6 +34,9 @@ const LIST_LINKS = [
   '.tournament-page .entries .who .offsite',
   // The entry-route badge, one per row in the same long list as the names.
   '.tournament-page .entries .who .route',
+  // The same names in the live matches above the entry list.
+  '.live-matches .who button',
+  '.live-matches .who .offsite',
   '.tournament-page .edition a.year',
   '.tournament-index td.what a',
   '.records-page .who a',

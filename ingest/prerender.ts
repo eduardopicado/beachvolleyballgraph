@@ -287,6 +287,7 @@ export function tournamentFacts(
   return {
     slug: row.slug,
     code: row.code,
+    no: row.no,
     name: row.name,
     season: row.season,
     gender: row.gender,
@@ -754,6 +755,7 @@ ${figures.map(([unit, value]) => `<div><dt>${unit}</dt><dd>${n(value)}</dd></div
 <h2>Where the data comes from</h2>
 <p>Every figure comes from the <a href="${esc(SOURCE_URL)}">${esc(SOURCE_NAME)}</a>, and the whole archive is rebuilt from it every day. Nothing is hand-edited, so a number that looks wrong is either what VIS returns or a bug in how this site reads it.</p>
 <p>A tournament's placements appear once FIVB publishes them: here, two days after the final for Corigliano Rossano in September 2026, and three to four for Alanya in October. Until then its page shows the entry list.</p>
+<p>While a tournament is being played, and until its placements appear, its page also shows its matches and scores. Those are not part of the daily archive: your browser asks VIS for them directly when you open the page, and again every minute while it is open and something is still to be decided.</p>
 <p>Portraits are FIVB's too, and none is stored here: your browser fetches each one from FIVB's image service as you open a player. A player without one on file shows initials.</p>
 <p>Not affiliated with or endorsed by the FIVB.</p>
 </section>

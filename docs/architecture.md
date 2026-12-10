@@ -37,6 +37,7 @@ flowchart LR
   DATA -->|reads| PRE
   DATA -->|fetch| APP
   PRE -->|hydrates into| APP
+  VIS -.->|live scores, one event being played| APP
 
   style DATA fill:#e8f0fe,stroke:#4285f4
 ```
@@ -49,6 +50,16 @@ neither can change what the other does. The pipeline (`ingest/main.ts` and
 everything it calls) imports nothing from `web/src/`; only the prerenderer
 and `ingest/announce.ts` do, because they render or link to the app's own
 pages and must agree with it about which exist.
+
+**One exception reads VIS at run time: the scores of an event being played.**
+They change by the minute and the archive by the day, and until FIVB writes
+the placements a tournament's page had nothing to show but its entry list.
+VIS answers any origin, so the page of an event being played — and of one
+finished but not yet placed — asks it directly, one batched request a minute
+while the tab is visible and a match is still to be decided (`web/src/lib/live.ts`,
+`useLive.ts`). Nothing it fetches is stored or published; if VIS does not
+answer, the page is what it was before, the entry list. The tests never reach
+VIS: `e2e/fixtures.ts` stubs it, and the live tests serve a recorded answer.
 
 ## Why static
 
