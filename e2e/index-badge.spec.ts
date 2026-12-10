@@ -17,7 +17,7 @@ import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test, expect, tournamentIndex } from './fixtures.js';
 import { readTournament } from '../web/src/lib/tournamentMeta.js';
-import { buildIndex } from '../web/src/lib/tournamentIndex.js';
+import { buildIndex, rowTag } from '../web/src/lib/tournamentIndex.js';
 import { INDEX_PREFIX } from '../web/src/lib/indexRoute.js';
 import type { Gender } from '../shared/schema.js';
 
@@ -70,7 +70,9 @@ test('an event with no result is tagged by what its page holds, not by when it i
   const tagged = page.locator('.tournament-index td.what .entries');
   const count = await tagged.count();
   expect(count, 'this season has an undecided event, so a tag should be drawn').toBeGreaterThan(0);
-  for (let i = 0; i < count; i++) await expect(tagged.nth(i)).toHaveText('Entry list');
+  // Which of the three depends on the day the suite runs; the clock-fixed
+  // tests below pin each one down.
+  for (let i = 0; i < count; i++) await expect(tagged.nth(i)).toHaveText(/^(Entry list|Live|Scores)$/);
 
   // And exactly the rows the published data says: every tagged row is one
   // with no classification file, and no row that has one carries a tag.
@@ -183,4 +185,48 @@ test('switching to a draw without the season lands on its nearest one', async ({
   await expect(page.getByRole('textbox', { name: 'Season' })).toHaveValue(String(asked));
   await page.locator('.segmented button', { hasText: 'Women' }).click();
   await expect(page.getByRole('textbox', { name: 'Season' })).toHaveValue(String(women[0]));
+});
+
+/**
+ * The tag follows the event's dates, as its page does: an undecided event on
+ * the index, with the reader's clock set before it, during it, and after its
+ * last day.
+ */
+test.describe('the tag through an event', () => {
+  // The most recent undecided event: one the index shows today, so one it
+  // shows at any moment of its own dates too.
+  const subject = buildIndex(tournamentIndex(), (code) => CLASSIFIED.has(code))
+    .filter((r) => !r.played && r.start && r.end && r.end.getTime() > r.start.getTime())
+    .sort((a, b) => b.start!.getTime() - a.start!.getTime())[0];
+  test.skip(!subject, 'no undecided event on the index has dates');
+
+  const visit = async (page: import('@playwright/test').Page, when: Date) => {
+    await page.clock.install({ time: when });
+    await page.goto(`./${INDEX_PREFIX}/?season=${subject!.season}${subject!.gender === 'W' ? '&gender=W' : ''}`);
+    return page.locator('.tournament-index tbody tr', { has: page.locator('td.what a', { hasText: new RegExp(`^${subject!.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).first().locator('.entries');
+  };
+
+  test('names the entry list the day before', async ({ page }) => {
+    const tag = await visit(page, new Date(subject!.start!.getTime() - 12 * 3_600_000));
+    await expect(tag).toHaveText('Entry list');
+    await expect(tag).not.toHaveClass(/is-live/);
+  });
+
+  test('says live, in its own colour, while it is played', async ({ page }) => {
+    const tag = await visit(page, new Date(subject!.start!.getTime() + 12 * 3_600_000));
+    await expect(tag).toHaveText('Live');
+    await expect(tag).toHaveClass(/is-live/);
+  });
+
+  test('says scores the day after the final', async ({ page }) => {
+    const tag = await visit(page, new Date(subject!.end!.getTime() + 36 * 3_600_000));
+    await expect(tag).toHaveText('Scores');
+    await expect(tag).not.toHaveClass(/is-live/);
+  });
+
+  test('agrees with rowTag on the day', async ({ page }) => {
+    const when = new Date(subject!.start!.getTime() + 12 * 3_600_000);
+    const tag = await visit(page, when);
+    await expect(tag).toHaveText(rowTag(subject!, when)!);
+  });
 });

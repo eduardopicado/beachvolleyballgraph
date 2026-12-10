@@ -317,7 +317,8 @@
 
 /*
  * An event with no result yet. The name links like any other, and the tag
- * names what its page carries instead: the entry list.
+ * names what its page carries instead: the entry list, the live matches, or
+ * the scores while the placements are still to come (`rowTag`).
  */
 .tournament-index td.what .entries {
   margin-left: 8px;
@@ -329,6 +330,25 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   white-space: nowrap;
+}
+
+/* Being played: the orange and the dot a match being played takes on the
+   tournament page, so the row and the page read as the same news. */
+.tournament-index td.what .entries.is-live {
+  background: var(--series-2-wash);
+  color: var(--live);
+  font-weight: 600;
+}
+
+.tournament-index td.what .entries.is-live::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--live);
+  vertical-align: 1px;
 }
 
 @media (pointer: coarse) {

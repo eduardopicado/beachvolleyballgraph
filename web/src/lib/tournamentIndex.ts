@@ -21,7 +21,7 @@
  */
 
 import type { Gender, Tier, TournamentMeta } from '../../../shared/schema';
-import { hasPage, RESULT_LAG_DAYS, TOUR_TIERS } from '../../../shared/schema';
+import { hasPage, phaseOf, RESULT_LAG_DAYS, TOUR_TIERS } from '../../../shared/schema';
 import { readTournament } from './tournamentMeta';
 import { tournamentSlugs } from '../../../shared/slug';
 
@@ -415,4 +415,30 @@ export function reconcile(rows: readonly IndexRow[], filter: IndexFilter): Index
       : null;
 
   return { gender: filter.gender, season, group, level };
+}
+
+/**
+ * The tag on an index row with no placements yet: what its page holds today.
+ *
+ * "Entry list" before the event; "Live" from its first day to its last, when
+ * the page shows the matches as they are played; "Scores" after the final,
+ * when the page holds every score but FIVB has not published the placements.
+ * A row with placements has no tag. It used to say "Entry list" all the way
+ * through, which was true of the page until the page gained live scores, and
+ * left Itapema 2026 tagged as a list of entrants while it was being played.
+ *
+ * By the same dates and the same rule as the page itself (`phaseOf`), so the
+ * index never calls live an event whose page does not show it live.
+ */
+export function rowTag(row: Pick<IndexRow, 'played' | 'start' | 'end'>, now: Date): 'Entry list' | 'Live' | 'Scores' | null {
+  switch (phaseOf(row.played, row.start, row.end, now)) {
+    case 'being-played':
+      return 'Live';
+    case 'results-due':
+      return 'Scores';
+    case 'upcoming':
+      return 'Entry list';
+    default:
+      return null;
+  }
 }

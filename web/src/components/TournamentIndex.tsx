@@ -33,6 +33,7 @@ import {
   groupsIn,
   levelsIn,
   nearestSeason,
+  rowTag,
   seasonsFor,
   sliceOf,
   TIER_GROUP_LABEL,
@@ -57,6 +58,9 @@ const GENDER_LABEL: Record<Gender, string> = { M: 'Men', W: 'Women' };
 const GENDERS: Gender[] = ['M', 'W'];
 
 export function TournamentIndex({ rows, filter, onFilter, tournamentHref }: Props) {
+  // One clock for the whole table, read once: a row must not change its tag
+  // under a reader because a render happened to cross midnight.
+  const [now] = useState(() => new Date());
   // Newest first is the natural reading order for a list of years; the stepper
   // needs the opposite, so it walks its own ascending copy.
   const seasons = seasonsFor(rows, filter.gender);
@@ -244,9 +248,12 @@ export function TournamentIndex({ rows, filter, onFilter, tournamentHref }: Prop
                           exists, not by the calendar. Naming the content
                           instead is true before the event, during it, and
                           through the lag before FIVB publishes placements —
-                          the whole time this branch can be taken. */}
+                          the whole time this branch can be taken.
+
+                          Then the page gained live scores, and the content
+                          changes with the dates after all: see `rowTag`. */}
                       <a href={tournamentHref(row.slug)}>{row.name}</a>
-                      {!row.played && <span className="entries">Entry list</span>}
+                      {tagOf(row, now)}
                     </td>
                     <td className="where">
                       {where ? (
@@ -358,4 +365,11 @@ function Chip({
       <span className="n">{count}</span>
     </button>
   );
+}
+
+/** The row's tag, drawn: the live one in the orange a match being played takes on its page. */
+function tagOf(row: IndexRow, now: Date) {
+  const tag = rowTag(row, now);
+  if (!tag) return null;
+  return <span className={`entries${tag === 'Live' ? ' is-live' : ''}`}>{tag}</span>;
 }

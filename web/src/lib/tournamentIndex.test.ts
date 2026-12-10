@@ -11,6 +11,7 @@ import {
   nearestSeason,
   reconcile,
   RESULT_LAG_DAYS,
+  rowTag,
   seasonsFor,
   sliceOf,
   tierGroupOf,
@@ -545,5 +546,28 @@ describe('reconcile', () => {
   it('keeps the season it was given when the archive is empty', () => {
     const got = reconcile([] as IndexRow[], { gender: 'M', season: 2025, group: null, level: null });
     expect(got.season).toBe(2025);
+  });
+});
+
+describe('rowTag', () => {
+  // Itapema 2026: 9 to 13 December, UTC midnights as the index builds them.
+  const itapema = { played: false, start: new Date(Date.UTC(2026, 11, 9)), end: new Date(Date.UTC(2026, 11, 13)) };
+  const at = (iso: string) => new Date(iso);
+
+  it('names the entry list before the first day', () => {
+    expect(rowTag(itapema, at('2026-12-08T23:59:00Z'))).toBe('Entry list');
+  });
+
+  it('says live from the first day through the last', () => {
+    expect(rowTag(itapema, at('2026-12-09T00:00:00Z'))).toBe('Live');
+    expect(rowTag(itapema, at('2026-12-13T23:59:00Z'))).toBe('Live');
+  });
+
+  it('says scores once the last day is over and the placements are not out', () => {
+    expect(rowTag(itapema, at('2026-12-14T00:00:00Z'))).toBe('Scores');
+  });
+
+  it('carries no tag once the placements are published, whatever the date', () => {
+    expect(rowTag({ ...itapema, played: true }, at('2026-12-10T12:00:00Z'))).toBeNull();
   });
 });
