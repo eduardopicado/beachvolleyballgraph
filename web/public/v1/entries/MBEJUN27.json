@@ -2,7 +2,10 @@
   "code": "MBEJUN27",
   "gender": "M",
   "teams": [
-
+    [143639,169352,"SUI",null,null]
   ],
-  "players": {}
+  "players": {
+    "143639": "Marco Krattiger",
+    "169352": "Leo Dillier"
+  }
 }
