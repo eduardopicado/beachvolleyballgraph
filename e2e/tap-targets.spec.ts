@@ -103,7 +103,9 @@ const top = () => [...graph('BRA', 'W').nodes].sort((a, b) => b.tournaments - a.
 const slice = () => sliceSlug('Brazil', 'W');
 
 async function openTimeline(page: Page) {
-  await page.goto(`./${slice()}/?player=${top().id}`);
+  // As if opened from a tournament page, so the card carries its link back
+  // to it as well (lib/cameFrom.ts).
+  await page.goto(`./${slice()}/?player=${top().id}&from=paris-2024-women`);
   await page.getByRole('button', { name: 'Timeline', exact: true }).click();
   await page.locator('.timeline .season').first().click();
   await expect(page.locator('.events li').first()).toBeVisible();
