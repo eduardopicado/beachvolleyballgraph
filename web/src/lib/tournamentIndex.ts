@@ -73,6 +73,12 @@ export interface IndexRow {
   slug: string;
   /** FIVB's own code, which is what addresses the published classification. */
   code: string;
+  /**
+   * VIS's own number for it, the key `tournaments.json` files it under — what
+   * a request to VIS has to name, which the code cannot: the live scores of an
+   * event being played are asked for by it.
+   */
+  no: string;
   name: string;
   season: number;
   gender: Gender;
@@ -144,9 +150,9 @@ export function buildIndex(
    * it excludes are cancellations, postponements and two non-events, none of
    * them within years of today.
    */
-  const shown = Object.values(tournaments)
-    .map(readTournament)
-    .filter((t): t is ReturnType<typeof readTournament> & { code: string; gender: Gender } => {
+  const shown = Object.entries(tournaments)
+    .map(([no, meta]) => ({ ...readTournament(meta), no }))
+    .filter((t): t is ReturnType<typeof readTournament> & { no: string; code: string; gender: Gender } => {
       const span = t.span !== null && t.span >= 0 ? t.span : 0;
       const endsOn = t.startOffset === null ? null : dateOf(t.season, t.startOffset + span);
       return hasPage(t, t.code !== null && hasField(t.code), endsOn, now);
@@ -176,6 +182,7 @@ export function buildIndex(
         slug: slugs.get(t)!,
         played: hasField(t.code),
         code: t.code,
+        no: t.no,
         name: t.name,
         season: t.season,
         gender: t.gender,

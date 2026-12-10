@@ -224,6 +224,7 @@ describe('tournamentFacts', () => {
   const row = {
     slug: 'gstaad-2024-women',
     code: 'WGST2024',
+    no: '7766',
     name: 'Gstaad',
     season: 2024,
     gender: 'W' as const,

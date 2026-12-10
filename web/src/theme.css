@@ -33,6 +33,9 @@
   --accent-fill: #1f66c1;
   --series-1-wash: rgba(42, 120, 214, 0.1);
   --series-2-wash: rgba(235, 104, 52, 0.12);
+  /* The orange of a match being played, as text: --series-2 is a mark colour
+     and reaches 3.1:1 as 12px text on a card. This is 5.3:1. */
+  --live: #b8441a;
 
   --good: #0ca30c;
   --shadow: 0 1px 2px rgba(11, 11, 11, 0.06), 0 8px 24px rgba(11, 11, 11, 0.08);
@@ -67,6 +70,7 @@
     --accent-fill: #2a6fca;
     --series-1-wash: rgba(57, 135, 229, 0.14);
     --series-2-wash: rgba(217, 89, 38, 0.16);
+    --live: #f08a5d;
 
     --good: #0ca30c;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5);
@@ -94,6 +98,7 @@
   --accent-fill: #2a6fca;
   --series-1-wash: rgba(57, 135, 229, 0.14);
   --series-2-wash: rgba(217, 89, 38, 0.16);
+  --live: #f08a5d;
 
   --good: #0ca30c;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5);

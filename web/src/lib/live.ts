@@ -1,0 +1,269 @@
+/**
+ * Live scores for a tournament being played, read from VIS in the browser.
+ *
+ * Everything else the site shows is published once a day by the ingest. An
+ * event being played changes by the minute, and its page showed only who had
+ * entered until FIVB wrote the placements a day or more after the final. VIS
+ * answers any origin (`Access-Control-Allow-Origin: *`), so the page can ask
+ * it directly, with no server of ours in between — the way other score sites
+ * do. This is the one place the site talks to FIVB at read time.
+ *
+ * One request per refresh, batched: the rounds, every match, and the ranking
+ * of each pool, in a single `<Requests>`. Pool rankings need round numbers
+ * the first answer gives, so the first load is two requests and every refresh
+ * after it one. On 10 December 2026 the whole answer for Itapema's women's
+ * draw, 64 matches and eight pools, was 28 KB.
+ *
+ * Parsed by pattern rather than with `DOMParser`: VIS's answers are flat
+ * elements with attributes and nothing else, and a parser that runs anywhere
+ * is one the unit tests can run too.
+ */
+
+export const VIS_URL = 'https://www.fivb.org/Vis2009/XmlRequest.asmx';
+
+/** A round as VIS has it: "Pool A", "Round of 24", "Round 1" of qualification. */
+export interface LiveRound {
+  no: string;
+  code: string;
+  name: string;
+  /** VIS's phase: 3 is qualification, 4 the main draw. */
+  phase: number;
+}
+
+export interface LiveTeam {
+  players: [number, number];
+  federation: string;
+  /** VIS's own short name, "Carol /Rebecca": the fallback for a player we cannot name. */
+  visName: string;
+}
+
+export interface LiveMatch {
+  /** Match number within the tournament. */
+  n: number;
+  round: string;
+  /** The venue's own calendar day and clock, as VIS gives them. */
+  date: string | null;
+  time: string | null;
+  court: string | null;
+  /** Null until the team is decided — a pool's second match, a knockout round. */
+  a: LiveTeam | null;
+  b: LiveTeam | null;
+  /** Points per set played or being played, `[a, b]`. */
+  sets: [number, number][];
+  /** VIS's `BeachMatchStatus`, 1 to 15; see `stateOf`. */
+  status: number;
+}
+
+/** One team's line in a pool's ranking. */
+export interface PoolLine {
+  /** VIS's rank in the pool, or null before it has one (VIS writes -1). */
+  rank: number | null;
+  visName: string;
+  won: number;
+  lost: number;
+}
+
+export interface LiveData {
+  rounds: LiveRound[];
+  matches: LiveMatch[];
+  /** Pool rankings by round number; empty until asked for. */
+  pools: Record<string, PoolLine[]>;
+}
+
+const MATCH_FIELDS = [
+  'NoInTournament',
+  'NoRound',
+  'LocalDate',
+  'LocalTime',
+  'Court',
+  'NoPlayerA1',
+  'NoPlayerA2',
+  'NoPlayerB1',
+  'NoPlayerB2',
+  'TeamAName',
+  'TeamBName',
+  'TeamAFederationCode',
+  'TeamBFederationCode',
+  'PointsTeamASet1',
+  'PointsTeamBSet1',
+  'PointsTeamASet2',
+  'PointsTeamBSet2',
+  'PointsTeamASet3',
+  'PointsTeamBSet3',
+  'Status',
+].join(' ');
+
+const attr = (value: string) => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+/**
+ * The request for one refresh: rounds and matches, and the ranking of each
+ * pool named in `poolRounds` — VIS round numbers, from a previous answer.
+ */
+export function liveRequest(tournament: string, poolRounds: readonly string[] = []): string {
+  const t = attr(tournament);
+  return (
+    '<Requests>' +
+    `<Request Type="GetBeachRoundList" Fields="No Code Name Phase"><Filter NoTournament="${t}"/></Request>` +
+    `<Request Type="GetBeachMatchList" Fields="${MATCH_FIELDS}"><Filter NoTournament="${t}"/></Request>` +
+    poolRounds
+      .map((no) => `<Request Type="GetBeachRoundRanking" No="${attr(no)}" Fields="Rank TeamName MatchesWon MatchesLost"/>`)
+      .join('') +
+    '</Requests>'
+  );
+}
+
+export const liveUrl = (request: string) => `${VIS_URL}?Request=${encodeURIComponent(request)}`;
+
+const ENTITY: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+function decode(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, name: string) => {
+    if (name[0] === '#') {
+      const code = name[1] === 'x' || name[1] === 'X' ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : whole;
+    }
+    return ENTITY[name.toLowerCase()] ?? whole;
+  });
+}
+
+/** Every `<Tag a="1" …/>` in `xml`, as its attributes. */
+function elements(xml: string, tag: string): Record<string, string>[] {
+  const out: Record<string, string>[] = [];
+  for (const m of xml.matchAll(new RegExp(`<${tag}\\s([^>]*?)/?>`, 'g'))) {
+    const row: Record<string, string> = {};
+    for (const a of m[1]!.matchAll(/(\w+)="([^"]*)"/g)) row[a[1]!] = decode(a[2]!);
+    out.push(row);
+  }
+  return out;
+}
+
+const int = (v: string | undefined): number | null => {
+  if (v === undefined || v.trim() === '') return null;
+  const n = Number(v);
+  return Number.isInteger(n) ? n : null;
+};
+
+function team(row: Record<string, string>, side: 'A' | 'B'): LiveTeam | null {
+  const p1 = int(row[`NoPlayer${side}1`]);
+  const p2 = int(row[`NoPlayer${side}2`]);
+  // VIS writes 0, or nothing, for a team not decided yet.
+  if (!p1 || !p2) return null;
+  return { players: [p1, p2], federation: row[`Team${side}FederationCode`] ?? '', visName: row[`Team${side}Name`] ?? '' };
+}
+
+/**
+ * One answer to `liveRequest`, parsed. The pool rankings come back in the
+ * order they were asked for and carry no round number of their own, so
+ * `poolRounds` must be the list the request was built with.
+ */
+export function parseLive(xml: string, poolRounds: readonly string[] = []): LiveData {
+  const rounds = elements(xml, 'BeachRound').map((r) => ({
+    no: r.No ?? '',
+    code: r.Code ?? '',
+    name: r.Name ?? r.Code ?? '',
+    phase: int(r.Phase) ?? 0,
+  }));
+  const codeOf = new Map(rounds.map((r) => [r.no, r.code]));
+  const matches = elements(xml, 'BeachMatch').map((m) => {
+    const sets: [number, number][] = [];
+    for (const i of [1, 2, 3]) {
+      const a = int(m[`PointsTeamASet${i}`]) ?? 0;
+      const b = int(m[`PointsTeamBSet${i}`]) ?? 0;
+      if (a > 0 || b > 0) sets.push([a, b]);
+    }
+    return {
+      n: int(m.NoInTournament) ?? 0,
+      round: codeOf.get(m.NoRound ?? '') ?? '',
+      date: m.LocalDate || null,
+      time: m.LocalTime ? m.LocalTime.slice(0, 5) : null,
+      court: m.Court || null,
+      a: team(m, 'A'),
+      b: team(m, 'B'),
+      sets,
+      status: int(m.Status) ?? 1,
+    };
+  });
+  const pools: Record<string, PoolLine[]> = {};
+  const blocks = [...xml.matchAll(/<BeachRoundRanking\b[^>]*>([\s\S]*?)<\/BeachRoundRanking>/g)];
+  blocks.forEach((block, i) => {
+    const no = poolRounds[i];
+    if (!no) return;
+    pools[no] = elements(block[1]!, 'BeachRoundRankingEntry').map((e) => {
+      const rank = int(e.Rank);
+      return { rank: rank !== null && rank > 0 ? rank : null, visName: e.TeamName ?? '', won: int(e.MatchesWon) ?? 0, lost: int(e.MatchesLost) ?? 0 };
+    });
+  });
+  return { rounds, matches, pools };
+}
+
+/** Where a match stands, from VIS's `BeachMatchStatus` (documented 1 to 15). */
+export type MatchState =
+  | { kind: 'scheduled' }
+  | { kind: 'ready' }
+  /** `set` is the set being played, or just finished when `between`. */
+  | { kind: 'live'; set: number; between: boolean }
+  | { kind: 'final' };
+
+/**
+ * 1 Scheduled, 2 ReadyToStart, 3 InSet1, 4 Set1Finished … 11 InSet5, then 12
+ * Finished, 13 OfficialResult, 14 Corrected, 15 Closed. An odd number from 3
+ * to 11 is a set being played; an even one from 4 to 10 the pause after it.
+ * Anything VIS adds outside that reads as scheduled, which shows nothing
+ * rather than something wrong.
+ */
+export function stateOf(status: number): MatchState {
+  if (status >= 12 && status <= 15) return { kind: 'final' };
+  if (status >= 3 && status <= 11) return { kind: 'live', set: Math.floor((status - 1) / 2), between: status % 2 === 0 };
+  if (status === 2) return { kind: 'ready' };
+  return { kind: 'scheduled' };
+}
+
+/** Sets won by each side, counting only sets that are over. */
+export function setsWon(match: Pick<LiveMatch, 'sets' | 'status'>): [number, number] {
+  const state = stateOf(match.status);
+  const over = state.kind === 'live' && !state.between ? match.sets.slice(0, -1) : match.sets;
+  let a = 0;
+  let b = 0;
+  for (const [x, y] of over) {
+    if (x > y) a++;
+    else if (y > x) b++;
+  }
+  return [a, b];
+}
+
+export type Stage = 'qualification' | 'pools' | 'knockout';
+
+/** Which tab a round belongs on: VIS's phase 3 is qualification, and a pool is a main-draw round coded P and a letter. */
+export function stageOf(round: Pick<LiveRound, 'code' | 'phase'>): Stage {
+  if (round.phase === 3) return 'qualification';
+  return /^P[A-Z]$/.test(round.code) ? 'pools' : 'knockout';
+}
+
+/**
+ * The day the "Today" tab shows: the first with a match not yet over, or the
+ * last day once every match is. VIS dates are the venue's, and this site
+ * knows no venue's time zone; the day still being played is the one a reader
+ * opening the page means by today, wherever they are.
+ */
+export function currentDay(matches: readonly LiveMatch[]): string | null {
+  const days = [...new Set(matches.map((m) => m.date).filter((d): d is string => d !== null))].sort();
+  for (const day of days) {
+    if (matches.some((m) => m.date === day && stateOf(m.status).kind !== 'final')) return day;
+  }
+  return days[days.length - 1] ?? null;
+}
+
+/** Whether anything is left to change, which is what keeps the page asking. */
+export const unfinished = (matches: readonly LiveMatch[]) => matches.some((m) => stateOf(m.status).kind !== 'final');
+
+/** Unknowns last: a match with no time yet is still to be scheduled, after every one that is. */
+const lastIfNull = (x: string | null, y: string | null) =>
+  x === y ? 0 : x === null ? 1 : y === null ? -1 : x < y ? -1 : 1;
+
+/**
+ * Day, then clock, then court, then match number. Compared as plain strings —
+ * VIS's are fixed-width — and not with `localeCompare`, which sorts a
+ * placeholder like "~" before digits and put every unscheduled match first.
+ */
+export const byClock = (a: LiveMatch, b: LiveMatch) =>
+  lastIfNull(a.date, b.date) || lastIfNull(a.time, b.time) || lastIfNull(a.court, b.court) || a.n - b.n;

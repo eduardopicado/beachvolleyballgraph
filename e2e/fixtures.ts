@@ -146,11 +146,20 @@ const STUB_PNG = Buffer.from(
   'base64',
 );
 
+/** VIS, which a page of an event being played asks for live scores — stubbed, see below. */
+export const VIS_HOST = 'www.fivb.org';
+
 export const test = base.extend<{ jsErrors: string[] }>({
   jsErrors: [
     async ({ page }, use) => {
       await page.route(`**://${PHOTO_HOST}/**`, (route) =>
         route.fulfill({ status: 200, contentType: 'image/png', body: STUB_PNG }),
+      );
+      // No test reaches FIVB. An empty answer is "no matches yet", which is
+      // the page exactly as it was before live scores: the entry list. The
+      // tests that are about live scores serve a recorded answer over this.
+      await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) =>
+        route.fulfill({ status: 200, contentType: 'application/xml', body: '<Responses></Responses>' }),
       );
 
       const errors: string[] = [];
@@ -172,7 +181,12 @@ export const test = base.extend<{ jsErrors: string[] }>({
         // exemption is scoped to that host and to a failed *request* — a real
         // console.error from the app still fails the run, and so does a
         // resource failure from anywhere else.
-        if (msg.location().url.includes(PHOTO_HOST) && /Failed to load resource/.test(msg.text())) {
+        // VIS failing is designed for too — the page keeps what it showed —
+        // and only a test that asked for the failure makes it fail.
+        if (
+          (msg.location().url.includes(PHOTO_HOST) || msg.location().url.includes(VIS_HOST)) &&
+          /Failed to load resource/.test(msg.text())
+        ) {
           return;
         }
         errors.push(`console.error: ${msg.text()}`);

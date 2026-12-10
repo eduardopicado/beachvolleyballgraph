@@ -615,3 +615,14 @@
     min-height: 32px;
   }
 }
+
+/* Folded under the matches while they are on, so the page opens on what is
+   happening rather than on who signed up for it. */
+.tournament-page .entries-fold {
+  margin-top: 22px;
+}
+
+.tournament-page .entries-fold > summary {
+  cursor: pointer;
+  font-weight: 600;
+}

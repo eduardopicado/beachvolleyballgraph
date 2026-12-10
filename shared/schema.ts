@@ -810,6 +810,12 @@ export interface TournamentPageFacts {
   /** The address the facts belong to, checked against the page's own. */
   slug: string;
   code: string;
+  /**
+   * VIS's number for the tournament, which a request for its live scores has
+   * to name. Optional because a page prerendered before it existed has none,
+   * and such a page simply shows no live scores.
+   */
+  no?: string;
   name: string;
   season: number;
   gender: Gender;
