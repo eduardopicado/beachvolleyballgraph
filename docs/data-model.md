@@ -433,10 +433,14 @@ equal 464 entry points.
 
 **`route` is how a team got in when not by ranking**, from `BeachTeam.Type`
 as VIS's `BeachTeamType` enum names it: `WC` wild card, `QWC` qualification
-wild card, `CS` confederation spot, `OV` organizer vacancy. The ordinary route
-carries no label, which is why the slot is absent on most rows. The enum's
-other routes (technical wild card, late entry, reserve, host team,
-confederation pick, federation spot) are not labelled yet; see `ENTRY_ROUTE`.
+wild card, `CS` confederation spot and `OV` organizer vacancy, as FIVB's own
+list labels them, and `TWC` technical wild card, `LE` late entry, `HT` host
+team and `CP` confederation pick, in the same style. `CP` is what the
+continental quota places at a World Championships are: 20 of the 94 teams
+entered at Adelaide 2025, men. The ordinary route carries no label, which is
+why the slot is absent on most rows; reserve and federation spot have none
+yet. The page names each badge on a hover and a tap (`ENTRY_ROUTE_NAME`);
+see `ENTRY_ROUTE` for the mapping and its counts.
 
 **`withdrawn` is kept rather than dropped** because an entry list a week out is
 read to see who is coming, and "was coming, is not" is part of that answer.

@@ -4,6 +4,7 @@ import { indexPlayers, searchPlayers, type SearchablePlayer } from '../web/src/l
 import {
   fieldPlayerSlice,
   parseSliceKey,
+  ENTRY_ROUTE_NAME,
   readEntry,
   type ClassificationFile,
   type EntriesFile,
@@ -20,6 +21,7 @@ import {
   podiumsInOrder,
   entryStatus,
   aggregateEntries,
+  ENTRY_ROUTE,
   classificationRows,
   entryOrder,
   entryTuple,
@@ -1797,6 +1799,18 @@ describe('aggregateEntries', () => {
       { a: 1, b: 2, federation: 'ITA', entry: 1178, tech: 2240, route: null, withdrawal: null },
       { a: 3, b: 4, federation: 'ITA', entry: 956, tech: 1284, route: 'WC', withdrawal: null },
     ]);
+  });
+
+  it('badges the eight routes the page names, and no other', () => {
+    // 2, 3, 5 and 7 are this site's additions to FIVB's four; 0 is the
+    // ordinary route, 4 and 8 have no badge yet, and 11 is not in the enum.
+    const types = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'];
+    const { byTournament } = aggregateEntries(types.map((Type, i) => team('9149', 2 * i + 1, 2 * i + 2, { Type })));
+    expect(byTournament.get('9149')!.map((t) => t.route)).toEqual([
+      null, 'WC', 'TWC', 'LE', null, 'HT', 'QWC', 'CP', null, 'CS', 'OV', null,
+    ]);
+    // And every one of them has a name to show on a tap.
+    for (const route of Object.values(ENTRY_ROUTE)) expect(ENTRY_ROUTE_NAME[route], route).toBeTruthy();
   });
 
   it('keeps a withdrawn team on the list with its reason', () => {

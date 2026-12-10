@@ -891,12 +891,63 @@ export const searchPath = (base: string) => `${base}${DATA_VERSION}/search.json`
 /**
  * How a team got into the field, when it was not by ranking.
  *
- * FIVB's own labels, from `BeachTeam.Type` as VIS's `BeachTeamType` enum names
- * it: 1 is a wild card, 6 a qualification wild card, 9 a confederation spot
- * and 10 an organizer vacancy. Type 0 is the ordinary route and carries no
- * label, which is why this is absent rather than `'MD'` on most teams.
+ * From `BeachTeam.Type` as VIS's `BeachTeamType` enum names it. The first four
+ * are FIVB's own labels, matched against its published list: 1 a wild card,
+ * 6 a qualification wild card, 9 a confederation spot and 10 an organizer
+ * vacancy. The last four are ours, in the same style, chosen from a mockup:
+ * 2 a technical wild card, 3 a late entry, 5 the host team and 7 a team the
+ * enum calls "selected by the confederation" — 20 of the 94 teams entered for
+ * the 2025 World Championships, men. Type 0 is the ordinary route and carries
+ * no label, which is why this is absent rather than `'MD'` on most teams.
  */
-export type EntryRoute = 'WC' | 'QWC' | 'CS' | 'OV';
+export type EntryRoute = 'WC' | 'QWC' | 'CS' | 'OV' | 'TWC' | 'LE' | 'HT' | 'CP';
+
+/**
+ * What each badge stands for, which the page shows on hover and on a tap.
+ *
+ * An abbreviation nobody explains is one a reader has to guess, and most
+ * sites that badge entries leave it there. Also the set `readEntry` checks a
+ * row's sixth slot against, so a route and its explanation cannot exist apart.
+ */
+export const ENTRY_ROUTE_NAME: Record<EntryRoute, string> = {
+  WC: 'Wild card',
+  QWC: 'Qualification wild card',
+  CS: 'Confederation spot',
+  OV: 'Organizer vacancy',
+  TWC: 'Technical wild card',
+  LE: 'Late entry',
+  HT: 'Host team',
+  CP: 'Confederation pick',
+};
+
+/**
+ * A line on what a route means, for the badge's hover text, where there is
+ * more to say than its name.
+ *
+ * From the `BeachTeamType` enum's own descriptions, and for `CP` from FIVB's
+ * World Championship rules: in 2025 each draw took up to 20 teams through the
+ * continental pathway, at most four per confederation, and Adelaide's men's
+ * list carried exactly 20 at Type 7. The enum says no more about a technical
+ * wild card than its name, so neither does this.
+ */
+export const ENTRY_ROUTE_ABOUT: Partial<Record<EntryRoute, string>> = {
+  WC: 'a place given outside the entry ranking',
+  QWC: 'a wild card into the qualification tournament',
+  CS: 'a place reserved for a team from a confederation selection round',
+  OV: 'in because its federation organizes a World Tour event',
+  LE: 'entered after the deadline',
+  HT: 'a team from the host country',
+  CP: 'selected by its continental confederation; at the World Championships, a continental quota place',
+};
+
+/** The badge's hover text: its name, and what it means where that says more. */
+export function entryRouteTitle(route: EntryRoute): string {
+  const about = ENTRY_ROUTE_ABOUT[route];
+  return about ? `${ENTRY_ROUTE_NAME[route]}: ${about}` : ENTRY_ROUTE_NAME[route];
+}
+
+const isEntryRoute = (value: unknown): value is EntryRoute =>
+  typeof value === 'string' && Object.hasOwn(ENTRY_ROUTE_NAME, value);
 
 /**
  * Why a team that entered will not play.
@@ -988,7 +1039,7 @@ export function readEntry(team: EntryTeam | WithdrawnTeam): {
     entry: team[3] ?? null,
     tech: team[4] ?? null,
     // A withdrawal reason shares the slot and is not a route.
-    route: sixth === 'WC' || sixth === 'QWC' || sixth === 'CS' || sixth === 'OV' ? sixth : null,
+    route: isEntryRoute(sixth) ? sixth : null,
   };
 }
 

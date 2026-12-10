@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readEntry, type EntryTeam, type WithdrawnTeam } from '../../../shared/schema';
+import { entryRouteTitle, readEntry, type EntryTeam, type WithdrawnTeam } from '../../../shared/schema';
 
 /**
  * `readEntry` is the one place that knows how many elements an entry row has,
@@ -57,8 +57,18 @@ describe('readEntry', () => {
   });
 
   it('accepts every route FIVB uses', () => {
-    for (const route of ['WC', 'QWC', 'CS', 'OV'] as const) {
+    for (const route of ['WC', 'QWC', 'CS', 'OV', 'TWC', 'LE', 'HT', 'CP'] as const) {
       expect(readEntry([1, 2, 'ITA', 100, 200, route]).route).toBe(route);
     }
+  });
+});
+
+describe('entryRouteTitle', () => {
+  it('names a route and says what it means', () => {
+    expect(entryRouteTitle('HT')).toBe('Host team: a team from the host country');
+  });
+
+  it('names a route the enum says nothing more about, and stops there', () => {
+    expect(entryRouteTitle('TWC')).toBe('Technical wild card');
   });
 });
