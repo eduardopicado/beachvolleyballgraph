@@ -57,7 +57,7 @@ describe('readEntry', () => {
   });
 
   it('accepts every route FIVB uses', () => {
-    for (const route of ['WC', 'QWC', 'CS', 'OV'] as const) {
+    for (const route of ['WC', 'QWC', 'CS', 'OV', 'TWC', 'LE', 'HT', 'CP'] as const) {
       expect(readEntry([1, 2, 'ITA', 100, 200, route]).route).toBe(route);
     }
   });

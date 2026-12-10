@@ -882,23 +882,33 @@ export function entryStatus(status: number): EntryStatus | null {
 }
 
 /**
- * FIVB's `Type` -> the entry route their own list badges.
+ * FIVB's `Type` -> the entry route the page badges.
  *
  * VIS documents 0 to 10 as the `BeachTeamType` enum
- * (https://www.fivb.org/VisSDK/VisWebService/BeachTeamType.html). The four
- * badged here were decoded against FIVB's published list for Corigliano
- * Rossano, team by team, before that page was found, and match it: 1 WildCard,
- * 6 QualificationWildCard, 9 ConfederationSpot ("reserved for a team from a
+ * (https://www.fivb.org/VisSDK/VisWebService/BeachTeamType.html). Four were
+ * decoded against FIVB's published list for Corigliano Rossano, team by team,
+ * before that page was found, and match it: 1 WildCard, 6
+ * QualificationWildCard, 9 ConfederationSpot ("reserved for a team from a
  * confederation selection round") and 10 OrganizerVacancy ("its federation
- * organizes a tournament in the World Tour").
+ * organizes a tournament in the World Tour"). Four more carry labels of ours,
+ * in the same style (see `EntryRoute`): 2 TechnicalWildCard, 3 LateEntry,
+ * 5 HostTeam and 7 Confederation ("selected by the confederation").
  *
- * No badge yet for the others: 0 Normal, 2 TechnicalWildCard, 3 LateEntry,
- * 4 Reserve, 5 HostTeam, 7 Confederation ("selected by the confederation") and
- * 8 FederationSpot, nor for 11, which the enum does not list. Rows per value
- * over the archive (207,615, 7 December 2026): 0 201,068; 1 2,684; 2 34;
- * 3 161; 4 1,864; 5 131; 6 785; 7 56; 8 66; 9 432; 10 316; 11 18.
+ * No badge for 0 Normal, the ordinary route; none yet for 4 Reserve or
+ * 8 FederationSpot; nor for 11, which the enum does not list. Rows per
+ * value over the archive (207,615, 7 December 2026): 0 201,068; 1 2,684;
+ * 2 34; 3 161; 4 1,864; 5 131; 6 785; 7 56; 8 66; 9 432; 10 316; 11 18.
  */
-export const ENTRY_ROUTE: Record<number, EntryRoute> = { 1: 'WC', 6: 'QWC', 9: 'CS', 10: 'OV' };
+export const ENTRY_ROUTE: Record<number, EntryRoute> = {
+  1: 'WC',
+  2: 'TWC',
+  3: 'LE',
+  5: 'HT',
+  6: 'QWC',
+  7: 'CP',
+  9: 'CS',
+  10: 'OV',
+};
 
 /**
  * A points figure VIS may leave blank, which is not the same as zero.

@@ -24,9 +24,9 @@
  * row is a link somewhere else.
  */
 
-import { useMemo, type ReactNode } from 'react';
-import type { ClassificationFile, EntriesFile, Gender, SeriesFile, Tier } from '../../../shared/schema';
-import { fieldPlayerSlice, playerProfileUrl, readEntry, TIER_BADGE } from '../../../shared/schema';
+import { useMemo, useState, type ReactNode } from 'react';
+import type { ClassificationFile, EntriesFile, EntryRoute, Gender, SeriesFile, Tier } from '../../../shared/schema';
+import { ENTRY_ROUTE_NAME, fieldPlayerSlice, playerProfileUrl, readEntry, TIER_BADGE } from '../../../shared/schema';
 import { bandsOf } from '../lib/classification';
 import { hasEntryPoints, nextEntrySort, openingSort, sortEntries, type EntrySortKey } from '../lib/entrySort';
 import { useStateFor } from '../lib/useStateFor';
@@ -150,6 +150,32 @@ const ENTRY_COLUMNS: { key: EntrySortKey; label: string; numeric: boolean }[] = 
  * name would assert "nobody" over a ten-year career; FIVB's page is where that
  * career actually is.
  */
+/**
+ * An entry route's badge: the abbreviation, and its meaning on a hover or a tap.
+ *
+ * The owner's condition for abbreviations over words — most sites print the
+ * letters and leave the reader to guess them. A `title` covers a mouse; a
+ * phone has no hover, so a tap opens the badge where it is, to "CP ·
+ * Confederation pick", and teaches the letters for the rows below it. A
+ * screen reader hears the full name either way.
+ */
+function RouteBadge({ route }: { route: EntryRoute }) {
+  const [open, setOpen] = useState(false);
+  const name = ENTRY_ROUTE_NAME[route];
+  return (
+    <button
+      type="button"
+      className={`route${open ? ' is-open' : ''}`}
+      title={name}
+      aria-label={name}
+      aria-expanded={open}
+      onClick={() => setOpen((was) => !was)}
+    >
+      {open ? `${route} · ${name}` : route}
+    </button>
+  );
+}
+
 function EntryList({
   entries,
   iso2Of,
@@ -279,9 +305,9 @@ function EntryList({
                   {ranked && <td className="at">{at}</td>}
                   <td className="who">
                     {pair(a, b, federation)}
-                    {/* Only the four routes that are not "by ranking"; the
+                    {/* Only the routes that are not "by ranking"; the
                         ordinary case is the whole rest of the table. */}
-                    {route && <span className="route">{route}</span>}
+                    {route && <RouteBadge route={route} />}
                   </td>
                   <td className="fed">
                     <span aria-hidden="true">{flagEmoji(iso2Of(federation), federation)}</span>{' '}
