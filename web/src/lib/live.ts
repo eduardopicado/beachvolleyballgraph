@@ -241,8 +241,9 @@ export function stageOf(round: Pick<LiveRound, 'code' | 'phase'>): Stage {
 
 /**
  * The day the "Today" tab shows: the first with a match not yet over, or the
- * last day once every match is. VIS dates are the venue's, and this site
- * knows no venue's time zone; the day still being played is the one a reader
+ * last day once every match is. VIS dates are the venue's, and the venue's
+ * day of play stays the unit even where the page moves each match's clock to
+ * the reader's (lib/venueTime.ts): the day still being played is the one a reader
  * opening the page means by today, wherever they are.
  */
 export function currentDay(matches: readonly LiveMatch[]): string | null {

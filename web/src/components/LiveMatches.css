@@ -73,6 +73,29 @@
   color: var(--text-muted);
 }
 
+/* The reader's time leads, in their own clock and in bold; the venue's sits
+   beside it in the quieter style of the line around it. In a slot heading the
+   bold time is also out of the heading's small capitals, because a time is
+   read as a number, not a label. */
+.live-matches .t {
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-matches h3 .t {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.live-matches .alt {
+  margin-left: 6px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--text-muted);
+}
+
 .live-matches ol {
   margin: 0;
   padding: 0;

@@ -61,6 +61,12 @@ while the tab is visible and a match is still to be decided (`web/src/lib/live.t
 answer, the page is what it was before, the entry list. The tests never reach
 VIS: `e2e/fixtures.ts` stubs it, and the live tests serve a recorded answer.
 
+VIS gives match times as the venue's clock and nothing that reliably says
+which zone that is, so the venue's zone comes from a table in the app
+(`web/src/lib/venueTime.ts`) and the browser converts each time to the
+reader's. A venue the table cannot place keeps its own times, and the page
+says so.
+
 ## Why static
 
 There is no server, no database, no API of ours. The whole dataset is 12 MB of
