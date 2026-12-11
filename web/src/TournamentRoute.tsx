@@ -34,7 +34,8 @@ import {
   peekSeriesIndex,
   peekTournaments,
 } from './lib/api';
-import { sliceSlug, tournamentPath } from '../../shared/slug';
+import { nameCarriesSeason, sliceSlug, tournamentPath } from '../../shared/slug';
+import { FROM_PARAM, rememberLabel } from './lib/cameFrom';
 import { SITE_NAME } from '../../shared/site';
 import { indexPath, paramsFor } from './lib/indexRoute';
 import { buildIndex, drawCounterpart } from './lib/tournamentIndex';
@@ -263,7 +264,11 @@ export default function TournamentRoute({ slug }: { slug: string }) {
         // `App`, which is not mounted here, and its page is prerendered.
         const country = found.federation(slice.country);
         if (!country) return;
-        location.href = `${BASE}${sliceSlug(country[0], slice.gender)}/?player=${id}`;
+        // The way back, for the card at the other end: the address carries
+        // where the reader came from, and the heading goes along beside it
+        // (lib/cameFrom.ts).
+        rememberLabel(slug, nameCarriesSeason(found.name, found.season) ? found.name : `${found.name} ${found.season}`);
+        location.href = `${BASE}${sliceSlug(country[0], slice.gender)}/?player=${id}&${FROM_PARAM}=${slug}`;
       }}
     />
   );

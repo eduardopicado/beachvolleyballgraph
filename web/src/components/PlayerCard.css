@@ -27,6 +27,36 @@
   overflow-y: auto;
 }
 
+/* The way back to the tournament page the card was opened from. Pulled up
+   into the card's padding and towards the header: it belongs to the card,
+   but it is not one of its sections, and the card's 18px gap between
+   sections would set it apart as one. */
+.player-card .back {
+  position: relative;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: -6px 0 -8px;
+  color: var(--link);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.player-card .back:hover {
+  text-decoration: underline;
+}
+
+@media (pointer: coarse) {
+  /* A 44px target without a 44px row: the reach extends past the words
+     into the card's padding, as the entry-route badge does. */
+  .player-card .back::after {
+    content: '';
+    position: absolute;
+    inset: -13px -6px;
+  }
+}
+
 .player-card header {
   display: grid;
   grid-template-columns: auto 1fr auto;

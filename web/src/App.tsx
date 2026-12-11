@@ -9,9 +9,10 @@ import { Controls, MIN_TOGETHER_OPTIONS } from './components/Controls';
 import { filterByStrength } from './lib/filter';
 import { parseMinTogether } from './lib/params';
 import { indexPath } from './lib/indexRoute';
+import { FROM_PARAM, labelFor, parseFrom } from './lib/cameFrom';
 import { recordsPagePath } from './lib/recordsRoute';
 import type { SearchablePlayer } from './lib/search';
-import { sliceSlug } from '../../shared/slug';
+import { sliceSlug, tournamentPath } from '../../shared/slug';
 import { PartnershipGraph } from './components/PartnershipGraph';
 import { PathPanel } from './components/PathPanel';
 import { indexPartnerships, pathEdgeKeys, pathNodeIds, findPath } from './lib/path';
@@ -31,6 +32,7 @@ function readUrl(): {
   player: number | null;
   min: number | null;
   pathTo: number | null;
+  from: string | null;
 } {
   const params = new URLSearchParams(location.search);
   const player = Number(params.get('player'));
@@ -41,6 +43,7 @@ function readUrl(): {
     player: Number.isFinite(player) && player > 0 ? player : null,
     min: parseMinTogether(params.get('min'), MIN_TOGETHER_OPTIONS),
     pathTo: Number.isFinite(pathTo) && pathTo > 0 ? pathTo : null,
+    from: parseFrom(params.get(FROM_PARAM)),
   };
 }
 
@@ -134,6 +137,27 @@ export default function App() {
    * not a continuation of the link that brought them here.
    */
   const arrivedOnPlayer = useRef(initial.player);
+  /**
+   * The tournament page that opened this card, for the link back to it at the
+   * top of the card (lib/cameFrom.ts).
+   *
+   * Kept while a card stays open, whoever it shows: a reader who follows a
+   * partner or two from the card has not left the tournament they came from,
+   * and that is exactly when the browser's own back button stops being a
+   * single press. Dropped the moment no card is open, however it closed — the
+   * way back belongs to the card, and a card opened later from the graph or
+   * search is the reader's own browsing, not the tournament's.
+   */
+  const [cameFrom, setCameFrom] = useState(initial.player ? initial.from : null);
+  // During render rather than in an effect, so no frame ever shows a card
+  // opened from the graph still carrying the tournament's link. React's own
+  // pattern for state that follows other state; it settles in one pass.
+  if (cameFrom !== null && selectedId === null) setCameFrom(null);
+  const back = useMemo(() => {
+    if (!cameFrom) return null;
+    const href = tournamentPath(import.meta.env.BASE_URL, cameFrom);
+    return { href, label: labelFor(cameFrom) };
+  }, [cameFrom]);
   const [layoutKey, setLayoutKey] = useState(0);
   /** Hide partnerships below this many shared tournaments. 1 = show all. */
   const [minTogether, setMinTogether] = useState(initial.min ?? 1);
@@ -221,7 +245,12 @@ export default function App() {
     if (selectedId && pathOpen && pathTo) params.set('path', String(pathTo));
     const query = params.toString();
     const url = `${base}${sliceSlug(entry.name, gender)}/${query ? `?${query}` : ''}`;
-    history.replaceState(null, '', url);
+    // The way back stays in the address, so a reload keeps it, but not in the
+    // canonical or shared URL below: where this reader came from is not part
+    // of the page.
+    if (selectedId && cameFrom) params.set(FROM_PARAM, cameFrom);
+    const here = params.toString();
+    history.replaceState(null, '', `${base}${sliceSlug(entry.name, gender)}/${here ? `?${here}` : ''}`);
 
     const counts = entry.genders[gender];
     const { title, description } = sliceHead(
@@ -237,7 +266,7 @@ export default function App() {
     setHeadTag('meta[property="og:title"]', 'content', title);
     setHeadTag('meta[property="og:description"]', 'content', description);
     setHeadTag('meta[property="og:url"]', 'content', new URL(url, location.origin).toString());
-  }, [manifest, country, gender, selectedId, minTogether, pathTo, pathOpen]);
+  }, [manifest, country, gender, selectedId, minTogether, pathTo, pathOpen, cameFrom]);
 
   // --- derived -------------------------------------------------------------
   /** See lib/filter.ts for why an orphaned player leaves with their edges. */
@@ -777,6 +806,7 @@ export default function App() {
                     onSelectFieldPlayer={selectFieldPlayer}
                     onFindPath={() => send({ type: 'findPath' })}
                     onClose={closeCard}
+                    back={back}
                   />
                 </div>
               )}

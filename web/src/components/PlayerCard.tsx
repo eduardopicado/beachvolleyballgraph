@@ -31,6 +31,7 @@ import { useResults } from '../lib/useResults';
 import { useClassification } from '../lib/useClassification';
 import { useStateFor } from '../lib/useStateFor';
 import { useEscapeLayer } from '../lib/escapeLayers';
+import { stepsBack } from '../lib/cameFrom';
 import './PlayerCard.css';
 
 /** A tournament whose full field is open over the card. */
@@ -364,6 +365,11 @@ interface Props {
   /** Opens the partnership path panel with this player as the near end. */
   onFindPath: () => void;
   onClose: () => void;
+  /**
+   * The tournament page this card was opened from, drawn as a link above the
+   * name; null when the reader did not come from one (lib/cameFrom.ts).
+   */
+  back?: { href: string; label: string } | null;
 }
 
 /**
@@ -405,6 +411,7 @@ export function PlayerCard({
   onSelectFieldPlayer,
   onFindPath,
   onClose,
+  back = null,
 }: Props) {
   const cardRef = useRef<HTMLElement>(null);
 
@@ -701,6 +708,26 @@ export function PlayerCard({
       tabIndex={-1}
       aria-label={`Profile: ${node.name}`}
     >
+      {/* At the top of the card rather than of the page: on a phone the card
+          is below the graph, and that is where a name on a tournament page
+          lands the reader — a link at the top of the page would be out of
+          sight. */}
+      {back && (
+        <a
+          className="back"
+          href={back.href}
+          onClick={(e) => {
+            // A modified click is the reader asking for a new tab; leave it
+            // to the browser.
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            if (!stepsBack(back.href, document.referrer, location.origin, history.length)) return;
+            e.preventDefault();
+            history.back();
+          }}
+        >
+          <span aria-hidden="true">←</span> {back.label}
+        </a>
+      )}
       <header>
         <Avatar
           id={node.id}
