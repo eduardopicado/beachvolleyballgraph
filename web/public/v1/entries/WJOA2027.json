@@ -7,6 +7,7 @@
     [147073,139087,"BRA",null,null],
     [163501,146801,"BRA",null,null],
     [164576,148474,"CZE",null,null],
+    [170281,201612,"UKR",null,null],
     [182240,182239,"CZE",null,null],
     [185922,150057,"JPN",null,null],
     [192301,141784,"CHN",null,null],
@@ -25,10 +26,12 @@
     "163501": "Thamela Coradello Galil",
     "164576": "Marketa Svozilova",
     "169390": "Aine Raupelyte",
+    "170281": "Tetiana Lazarenko",
     "182239": "Anna Pavelková",
     "182240": "Katerina Pavelková",
     "185922": "Sakura Ito",
     "192301": "Xu Yan",
+    "201612": "Sofiia Kurnikova",
     "202842": "Kadeliye Halaiti",
     "210161": "Siyu Qi"
   }
