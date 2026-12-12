@@ -4,14 +4,17 @@
   "teams": [
     [135488,169390,"LTU",null,null],
     [182240,182239,"CZE",null,null],
-    [185922,150057,"JPN",null,null]
+    [185922,150057,"JPN",null,null],
+    [186538,153243,"ESP",null,null]
   ],
   "players": {
     "135488": "Monika Paulikiene",
     "150057": "Miki Ishii",
+    "153243": "Tania Moreno Matveeva",
     "169390": "Aine Raupelyte",
     "182239": "Anna Pavelková",
     "182240": "Katerina Pavelková",
-    "185922": "Sakura Ito"
+    "185922": "Sakura Ito",
+    "186538": "Sofía Izuzquiza Corulla"
   }
 }

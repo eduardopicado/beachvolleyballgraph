@@ -2,7 +2,10 @@
   "code": "WBEHAM27",
   "gender": "W",
   "teams": [
-
+    [186538,153243,"ESP",null,null]
   ],
-  "players": {}
+  "players": {
+    "153243": "Tania Moreno Matveeva",
+    "186538": "Sofía Izuzquiza Corulla"
+  }
 }
