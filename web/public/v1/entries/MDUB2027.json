@@ -4,6 +4,7 @@
   "teams": [
     [104142,179122,"LAT",null,null],
     [118317,138207,"NED",null,null],
+    [120717,172785,"CAN",null,null],
     [120749,166149,"RUS",null,null],
     [125329,134415,"CHI",null,null],
     [133228,182786,"LAT",null,null],
@@ -58,6 +59,7 @@
     "104142": "Martins Plavins",
     "118152": "Karol Szczepanik",
     "118317": "Alexander Brouwer",
+    "120717": "Samuel Schachter",
     "120749": "Viacheslav Krasilnikov",
     "122846": "Bartosz Łosiak",
     "125329": "Marco Grimalt",
@@ -121,6 +123,7 @@
     "169352": "Leo Dillier",
     "171886": "Batuhan Kuru",
     "171940": "Jacob Hölting Nilsson",
+    "172785": "Jonathan Pickett",
     "172907": "Lui Wüst",
     "173069": "Arthur Da Silva Mariano",
     "174855": "Tomas Capogrosso",
