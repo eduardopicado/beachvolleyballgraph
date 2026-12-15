@@ -2,10 +2,16 @@
   "code": "MBEHAM27",
   "gender": "M",
   "teams": [
-    [143639,169352,"SUI",null,null]
+    [132662,166199,"AUT",null,null],
+    [143639,169352,"SUI",null,null],
+    [146488,146481,"QAT",null,null]
   ],
   "players": {
+    "132662": "Christoph Dressler",
     "143639": "Marco Krattiger",
+    "146481": "Ahmed Tijan",
+    "146488": "Cherif Younousse",
+    "166199": "Laurenc Grössig",
     "169352": "Leo Dillier"
   }
 }

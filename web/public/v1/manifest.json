@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-14T01:01:13.627Z",
-  "sourceVersion": "116411",
+  "generatedAt": "2026-12-15T06:44:00.226Z",
+  "sourceVersion": "116424",
   "seasons": {
     "from": 1987,
     "to": 2027
@@ -8,7 +8,7 @@
   "totals": {
     "tournaments": 1708,
     "players": 12121,
-    "partnerships": 14026
+    "partnerships": 14037
   },
   "tiers": {
     "FIVB World Tour": 1077,
@@ -248,7 +248,7 @@
       "genders": {
         "M": {
           "nodes": 234,
-          "edges": 412
+          "edges": 413
         },
         "W": {
           "nodes": 198,
@@ -738,7 +738,7 @@
       "genders": {
         "M": {
           "nodes": 240,
-          "edges": 350
+          "edges": 352
         },
         "W": {
           "nodes": 172,
@@ -1567,7 +1567,7 @@
       "genders": {
         "M": {
           "nodes": 165,
-          "edges": 235
+          "edges": 237
         },
         "W": {
           "nodes": 102,
@@ -2026,11 +2026,11 @@
       "genders": {
         "M": {
           "nodes": 401,
-          "edges": 533
+          "edges": 535
         },
         "W": {
           "nodes": 424,
-          "edges": 628
+          "edges": 632
         }
       }
     },
@@ -2151,7 +2151,6 @@
     "MDUB2023",
     "MDUB2027",
     "MFIJ2017",
-    "MITAPE26",
     "MJOA2027",
     "MKAM2013",
     "MKIE2003",
@@ -2197,7 +2196,6 @@
     "WDUB2023",
     "WDUB2027",
     "WFIJ2017",
-    "WITAPE26",
     "WJOA2027",
     "WKAM2013",
     "WLAO2020",
@@ -2313,7 +2311,7 @@
     {
       "key": "tournaments",
       "gender": "W",
-      "value": 234,
+      "value": 235,
       "who": [
         {
           "id": 104079,

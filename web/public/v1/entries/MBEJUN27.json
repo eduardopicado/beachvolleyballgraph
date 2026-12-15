@@ -2,10 +2,13 @@
   "code": "MBEJUN27",
   "gender": "M",
   "teams": [
-    [143639,169352,"SUI",null,null]
+    [143639,169352,"SUI",null,null],
+    [146488,146481,"QAT",null,null]
   ],
   "players": {
     "143639": "Marco Krattiger",
+    "146481": "Ahmed Tijan",
+    "146488": "Cherif Younousse",
     "169352": "Leo Dillier"
   }
 }

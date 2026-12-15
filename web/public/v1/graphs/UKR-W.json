@@ -87,7 +87,7 @@
       "id": 117882,
       "name": "Valentyna Davidova",
       "short": "Davidova",
-      "tournaments": 60,
+      "tournaments": 61,
       "first": 2007,
       "last": 2026
     },
@@ -335,7 +335,7 @@
       "id": 162409,
       "name": "Daria Romaniuk",
       "short": "Romaniuk",
-      "tournaments": 27,
+      "tournaments": 28,
       "first": 2019,
       "last": 2026
     },
@@ -343,7 +343,7 @@
       "id": 162410,
       "name": "Yeva Serdiuk",
       "short": "Serdiuk",
-      "tournaments": 25,
+      "tournaments": 26,
       "first": 2021,
       "last": 2026
     },
@@ -367,7 +367,7 @@
       "id": 173480,
       "name": "Anhelina Khmil",
       "short": "Khmil",
-      "tournaments": 32,
+      "tournaments": 33,
       "first": 2019,
       "last": 2026
     },
@@ -778,7 +778,7 @@
     {
       "a": 117882,
       "b": 173480,
-      "t": 17,
+      "t": 18,
       "f": 2024,
       "l": 2026,
       "s": [
@@ -794,8 +794,8 @@
         ],
         [
           2026,
-          4,
-          202
+          5,
+          342
         ]
       ],
       "r": 2
@@ -1303,7 +1303,7 @@
     {
       "a": 162409,
       "b": 162410,
-      "t": 22,
+      "t": 23,
       "f": 2021,
       "l": 2026,
       "s": [
@@ -1329,8 +1329,8 @@
         ],
         [
           2026,
-          5,
-          216
+          6,
+          342
         ]
       ],
       "r": 1

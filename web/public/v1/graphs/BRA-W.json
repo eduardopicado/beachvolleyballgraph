@@ -495,7 +495,7 @@
       "id": 103892,
       "name": "Talita Da Rocha Antunes",
       "short": "Talita",
-      "tournaments": 216,
+      "tournaments": 217,
       "first": 2002,
       "last": 2026
     },
@@ -519,7 +519,7 @@
       "id": 103997,
       "name": "Taiana Lima",
       "short": "Taiana Lima",
-      "tournaments": 143,
+      "tournaments": 144,
       "first": 2002,
       "last": 2026
     },
@@ -543,7 +543,7 @@
       "id": 104079,
       "name": "Carolina Solberg Salgado",
       "short": "Carol",
-      "tournaments": 234,
+      "tournaments": 235,
       "first": 2002,
       "last": 2026
     },
@@ -911,7 +911,7 @@
       "id": 132686,
       "name": "Rebecca Cavalcante Barbosa Silva",
       "short": "Rebecca",
-      "tournaments": 84,
+      "tournaments": 85,
       "first": 2010,
       "last": 2026
     },
@@ -967,7 +967,7 @@
       "id": 139087,
       "name": "Eduarda Santos Lisboa",
       "short": "Duda",
-      "tournaments": 104,
+      "tournaments": 105,
       "first": 2012,
       "last": 2026
     },
@@ -1055,7 +1055,7 @@
       "id": 146801,
       "name": "Victoria Lopes Pereira Tosta",
       "short": "Victoria",
-      "tournaments": 75,
+      "tournaments": 76,
       "first": 2016,
       "last": 2026
     },
@@ -1071,7 +1071,7 @@
       "id": 147073,
       "name": "Ana Patricia Silva Ramos",
       "short": "Ana Patrícia",
-      "tournaments": 73,
+      "tournaments": 74,
       "first": 2014,
       "last": 2026
     },
@@ -1079,7 +1079,7 @@
       "id": 147339,
       "name": "Hegeile Almeida dos Santos",
       "short": "Hegeile",
-      "tournaments": 40,
+      "tournaments": 41,
       "first": 2018,
       "last": 2026
     },
@@ -1175,7 +1175,7 @@
       "id": 155479,
       "name": "Verena Figueira de Oliveira",
       "short": "Verena",
-      "tournaments": 13,
+      "tournaments": 14,
       "first": 2023,
       "last": 2026
     },
@@ -1183,7 +1183,7 @@
       "id": 155663,
       "name": "Talita Calixto Simonetti",
       "short": "Simonetti",
-      "tournaments": 18,
+      "tournaments": 19,
       "first": 2018,
       "last": 2026
     },
@@ -1191,7 +1191,7 @@
       "id": 156492,
       "name": "Vitoria De Souza Rodrigues",
       "short": "Vitoria",
-      "tournaments": 50,
+      "tournaments": 51,
       "first": 2016,
       "last": 2026
     },
@@ -1207,7 +1207,7 @@
       "id": 161313,
       "name": "Kyce Mikaele Martins Silva",
       "short": "Kyce",
-      "tournaments": 9,
+      "tournaments": 10,
       "first": 2023,
       "last": 2026
     },
@@ -1231,7 +1231,7 @@
       "id": 163501,
       "name": "Thamela Coradello Galil",
       "short": "Thamela",
-      "tournaments": 50,
+      "tournaments": 51,
       "first": 2018,
       "last": 2026
     },
@@ -1311,7 +1311,7 @@
       "id": 172745,
       "name": "Thainara Mylena Feitosa de Oliveira",
       "short": "Thainara",
-      "tournaments": 20,
+      "tournaments": 21,
       "first": 2021,
       "last": 2026
     },
@@ -4066,7 +4066,7 @@
     {
       "a": 103892,
       "b": 103997,
-      "t": 50,
+      "t": 51,
       "f": 2013,
       "l": 2026,
       "s": [
@@ -4102,8 +4102,8 @@
         ],
         [
           2026,
-          4,
-          209
+          5,
+          342
         ]
       ],
       "r": 1
@@ -4611,7 +4611,7 @@
     {
       "a": 104079,
       "b": 132686,
-      "t": 20,
+      "t": 21,
       "f": 2025,
       "l": 2026,
       "s": [
@@ -4622,8 +4622,8 @@
         ],
         [
           2026,
-          7,
-          230
+          8,
+          342
         ]
       ],
       "r": 1
@@ -6049,7 +6049,7 @@
     {
       "a": 139087,
       "b": 147073,
-      "t": 40,
+      "t": 41,
       "f": 2016,
       "l": 2026,
       "s": [
@@ -6085,8 +6085,8 @@
         ],
         [
           2026,
-          4,
-          181
+          5,
+          342
         ]
       ],
       "r": 1
@@ -6429,7 +6429,7 @@
     {
       "a": 146801,
       "b": 163501,
-      "t": 25,
+      "t": 26,
       "f": 2024,
       "l": 2026,
       "s": [
@@ -6445,8 +6445,8 @@
         ],
         [
           2026,
-          8,
-          230
+          9,
+          342
         ]
       ],
       "r": 1
@@ -6484,7 +6484,7 @@
     {
       "a": 147339,
       "b": 156492,
-      "t": 22,
+      "t": 23,
       "f": 2024,
       "l": 2026,
       "s": [
@@ -6500,8 +6500,8 @@
         ],
         [
           2026,
-          3,
-          209
+          4,
+          342
         ]
       ],
       "r": 4
@@ -6734,14 +6734,14 @@
     {
       "a": 155479,
       "b": 172745,
-      "t": 8,
+      "t": 9,
       "f": 2026,
       "l": 2026,
       "s": [
         [
           2026,
-          8,
-          230
+          9,
+          342
         ]
       ],
       "r": 2
@@ -6749,14 +6749,14 @@
     {
       "a": 155663,
       "b": 161313,
-      "t": 4,
+      "t": 5,
       "f": 2026,
       "l": 2026,
       "s": [
         [
           2026,
-          4,
-          209
+          5,
+          342
         ]
       ],
       "r": 19

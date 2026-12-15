@@ -647,7 +647,7 @@
       "id": 124153,
       "name": "Joana Mäder",
       "short": "Mäder",
-      "tournaments": 132,
+      "tournaments": 133,
       "first": 2009,
       "last": 2026
     },
@@ -655,7 +655,7 @@
       "id": 124999,
       "name": "Anouk Vergé-Dépré",
       "short": "Anouk",
-      "tournaments": 142,
+      "tournaments": 143,
       "first": 2009,
       "last": 2026
     },
@@ -679,7 +679,7 @@
       "id": 132614,
       "name": "Tanja Hüberli",
       "short": "Hüberli",
-      "tournaments": 122,
+      "tournaments": 123,
       "first": 2010,
       "last": 2026
     },
@@ -703,7 +703,7 @@
       "id": 135579,
       "name": "Nina Brunner",
       "short": "Brunner",
-      "tournaments": 94,
+      "tournaments": 95,
       "first": 2011,
       "last": 2026
     },
@@ -783,7 +783,7 @@
       "id": 152865,
       "name": "Zoé Vergé-Dépré",
       "short": "Zoé",
-      "tournaments": 74,
+      "tournaments": 75,
       "first": 2017,
       "last": 2026
     },
@@ -943,7 +943,7 @@
       "id": 179340,
       "name": "Leona Kernen",
       "short": "Kernen",
-      "tournaments": 35,
+      "tournaments": 36,
       "first": 2021,
       "last": 2026
     },
@@ -3287,14 +3287,14 @@
     {
       "a": 124153,
       "b": 179340,
-      "t": 6,
+      "t": 7,
       "f": 2026,
       "l": 2026,
       "s": [
         [
           2026,
-          6,
-          216
+          7,
+          342
         ]
       ],
       "r": 3
@@ -3332,7 +3332,7 @@
     {
       "a": 124999,
       "b": 152865,
-      "t": 16,
+      "t": 17,
       "f": 2025,
       "l": 2026,
       "s": [
@@ -3343,8 +3343,8 @@
         ],
         [
           2026,
-          5,
-          209
+          6,
+          342
         ]
       ],
       "r": 1
@@ -3382,7 +3382,7 @@
     {
       "a": 132614,
       "b": 135579,
-      "t": 80,
+      "t": 81,
       "f": 2016,
       "l": 2026,
       "s": [
@@ -3428,8 +3428,8 @@
         ],
         [
           2026,
-          5,
-          216
+          6,
+          342
         ]
       ],
       "r": 1

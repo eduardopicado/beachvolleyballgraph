@@ -1135,7 +1135,7 @@
       "id": 133285,
       "name": "Evandro Gonçalves Oliveira Júnior",
       "short": "Evandro",
-      "tournaments": 148,
+      "tournaments": 149,
       "first": 2010,
       "last": 2026
     },
@@ -1271,7 +1271,7 @@
       "id": 142889,
       "name": "George Souto Maior Wanderley",
       "short": "George",
-      "tournaments": 88,
+      "tournaments": 89,
       "first": 2013,
       "last": 2026
     },
@@ -1303,7 +1303,7 @@
       "id": 145393,
       "name": "Arthur Diego Mariano Lanci",
       "short": "Arthur Lanci",
-      "tournaments": 68,
+      "tournaments": 69,
       "first": 2014,
       "last": 2026
     },
@@ -1327,7 +1327,7 @@
       "id": 147009,
       "name": "Andre Loyola Stein",
       "short": "Andre",
-      "tournaments": 104,
+      "tournaments": 105,
       "first": 2014,
       "last": 2026
     },
@@ -1455,7 +1455,7 @@
       "id": 156188,
       "name": "Adrielson Dos Santos Silva",
       "short": "Adrielson",
-      "tournaments": 35,
+      "tournaments": 36,
       "first": 2016,
       "last": 2026
     },
@@ -1463,7 +1463,7 @@
       "id": 156493,
       "name": "Renato Andrew Lima de Carvalho",
       "short": "Renato",
-      "tournaments": 53,
+      "tournaments": 54,
       "first": 2016,
       "last": 2026
     },
@@ -1527,7 +1527,7 @@
       "id": 166785,
       "name": "Adelmo Goncalves Folha Neto",
       "short": "Adelmo",
-      "tournaments": 25,
+      "tournaments": 26,
       "first": 2023,
       "last": 2026
     },
@@ -1559,7 +1559,7 @@
       "id": 173069,
       "name": "Arthur Da Silva Mariano",
       "short": "Arthur",
-      "tournaments": 35,
+      "tournaments": 36,
       "first": 2019,
       "last": 2026
     },
@@ -1607,7 +1607,7 @@
       "id": 181458,
       "name": "Mateus De Paula Dultra",
       "short": "Mateus",
-      "tournaments": 28,
+      "tournaments": 29,
       "first": 2021,
       "last": 2026
     },
@@ -1631,9 +1631,9 @@
       "id": 183549,
       "name": "Pedro Augusto Sousa De Oliveira",
       "short": "Pedro",
-      "tournaments": 27,
+      "tournaments": 28,
       "first": 2021,
-      "last": 2025
+      "last": 2026
     },
     {
       "id": 187569,
@@ -7493,7 +7493,7 @@
     {
       "a": 133285,
       "b": 145393,
-      "t": 44,
+      "t": 45,
       "f": 2023,
       "l": 2026,
       "s": [
@@ -7514,8 +7514,8 @@
         ],
         [
           2026,
-          7,
-          230
+          8,
+          342
         ]
       ],
       "r": 1
@@ -7916,6 +7916,21 @@
       "r": 1
     },
     {
+      "a": 142889,
+      "b": 183549,
+      "t": 1,
+      "f": 2026,
+      "l": 2026,
+      "s": [
+        [
+          2026,
+          1,
+          342
+        ]
+      ],
+      "r": 25
+    },
+    {
       "a": 142890,
       "b": 142891,
       "t": 1,
@@ -8133,7 +8148,7 @@
     {
       "a": 147009,
       "b": 156493,
-      "t": 11,
+      "t": 12,
       "f": 2025,
       "l": 2026,
       "s": [
@@ -8144,8 +8159,8 @@
         ],
         [
           2026,
-          6,
-          230
+          7,
+          342
         ]
       ],
       "r": 2
@@ -8433,7 +8448,7 @@
     {
       "a": 156188,
       "b": 173069,
-      "t": 29,
+      "t": 30,
       "f": 2021,
       "l": 2026,
       "s": [
@@ -8464,8 +8479,8 @@
         ],
         [
           2026,
-          6,
-          209
+          7,
+          342
         ]
       ],
       "r": 5
@@ -8738,7 +8753,7 @@
     {
       "a": 166785,
       "b": 181458,
-      "t": 24,
+      "t": 25,
       "f": 2023,
       "l": 2026,
       "s": [
@@ -8759,8 +8774,8 @@
         ],
         [
           2026,
-          6,
-          209
+          7,
+          342
         ]
       ],
       "r": 4

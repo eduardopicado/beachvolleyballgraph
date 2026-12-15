@@ -207,7 +207,7 @@
       "id": 104142,
       "name": "Martins Plavins",
       "short": "Plavins",
-      "tournaments": 202,
+      "tournaments": 203,
       "first": 2002,
       "last": 2026
     },
@@ -719,7 +719,7 @@
       "id": 158418,
       "name": "Ardis Bedritis",
       "short": "Bedritis",
-      "tournaments": 47,
+      "tournaments": 48,
       "first": 2019,
       "last": 2026
     },
@@ -751,7 +751,7 @@
       "id": 163474,
       "name": "Arturs Rinkevics",
       "short": "Rinkevics",
-      "tournaments": 45,
+      "tournaments": 46,
       "first": 2019,
       "last": 2026
     },
@@ -831,7 +831,7 @@
       "id": 179122,
       "name": "Kristians Fokerots",
       "short": "Fokerots",
-      "tournaments": 44,
+      "tournaments": 45,
       "first": 2022,
       "last": 2026
     },
@@ -2163,7 +2163,7 @@
     {
       "a": 104142,
       "b": 179122,
-      "t": 27,
+      "t": 28,
       "f": 2023,
       "l": 2026,
       "s": [
@@ -2184,8 +2184,8 @@
         ],
         [
           2026,
-          7,
-          230
+          8,
+          342
         ]
       ],
       "r": 1
@@ -3398,7 +3398,7 @@
     {
       "a": 158418,
       "b": 163474,
-      "t": 43,
+      "t": 44,
       "f": 2021,
       "l": 2026,
       "s": [
@@ -3429,8 +3429,8 @@
         ],
         [
           2026,
-          10,
-          216
+          11,
+          342
         ]
       ],
       "r": 1

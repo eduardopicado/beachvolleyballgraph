@@ -3,12 +3,15 @@
   "gender": "W",
   "teams": [
     [135488,169390,"LTU",null,null],
+    [139764,104781,"FIN",null,null],
     [182240,182239,"CZE",null,null],
     [185922,150057,"JPN",null,null],
     [186538,153243,"ESP",null,null]
   ],
   "players": {
+    "104781": "Taru Lahti-Liukkonen",
     "135488": "Monika Paulikiene",
+    "139764": "Niina Ahtiainen",
     "150057": "Miki Ishii",
     "153243": "Tania Moreno Matveeva",
     "169390": "Aine Raupelyte",

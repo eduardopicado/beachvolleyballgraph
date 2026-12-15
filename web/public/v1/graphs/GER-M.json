@@ -1223,9 +1223,9 @@
       "id": 139387,
       "name": "Clemens Wickler",
       "short": "Wickler",
-      "tournaments": 85,
+      "tournaments": 86,
       "first": 2013,
-      "last": 2025
+      "last": 2026
     },
     {
       "id": 139388,
@@ -1327,7 +1327,7 @@
       "id": 152347,
       "name": "Paul Henning",
       "short": "Henning",
-      "tournaments": 33,
+      "tournaments": 34,
       "first": 2022,
       "last": 2026
     },
@@ -1383,7 +1383,7 @@
       "id": 156567,
       "name": "Nils Ehlers",
       "short": "Ehlers",
-      "tournaments": 73,
+      "tournaments": 74,
       "first": 2017,
       "last": 2026
     },
@@ -1414,8 +1414,8 @@
     {
       "id": 157761,
       "name": "Lukas Pfretzschner L.",
-      "short": "Pfretzschner, L.",
-      "tournaments": 56,
+      "short": "Pfretzschner L.",
+      "tournaments": 57,
       "first": 2017,
       "last": 2026
     },
@@ -1486,8 +1486,8 @@
     {
       "id": 168767,
       "name": "Benedikt Sagstetter",
-      "short": "Sagstetter, B.",
-      "tournaments": 38,
+      "short": "Sagstetter B.",
+      "tournaments": 39,
       "first": 2022,
       "last": 2026
     },
@@ -1535,7 +1535,7 @@
       "id": 172907,
       "name": "Lui Wüst",
       "short": "Wüst",
-      "tournaments": 42,
+      "tournaments": 43,
       "first": 2021,
       "last": 2026
     },
@@ -1591,7 +1591,7 @@
       "id": 181184,
       "name": "Philipp Huster",
       "short": "Huster",
-      "tournaments": 42,
+      "tournaments": 43,
       "first": 2021,
       "last": 2026
     },
@@ -1871,7 +1871,7 @@
       "id": 224058,
       "name": "Filo Wüst",
       "short": "Wüst",
-      "tournaments": 8,
+      "tournaments": 9,
       "first": 2025,
       "last": 2026
     },
@@ -6226,6 +6226,21 @@
       "r": 2
     },
     {
+      "a": 139387,
+      "b": 157761,
+      "t": 1,
+      "f": 2026,
+      "l": 2026,
+      "s": [
+        [
+          2026,
+          1,
+          342
+        ]
+      ],
+      "r": 17
+    },
+    {
       "a": 139388,
       "b": 139389,
       "t": 1,
@@ -6721,6 +6736,21 @@
       "r": 5
     },
     {
+      "a": 152347,
+      "b": 224058,
+      "t": 1,
+      "f": 2026,
+      "l": 2026,
+      "s": [
+        [
+          2026,
+          1,
+          342
+        ]
+      ],
+      "r": 25
+    },
+    {
       "a": 153264,
       "b": 157761,
       "t": 28,
@@ -6988,14 +7018,14 @@
     {
       "a": 156567,
       "b": 172907,
-      "t": 3,
+      "t": 4,
       "f": 2026,
       "l": 2026,
       "s": [
         [
           2026,
-          3,
-          216
+          4,
+          342
         ]
       ],
       "r": 1
@@ -7163,14 +7193,19 @@
     {
       "a": 168767,
       "b": 181184,
-      "t": 2,
+      "t": 3,
       "f": 2022,
-      "l": 2022,
+      "l": 2026,
       "s": [
         [
           2022,
           2,
           201
+        ],
+        [
+          2026,
+          1,
+          342
         ]
       ],
       "r": 2

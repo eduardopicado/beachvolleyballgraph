@@ -246,7 +246,7 @@
       "tour": {
         "gold": 3,
         "silver": 4,
-        "bronze": 2
+        "bronze": 3
       },
       "filters": [
         "tour-podium"
@@ -278,7 +278,7 @@
       "tour": {
         "gold": 4,
         "silver": 5,
-        "bronze": 4
+        "bronze": 5
       },
       "filters": [
         "tour-podium"

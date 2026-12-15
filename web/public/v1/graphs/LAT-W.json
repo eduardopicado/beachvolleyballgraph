@@ -327,7 +327,7 @@
       "id": 141983,
       "name": "Tina Graudina",
       "short": "Tina",
-      "tournaments": 82,
+      "tournaments": 83,
       "first": 2014,
       "last": 2026
     },
@@ -335,7 +335,7 @@
       "id": 141984,
       "name": "Anastasija Samoilova",
       "short": "Anastasija",
-      "tournaments": 79,
+      "tournaments": 80,
       "first": 2017,
       "last": 2026
     },
@@ -1414,7 +1414,7 @@
     {
       "a": 141983,
       "b": 141984,
-      "t": 76,
+      "t": 77,
       "f": 2017,
       "l": 2026,
       "s": [
@@ -1460,8 +1460,8 @@
         ],
         [
           2026,
-          6,
-          230
+          7,
+          342
         ]
       ],
       "r": 1

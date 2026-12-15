@@ -1506,7 +1506,7 @@
         "bronze": 0
       },
       "tour": {
-        "gold": 4,
+        "gold": 5,
         "silver": 3,
         "bronze": 5
       },
@@ -1550,7 +1550,7 @@
       "weight": 90,
       "birthPlace": "City Ekaterinburg",
       "tour": {
-        "gold": 2,
+        "gold": 3,
         "silver": 1,
         "bronze": 3
       },

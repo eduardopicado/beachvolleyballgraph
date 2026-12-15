@@ -1255,7 +1255,7 @@
       "id": 146455,
       "name": "Arnaud Gauthier-Rat",
       "short": "Gauthier-Rat",
-      "tournaments": 85,
+      "tournaments": 86,
       "first": 2014,
       "last": 2026
     },
@@ -1287,7 +1287,7 @@
       "id": 153247,
       "name": "Rémi Bassereau",
       "short": "Daubas",
-      "tournaments": 45,
+      "tournaments": 46,
       "first": 2016,
       "last": 2026
     },
@@ -1391,15 +1391,15 @@
       "id": 175205,
       "name": "Téo Rotar",
       "short": "Rotar",
-      "tournaments": 49,
+      "tournaments": 50,
       "first": 2019,
       "last": 2026
     },
     {
       "id": 177303,
       "name": "Calvin Aye",
-      "short": "Aye, C.",
-      "tournaments": 48,
+      "short": "Aye C.",
+      "tournaments": 49,
       "first": 2021,
       "last": 2026
     },
@@ -1439,7 +1439,7 @@
       "id": 179478,
       "name": "Elouan Chouikh-Barbez",
       "short": "Chouikh",
-      "tournaments": 29,
+      "tournaments": 30,
       "first": 2022,
       "last": 2026
     },
@@ -1471,7 +1471,7 @@
       "id": 184095,
       "name": "Joadel Gardoque",
       "short": "Genevieve-Gardoque",
-      "tournaments": 23,
+      "tournaments": 24,
       "first": 2022,
       "last": 2026
     },
@@ -4968,7 +4968,7 @@
     {
       "a": 146455,
       "b": 175205,
-      "t": 16,
+      "t": 17,
       "f": 2025,
       "l": 2026,
       "s": [
@@ -4979,8 +4979,8 @@
         ],
         [
           2026,
-          5,
-          209
+          6,
+          342
         ]
       ],
       "r": 2
@@ -5113,7 +5113,7 @@
     {
       "a": 153247,
       "b": 177303,
-      "t": 22,
+      "t": 23,
       "f": 2024,
       "l": 2026,
       "s": [
@@ -5129,8 +5129,8 @@
         ],
         [
           2026,
-          6,
-          209
+          7,
+          342
         ]
       ],
       "r": 2
@@ -5498,7 +5498,7 @@
     {
       "a": 179478,
       "b": 184095,
-      "t": 17,
+      "t": 18,
       "f": 2024,
       "l": 2026,
       "s": [
@@ -5514,8 +5514,8 @@
         ],
         [
           2026,
-          5,
-          230
+          6,
+          342
         ]
       ],
       "r": 1

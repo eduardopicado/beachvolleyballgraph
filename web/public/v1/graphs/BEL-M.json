@@ -735,7 +735,7 @@
       "id": 179290,
       "name": "Joppe Van Langendonck",
       "short": "Van Langendonck",
-      "tournaments": 33,
+      "tournaments": 34,
       "first": 2021,
       "last": 2026
     },
@@ -751,7 +751,7 @@
       "id": 182781,
       "name": "Kyan Vercauteren",
       "short": "Vercauteren",
-      "tournaments": 34,
+      "tournaments": 35,
       "first": 2022,
       "last": 2026
     },
@@ -2547,7 +2547,7 @@
     {
       "a": 179290,
       "b": 182781,
-      "t": 27,
+      "t": 28,
       "f": 2022,
       "l": 2026,
       "s": [
@@ -2573,8 +2573,8 @@
         ],
         [
           2026,
-          7,
-          189
+          8,
+          342
         ]
       ],
       "r": 1

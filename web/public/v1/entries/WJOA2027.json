@@ -4,6 +4,7 @@
   "teams": [
     [104079,132686,"BRA",null,null],
     [135488,169390,"LTU",null,null],
+    [139764,104781,"FIN",null,null],
     [147073,139087,"BRA",null,null],
     [155479,172745,"BRA",null,null],
     [161313,155663,"BRA",null,null],
@@ -21,9 +22,11 @@
   ],
   "players": {
     "104079": "Carolina Solberg Salgado",
+    "104781": "Taru Lahti-Liukkonen",
     "132686": "Rebecca Cavalcante Barbosa Silva",
     "135488": "Monika Paulikiene",
     "139087": "Eduarda Santos Lisboa",
+    "139764": "Niina Ahtiainen",
     "141784": "Xinyi Xia",
     "142507": "Aline Chamereau",
     "146801": "Victoria Lopes Pereira Tosta",

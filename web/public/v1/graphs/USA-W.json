@@ -1463,7 +1463,7 @@
       "id": 135571,
       "name": "Sara Hughes",
       "short": "Hughes",
-      "tournaments": 82,
+      "tournaments": 83,
       "first": 2011,
       "last": 2026
     },
@@ -1607,7 +1607,7 @@
       "id": 140066,
       "name": "Kelly Cheng",
       "short": "Cheng",
-      "tournaments": 87,
+      "tournaments": 88,
       "first": 2013,
       "last": 2026
     },
@@ -1703,7 +1703,7 @@
       "id": 146693,
       "name": "Betsi Flint",
       "short": "Flint",
-      "tournaments": 52,
+      "tournaments": 53,
       "first": 2014,
       "last": 2026
     },
@@ -1783,7 +1783,7 @@
       "id": 147243,
       "name": "Hailey Zacca",
       "short": "Zacca",
-      "tournaments": 46,
+      "tournaments": 47,
       "first": 2022,
       "last": 2026
     },
@@ -1871,7 +1871,7 @@
       "id": 156218,
       "name": "Torrey Van Winden",
       "short": "Van Winden",
-      "tournaments": 7,
+      "tournaments": 8,
       "first": 2016,
       "last": 2026
     },
@@ -1927,7 +1927,7 @@
       "id": 157794,
       "name": "Corinne Quiggle",
       "short": "Quiggle",
-      "tournaments": 40,
+      "tournaments": 41,
       "first": 2018,
       "last": 2026
     },
@@ -1935,7 +1935,7 @@
       "id": 157946,
       "name": "Molly Martin",
       "short": "Martin",
-      "tournaments": 30,
+      "tournaments": 31,
       "first": 2024,
       "last": 2026
     },
@@ -1959,7 +1959,7 @@
       "id": 161160,
       "name": "Teegan Van Gunst",
       "short": "Van Gunst",
-      "tournaments": 31,
+      "tournaments": 32,
       "first": 2020,
       "last": 2026
     },
@@ -1991,7 +1991,7 @@
       "id": 162432,
       "name": "Kristen Cruz",
       "short": "Cruz",
-      "tournaments": 41,
+      "tournaments": 42,
       "first": 2022,
       "last": 2026
     },
@@ -2327,7 +2327,7 @@
       "id": 168251,
       "name": "Megan Kraft",
       "short": "Kraft",
-      "tournaments": 49,
+      "tournaments": 50,
       "first": 2018,
       "last": 2026
     },
@@ -2391,7 +2391,7 @@
       "id": 169699,
       "name": "Ally Batenhorst",
       "short": "Batenhorst",
-      "tournaments": 8,
+      "tournaments": 9,
       "first": 2025,
       "last": 2026
     },
@@ -2431,7 +2431,7 @@
       "id": 170643,
       "name": "Molly Shaw",
       "short": "Shaw",
-      "tournaments": 29,
+      "tournaments": 30,
       "first": 2019,
       "last": 2026
     },
@@ -2439,7 +2439,7 @@
       "id": 170672,
       "name": "Madelyne Anderson",
       "short": "Anderson",
-      "tournaments": 32,
+      "tournaments": 33,
       "first": 2021,
       "last": 2026
     },
@@ -2495,7 +2495,7 @@
       "id": 173073,
       "name": "Alaina Chacon",
       "short": "Chacon",
-      "tournaments": 22,
+      "tournaments": 23,
       "first": 2024,
       "last": 2026
     },
@@ -2599,7 +2599,7 @@
       "id": 182388,
       "name": "Xolani Hodel",
       "short": "Hodel",
-      "tournaments": 24,
+      "tournaments": 25,
       "first": 2021,
       "last": 2026
     },
@@ -2631,7 +2631,7 @@
       "id": 182816,
       "name": "Julia Donlin",
       "short": "Donlin",
-      "tournaments": 33,
+      "tournaments": 34,
       "first": 2022,
       "last": 2026
     },
@@ -2655,7 +2655,7 @@
       "id": 184611,
       "name": "Taryn Brasher",
       "short": "Brasher",
-      "tournaments": 41,
+      "tournaments": 42,
       "first": 2022,
       "last": 2026
     },
@@ -2679,7 +2679,7 @@
       "id": 187527,
       "name": "Toni Rodriguez",
       "short": "Toni",
-      "tournaments": 22,
+      "tournaments": 23,
       "first": 2022,
       "last": 2026
     },
@@ -2799,7 +2799,7 @@
       "id": 192399,
       "name": "Alexis Durish",
       "short": "Durish",
-      "tournaments": 8,
+      "tournaments": 9,
       "first": 2025,
       "last": 2026
     },
@@ -2823,7 +2823,7 @@
       "id": 194139,
       "name": "Kylie Kuyava-De Berg",
       "short": "DeBerg",
-      "tournaments": 27,
+      "tournaments": 28,
       "first": 2022,
       "last": 2026
     },
@@ -2903,7 +2903,7 @@
       "id": 203298,
       "name": "Abby Van Winkle",
       "short": "Van Winkle",
-      "tournaments": 24,
+      "tournaments": 25,
       "first": 2023,
       "last": 2026
     },
@@ -3223,7 +3223,7 @@
       "id": 222998,
       "name": "Audrey Koenig",
       "short": "Koenig",
-      "tournaments": 8,
+      "tournaments": 9,
       "first": 2025,
       "last": 2026
     },
@@ -9380,7 +9380,7 @@
     {
       "a": 135571,
       "b": 169699,
-      "t": 8,
+      "t": 9,
       "f": 2025,
       "l": 2026,
       "s": [
@@ -9391,8 +9391,8 @@
         ],
         [
           2026,
-          7,
-          216
+          8,
+          342
         ]
       ],
       "r": 3
@@ -9780,14 +9780,14 @@
     {
       "a": 140066,
       "b": 168251,
-      "t": 7,
+      "t": 8,
       "f": 2026,
       "l": 2026,
       "s": [
         [
           2026,
-          7,
-          230
+          8,
+          342
         ]
       ],
       "r": 2
@@ -10179,6 +10179,21 @@
     },
     {
       "a": 146693,
+      "b": 156218,
+      "t": 1,
+      "f": 2026,
+      "l": 2026,
+      "s": [
+        [
+          2026,
+          1,
+          342
+        ]
+      ],
+      "r": 17
+    },
+    {
+      "a": 146693,
       "b": 182816,
       "t": 16,
       "f": 2022,
@@ -10395,14 +10410,19 @@
     {
       "a": 147243,
       "b": 187527,
-      "t": 2,
+      "t": 3,
       "f": 2023,
-      "l": 2023,
+      "l": 2026,
       "s": [
         [
           2023,
           2,
           333
+        ],
+        [
+          2026,
+          1,
+          342
         ]
       ],
       "r": 19
@@ -10829,6 +10849,21 @@
     },
     {
       "a": 157794,
+      "b": 194139,
+      "t": 1,
+      "f": 2026,
+      "l": 2026,
+      "s": [
+        [
+          2026,
+          1,
+          342
+        ]
+      ],
+      "r": 17
+    },
+    {
+      "a": 157794,
       "b": 206322,
       "t": 1,
       "f": 2025,
@@ -10925,14 +10960,14 @@
     {
       "a": 157946,
       "b": 203298,
-      "t": 6,
+      "t": 7,
       "f": 2026,
       "l": 2026,
       "s": [
         [
           2026,
-          6,
-          181
+          7,
+          342
         ]
       ],
       "r": 5
@@ -11021,6 +11056,21 @@
         ]
       ],
       "r": 2
+    },
+    {
+      "a": 161160,
+      "b": 182388,
+      "t": 1,
+      "f": 2026,
+      "l": 2026,
+      "s": [
+        [
+          2026,
+          1,
+          342
+        ]
+      ],
+      "r": 9
     },
     {
       "a": 161160,
@@ -11235,7 +11285,7 @@
     {
       "a": 162432,
       "b": 184611,
-      "t": 41,
+      "t": 42,
       "f": 2022,
       "l": 2026,
       "s": [
@@ -11261,8 +11311,8 @@
         ],
         [
           2026,
-          5,
-          230
+          6,
+          342
         ]
       ],
       "r": 1
@@ -12384,6 +12434,21 @@
     },
     {
       "a": 170643,
+      "b": 182816,
+      "t": 1,
+      "f": 2026,
+      "l": 2026,
+      "s": [
+        [
+          2026,
+          1,
+          342
+        ]
+      ],
+      "r": 5
+    },
+    {
+      "a": 170643,
       "b": 187527,
       "t": 4,
       "f": 2024,
@@ -12435,14 +12500,14 @@
     {
       "a": 170672,
       "b": 173073,
-      "t": 7,
+      "t": 8,
       "f": 2026,
       "l": 2026,
       "s": [
         [
           2026,
-          7,
-          209
+          8,
+          342
         ]
       ],
       "r": 2
@@ -13365,7 +13430,7 @@
     {
       "a": 192399,
       "b": 222998,
-      "t": 8,
+      "t": 9,
       "f": 2025,
       "l": 2026,
       "s": [
@@ -13376,8 +13441,8 @@
         ],
         [
           2026,
-          6,
-          230
+          7,
+          342
         ]
       ],
       "r": 1

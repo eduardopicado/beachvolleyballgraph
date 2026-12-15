@@ -1103,7 +1103,7 @@
       "tour": {
         "gold": 5,
         "silver": 4,
-        "bronze": 4
+        "bronze": 5
       },
       "olympicGames": 1,
       "filters": [
@@ -1374,7 +1374,7 @@
       "tour": {
         "gold": 3,
         "silver": 3,
-        "bronze": 4
+        "bronze": 5
       },
       "olympicGames": 1,
       "filters": [

@@ -735,9 +735,9 @@
       "id": 120749,
       "name": "Viacheslav Krasilnikov",
       "short": "Krasilnikov",
-      "tournaments": 77,
+      "tournaments": 78,
       "first": 2009,
-      "last": 2021
+      "last": 2026
     },
     {
       "id": 120837,
@@ -1063,9 +1063,9 @@
       "id": 141535,
       "name": "Oleg Stoyanovskiy",
       "short": "Stoyanovskiy",
-      "tournaments": 61,
+      "tournaments": 62,
       "first": 2013,
-      "last": 2021
+      "last": 2026
     },
     {
       "id": 141537,
@@ -1087,9 +1087,9 @@
       "id": 143169,
       "name": "Ilya Leshukov",
       "short": "Leshukov",
-      "tournaments": 35,
+      "tournaments": 36,
       "first": 2014,
-      "last": 2021
+      "last": 2026
     },
     {
       "id": 145646,
@@ -1263,9 +1263,9 @@
       "id": 166149,
       "name": "Dmitrii Veretiuk",
       "short": "Veretiuk",
-      "tournaments": 6,
+      "tournaments": 7,
       "first": 2018,
-      "last": 2021
+      "last": 2026
     },
     {
       "id": 166150,
@@ -4437,6 +4437,21 @@
       "r": 1
     },
     {
+      "a": 120749,
+      "b": 166149,
+      "t": 1,
+      "f": 2026,
+      "l": 2026,
+      "s": [
+        [
+          2026,
+          1,
+          342
+        ]
+      ],
+      "r": 5
+    },
+    {
       "a": 120837,
       "b": 120840,
       "t": 1,
@@ -5125,6 +5140,21 @@
         ]
       ],
       "r": 2
+    },
+    {
+      "a": 141535,
+      "b": 143169,
+      "t": 1,
+      "f": 2026,
+      "l": 2026,
+      "s": [
+        [
+          2026,
+          1,
+          342
+        ]
+      ],
+      "r": 1
     },
     {
       "a": 141537,

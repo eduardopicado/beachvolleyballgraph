@@ -911,7 +911,7 @@
       "id": 142507,
       "name": "Aline Chamereau",
       "short": "Chamereau",
-      "tournaments": 90,
+      "tournaments": 91,
       "first": 2015,
       "last": 2026
     },
@@ -935,7 +935,7 @@
       "id": 145563,
       "name": "Alexia Richard",
       "short": "Richard",
-      "tournaments": 86,
+      "tournaments": 87,
       "first": 2014,
       "last": 2026
     },
@@ -959,7 +959,7 @@
       "id": 147741,
       "name": "Lézana Placette",
       "short": "Placette",
-      "tournaments": 89,
+      "tournaments": 90,
       "first": 2014,
       "last": 2026
     },
@@ -1007,7 +1007,7 @@
       "id": 163834,
       "name": "Clémence Vieira",
       "short": "Vieira",
-      "tournaments": 57,
+      "tournaments": 58,
       "first": 2018,
       "last": 2026
     },
@@ -3722,7 +3722,7 @@
     {
       "a": 142507,
       "b": 163834,
-      "t": 52,
+      "t": 53,
       "f": 2021,
       "l": 2026,
       "s": [
@@ -3753,8 +3753,8 @@
         ],
         [
           2026,
-          5,
-          209
+          6,
+          342
         ]
       ],
       "r": 2
@@ -3777,7 +3777,7 @@
     {
       "a": 145563,
       "b": 147741,
-      "t": 80,
+      "t": 81,
       "f": 2014,
       "l": 2026,
       "s": [
@@ -3828,8 +3828,8 @@
         ],
         [
           2026,
-          4,
-          202
+          5,
+          342
         ]
       ],
       "r": 3

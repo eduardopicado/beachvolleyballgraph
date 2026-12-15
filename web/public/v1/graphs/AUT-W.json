@@ -815,7 +815,7 @@
       "id": 147884,
       "name": "Dorina Klinger",
       "short": "Klinger D.",
-      "tournaments": 76,
+      "tournaments": 77,
       "first": 2017,
       "last": 2026
     },
@@ -863,7 +863,7 @@
       "id": 153873,
       "name": "Ronja Klinger",
       "short": "Klinger R.",
-      "tournaments": 75,
+      "tournaments": 76,
       "first": 2016,
       "last": 2026
     },
@@ -3657,7 +3657,7 @@
     {
       "a": 147884,
       "b": 153873,
-      "t": 73,
+      "t": 74,
       "f": 2018,
       "l": 2026,
       "s": [
@@ -3703,8 +3703,8 @@
         ],
         [
           2026,
-          6,
-          209
+          7,
+          342
         ]
       ],
       "r": 1

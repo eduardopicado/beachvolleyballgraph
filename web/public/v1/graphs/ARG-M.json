@@ -863,7 +863,7 @@
       "id": 145990,
       "name": "Nicolás Capogrosso N.",
       "short": "Capogrosso N.",
-      "tournaments": 84,
+      "tournaments": 85,
       "first": 2014,
       "last": 2026
     },
@@ -887,7 +887,7 @@
       "id": 160815,
       "name": "Juan Bautista Amieva Tarditti",
       "short": "Amieva",
-      "tournaments": 33,
+      "tournaments": 34,
       "first": 2017,
       "last": 2026
     },
@@ -903,7 +903,7 @@
       "id": 174855,
       "name": "Tomas Capogrosso",
       "short": "Capogrosso T.",
-      "tournaments": 52,
+      "tournaments": 53,
       "first": 2021,
       "last": 2026
     },
@@ -919,7 +919,7 @@
       "id": 182090,
       "name": "Maciel Bueno Torres",
       "short": "Bueno",
-      "tournaments": 27,
+      "tournaments": 28,
       "first": 2022,
       "last": 2026
     },
@@ -3125,7 +3125,7 @@
     {
       "a": 145990,
       "b": 174855,
-      "t": 48,
+      "t": 49,
       "f": 2022,
       "l": 2026,
       "s": [
@@ -3151,8 +3151,8 @@
         ],
         [
           2026,
-          9,
-          230
+          10,
+          342
         ]
       ],
       "r": 2
@@ -3200,7 +3200,7 @@
     {
       "a": 160815,
       "b": 182090,
-      "t": 13,
+      "t": 14,
       "f": 2024,
       "l": 2026,
       "s": [
@@ -3216,8 +3216,8 @@
         ],
         [
           2026,
-          6,
-          209
+          7,
+          342
         ]
       ],
       "r": 9

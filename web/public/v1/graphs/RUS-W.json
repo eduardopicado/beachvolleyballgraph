@@ -647,9 +647,9 @@
       "id": 150968,
       "name": "Mariia Egorova",
       "short": "Egorova",
-      "tournaments": 20,
+      "tournaments": 21,
       "first": 2016,
-      "last": 2021
+      "last": 2026
     },
     {
       "id": 151310,
@@ -679,9 +679,9 @@
       "id": 156338,
       "name": "Mariia Lazurenko",
       "short": "Lazurenko",
-      "tournaments": 26,
+      "tournaments": 27,
       "first": 2016,
-      "last": 2021
+      "last": 2026
     },
     {
       "id": 156340,
@@ -2993,9 +2993,9 @@
     {
       "a": 150968,
       "b": 156338,
-      "t": 18,
+      "t": 19,
       "f": 2016,
-      "l": 2019,
+      "l": 2026,
       "s": [
         [
           2016,
@@ -3011,6 +3011,11 @@
           2019,
           10,
           316
+        ],
+        [
+          2026,
+          1,
+          342
         ]
       ],
       "r": 1

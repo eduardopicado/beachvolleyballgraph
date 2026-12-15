@@ -767,7 +767,7 @@
       "id": 148474,
       "name": "Marie-Sara Bercik",
       "short": "Bercik",
-      "tournaments": 64,
+      "tournaments": 65,
       "first": 2016,
       "last": 2026
     },
@@ -903,7 +903,7 @@
       "id": 164576,
       "name": "Marketa Svozilova",
       "short": "Svozilova",
-      "tournaments": 27,
+      "tournaments": 28,
       "first": 2023,
       "last": 2026
     },
@@ -1055,7 +1055,7 @@
       "id": 182239,
       "name": "Anna Pavelková",
       "short": "Pavelková A.",
-      "tournaments": 28,
+      "tournaments": 29,
       "first": 2022,
       "last": 2026
     },
@@ -1063,7 +1063,7 @@
       "id": 182240,
       "name": "Katerina Pavelková",
       "short": "Pavelková K.",
-      "tournaments": 27,
+      "tournaments": 28,
       "first": 2022,
       "last": 2026
     },
@@ -3933,7 +3933,7 @@
     {
       "a": 148474,
       "b": 164576,
-      "t": 19,
+      "t": 20,
       "f": 2025,
       "l": 2026,
       "s": [
@@ -3944,8 +3944,8 @@
         ],
         [
           2026,
-          5,
-          238
+          6,
+          342
         ]
       ],
       "r": 1
@@ -4728,7 +4728,7 @@
     {
       "a": 182239,
       "b": 182240,
-      "t": 27,
+      "t": 28,
       "f": 2022,
       "l": 2026,
       "s": [
@@ -4754,8 +4754,8 @@
         ],
         [
           2026,
-          6,
-          216
+          7,
+          342
         ]
       ],
       "r": 1

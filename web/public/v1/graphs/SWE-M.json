@@ -823,7 +823,7 @@
       "id": 171940,
       "name": "Jacob Hölting Nilsson",
       "short": "Hölting Nilsson",
-      "tournaments": 35,
+      "tournaments": 36,
       "first": 2022,
       "last": 2026
     },
@@ -878,8 +878,8 @@
     {
       "id": 202200,
       "name": "Elmer Andersson",
-      "short": "Andersson, E",
-      "tournaments": 30,
+      "short": "Andersson E",
+      "tournaments": 31,
       "first": 2023,
       "last": 2026
     },
@@ -3168,7 +3168,7 @@
     {
       "a": 171940,
       "b": 202200,
-      "t": 30,
+      "t": 31,
       "f": 2023,
       "l": 2026,
       "s": [
@@ -3189,8 +3189,8 @@
         ],
         [
           2026,
-          8,
-          230
+          9,
+          342
         ]
       ],
       "r": 1

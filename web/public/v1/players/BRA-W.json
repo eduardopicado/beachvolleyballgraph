@@ -1873,7 +1873,7 @@
       "birthPlace": "Ivinhema",
       "tour": {
         "gold": 4,
-        "silver": 3,
+        "silver": 4,
         "bronze": 8
       },
       "filters": [
@@ -2109,7 +2109,7 @@
       "birthPlace": "Piúma",
       "tour": {
         "gold": 6,
-        "silver": 2,
+        "silver": 3,
         "bronze": 5
       },
       "filters": [

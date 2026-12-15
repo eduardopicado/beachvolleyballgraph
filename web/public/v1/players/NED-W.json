@@ -803,7 +803,7 @@
       "weight": 75,
       "birthPlace": "Gorinchem",
       "tour": {
-        "gold": 7,
+        "gold": 8,
         "silver": 6,
         "bronze": 6
       },
@@ -894,7 +894,7 @@
       "weight": 79,
       "birthPlace": "Emmen",
       "tour": {
-        "gold": 5,
+        "gold": 6,
         "silver": 7,
         "bronze": 6
       },
