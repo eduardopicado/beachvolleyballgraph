@@ -11,8 +11,9 @@
  * One request per refresh, batched: the rounds, every match, and the ranking
  * of each pool, in a single `<Requests>`. Pool rankings need round numbers
  * the first answer gives, so the first load is two requests and every refresh
- * after it one. On 10 December 2026 the whole answer for Itapema's women's
- * draw, 64 matches and eight pools, was 28 KB.
+ * after it one; the matches are drawn from the first (lib/useLive.ts). On 10
+ * December 2026 the whole answer for Itapema's women's draw, 64 matches and
+ * eight pools, was 28 KB.
  *
  * Parsed by pattern rather than with `DOMParser`: VIS's answers are flat
  * elements with attributes and nothing else, and a parser that runs anywhere
