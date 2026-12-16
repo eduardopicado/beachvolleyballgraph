@@ -73,7 +73,7 @@ test.describe('live scores', () => {
   // Read where the venue is, so the times are the recording's own.
   test.use({ timezoneId: found?.zone ?? 'UTC' });
 
-  test('open on the day being played, with the entry list folded under them', async ({ page }) => {
+  test('open on the day being played, with the entry list as the last tab', async ({ page }) => {
     await page.clock.install({ time: midday(found!.opens) });
     await serve(page, RECORDING);
     await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
@@ -83,13 +83,30 @@ test.describe('live scores', () => {
     const first = live.locator('.tabs button').first();
     await expect(first).toHaveAttribute('aria-pressed', 'true');
     await expect(first).toHaveText(/^(Today|Thu 10 Dec)$/);
-    await expect(live.locator('.tabs button')).toHaveText([/^(Today|Thu 10 Dec)$/, 'Qualification', 'Pools', 'Knockout']);
+    await expect(live.locator('.tabs button')).toHaveText([/^(Today|Thu 10 Dec)$/, 'Qualification', 'Pools', 'Knockout', 'Entry list']);
     // That day's 24 pool matches, in time order, none of them begun.
     await expect(live.locator('.match')).toHaveCount(24);
     await expect(live.locator('.slot h3').first()).toHaveText('10:00');
     await expect(live.locator('.alt')).toHaveCount(0);
     await expect(live.locator('.livebar')).toContainText(`times in ${found!.place}, the same as yours`);
-    await expect(page.locator('details.entries-fold')).not.toHaveAttribute('open', '');
+    // Nowhere on the page until its tab is chosen: not under the matches,
+    // and not folded under them either.
+    await expect(page.locator('.entries')).toHaveCount(0);
+    await expect(page.locator('details')).toHaveCount(0);
+  });
+
+  test('show the entry list under its tab, named by the tab alone', async ({ page }) => {
+    await page.clock.install({ time: midday(found!.opens) });
+    await serve(page, RECORDING);
+    await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
+    const live = page.locator('.live-matches');
+    await live.locator('.tabs button', { hasText: 'Entry list' }).click();
+    await expect(live.locator('.tabs button[aria-pressed="true"]')).toHaveText('Entry list');
+    await expect(live.locator('.entries tbody tr').first()).toBeVisible();
+    await expect(live.locator('.match')).toHaveCount(0);
+    await expect(live.locator('.entries h2')).toHaveCount(0);
+    // One list on the page, the tab's.
+    await expect(page.locator('.entries')).toHaveCount(1);
   });
 
   test('show a finished match with its sets, and the winner first in weight', async ({ page }) => {
@@ -165,7 +182,7 @@ test.describe('live scores', () => {
     await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
     const live = page.locator('.live-matches');
     await expect(live.locator('.match')).toHaveCount(24);
-    await expect(page.locator('details.entries-fold')).toHaveCount(1);
+    await expect(live.locator('.tabs button').last()).toHaveText('Entry list');
     await live.locator('.tabs button', { hasText: 'Pools' }).click();
     await expect(live.locator('.pool')).toHaveCount(8);
     await expect(live.locator('.pool table')).toHaveCount(0);
@@ -194,7 +211,7 @@ test.describe('live scores', () => {
     await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
     await expect(page.locator('.entries table').first()).toBeVisible();
     await expect(page.locator('.live-matches')).toHaveCount(0);
-    await expect(page.locator('details.entries-fold')).toHaveCount(0);
+    await expect(page.locator('.entries h2')).toHaveText('Entry list');
   });
 
   test('ask nothing before the event begins', async ({ page }) => {
