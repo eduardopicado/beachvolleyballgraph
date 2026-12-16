@@ -81,9 +81,12 @@ test.describe('entrant names', () => {
         if (!label) continue;
         const cell = page.locator('.entries .who', { hasText: label }).first();
         if (fieldPlayerSlice(entries, id, federation as string)) {
-          // A page here: a button, because selecting a player is navigation
-          // inside the app rather than a document to fetch.
-          await expect(cell.locator(`button:text-is("${label}")`)).toHaveCount(1);
+          // A page here: their card, in this tab, by an address that carries
+          // the way back to this tournament (lib/cameFrom.ts).
+          const link = cell.locator(`a[href*="?player=${id}&from=${slug}"]`);
+          await expect(link).toHaveCount(1);
+          await expect(link).toHaveText(label);
+          await expect(link).not.toHaveAttribute('target', /./);
           opensHere++;
         } else {
           const link = cell.locator(`a[href="${playerProfileUrl(id)}"]`);
@@ -118,9 +121,9 @@ test.describe('entrant names', () => {
 
     for (let i = 0; i < count; i++) {
       const cell = cells.nth(i);
-      // Names only: the entry-route badge beside them is a button too, one
-      // that names the route rather than a player.
-      const links = await cell.locator('button:not(.route), a').count();
+      // Names only: the entry-route badge beside them is a button, one that
+      // names the route rather than a player.
+      const links = await cell.locator('a').count();
       expect(links, `row ${i} has ${links} links, expected two names`).toBe(2);
     }
   });

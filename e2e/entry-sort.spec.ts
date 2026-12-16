@@ -128,7 +128,7 @@ test.describe('sorting an entry list', () => {
   test('sorts by the first player’s name A–Z, and back to FIVB order from Entry', async ({ page }) => {
     const collate = new Intl.Collator('en', { sensitivity: 'base' });
     await page.getByRole('button', { name: 'Team', exact: true }).click();
-    const first = (await column(page, 2)).map((cell) => cell.split(' / ')[0]!.trim());
+    const first = (await column(page, 2)).map((cell) => cell.split(/\s\/\s/)[0]!.trim());
     expect(first).toEqual([...first].sort(collate.compare));
 
     await page.getByRole('button', { name: 'Entry', exact: true }).click();
@@ -163,7 +163,7 @@ test.describe('an entry list with no points yet', () => {
     const collate = new Intl.Collator('en', { sensitivity: 'base' });
     const feds = (await column(page, 2)).map((cell) => cell.trim().split(/\s+/).pop()!);
     expect(feds).toEqual([...feds].sort(collate.compare));
-    const first = (await column(page, 1)).map((cell) => cell.split(' / ')[0]!.trim());
+    const first = (await column(page, 1)).map((cell) => cell.split(/\s\/\s/)[0]!.trim());
     for (let i = 1; i < feds.length; i++) {
       if (feds[i] === feds[i - 1]) expect(collate.compare(first[i - 1]!, first[i]!)).toBeLessThanOrEqual(0);
     }

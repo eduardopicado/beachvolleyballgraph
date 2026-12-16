@@ -38,6 +38,7 @@ import {
 import type { LiveState } from '../lib/useLive';
 import { flagEmoji, plural } from '../lib/format';
 import { offsetLabel, readerZone, toZone } from '../lib/venueTime';
+import { PairSep } from './PairSep';
 import './LiveMatches.css';
 
 interface Props {
@@ -134,7 +135,7 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
           </span>
         )}
         {name(0)}
-        <span className="sep"> / </span>
+        <PairSep />
         {name(1)}
       </>
     );

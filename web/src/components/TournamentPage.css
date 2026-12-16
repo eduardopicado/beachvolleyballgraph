@@ -154,18 +154,13 @@
   color: var(--text-muted);
 }
 
-.tournament-page .pair button {
-  border: 0;
-  background: none;
-  padding: 0;
-  font: inherit;
+.tournament-page .pair a {
   color: var(--link);
-  cursor: pointer;
-  text-align: left;
+  text-decoration: none;
 }
 
 @media (hover: hover) {
-  .tournament-page .pair button:hover {
+  .tournament-page .pair a:hover {
     text-decoration: underline;
   }
 }
@@ -399,25 +394,17 @@
 /*
  * Entrant names. Both kinds are links and both are drawn as links — the only
  * difference a reader needs is the arrow, which says the next click leaves the
- * site. Matching the classification's name button exactly is the point: an
+ * site. Matching the classification's name link exactly is the point: an
  * entry list and a final classification are the same page at two moments, and
  * a name should not change character between them.
  */
-.tournament-page .entries .who button,
-.tournament-page .entries .who .offsite {
-  border: 0;
-  background: none;
-  padding: 0;
-  font: inherit;
+.tournament-page .entries .who a {
   color: var(--link);
-  cursor: pointer;
-  text-align: left;
   text-decoration: none;
 }
 
 @media (hover: hover) {
-  .tournament-page .entries .who button:hover,
-  .tournament-page .entries .who .offsite:hover {
+  .tournament-page .entries .who a:hover {
     text-decoration: underline;
   }
 }
@@ -430,10 +417,7 @@
  * The entry route, on the few teams in a field that did not get in by ranking.
  * Small and quiet: it qualifies the row rather than competing with the name.
  * A button, because a tap is how a phone reads what the letters stand for;
- * drawn as the badge it was, with a pointer and a hover to say so. Selected
- * through `.who`, at one more class than the name buttons beside it, whose
- * `.who button` rule — no ground, link blue, no padding — would otherwise
- * win and turn the pill into a third blue word.
+ * drawn as the badge it was, with a pointer and a hover to say so.
  */
 .tournament-page .entries .who .route {
   margin-left: 7px;
@@ -458,9 +442,8 @@
 
 /* A 10.5px pill is a hard thing to hit with a thumb. The hit area grows
    around it without the pill itself growing, so the row keeps its height —
-   which also means undoing the 32px floor the names in this cell take, and
-   the 44px one every button takes from theme.css. 37px of reach in all, over
-   the list floor tap-targets.spec.ts holds it to. */
+   which also means undoing the 44px floor every button takes from theme.css.
+   37px of reach in all, over the list floor tap-targets.spec.ts holds it to. */
 @media (pointer: coarse) {
   .tournament-page .entries .who .route {
     position: relative;
@@ -600,15 +583,26 @@
     vertical-align: middle;
   }
 
-  /* Names in a field of fifty teams, and the fifty editions under it: the
-     list floor. */
-  .tournament-page .pair button,
-  .tournament-page .entries .who button {
-    min-width: 0;
-    min-height: 32px;
+  /* Names in a field of fifty teams: the list floor, with the names left as
+     inline text so that a pair wraps as words do (PairSep.tsx). A box of
+     their own — a button, an inline-block — cannot break, and a long name
+     in one took a line to itself. Instead the padding makes the target,
+     and it reaches past the line: text drawn about 1.2em tall, padded to a
+     fraction over 32px so that no font size rounds it under the floor.
+
+     The line itself is 24px. At 32px every line of a wrapped name was a
+     whole target, and the name came apart, a word to a line; at the 21px
+     of body text the targets of two stacked names overlapped by 12px. At
+     24px a name still reads as one, and the band two stacked names share
+     is 9px, a tap in it going to the lower one. The owner's pick, from a
+     mockup of the three, 16 December 2026. */
+  .tournament-page .pair a,
+  .tournament-page .entries .who a {
+    line-height: 24px;
+    padding-block: calc(16px - 0.55em);
   }
 
-  .tournament-page .entries .who .offsite,
+  /* The fifty editions under them. */
   .tournament-page .edition a.year {
     display: inline-flex;
     align-items: center;

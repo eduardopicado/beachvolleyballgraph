@@ -39,7 +39,7 @@ test.describe('from a tournament page', () => {
     await page.goto(`.${tournamentUrl}`);
     const title = (await page.locator('.tournament-page header h1').innerText()).trim();
     expect(title).toBe(heading(played));
-    const name = page.locator('.tournament-page .pair button').first();
+    const name = page.locator('.tournament-page .pair a').first();
     await expect(name).toBeVisible();
     await name.click();
 

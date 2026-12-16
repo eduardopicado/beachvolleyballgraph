@@ -2,11 +2,11 @@
  * The tournament page a player card was opened from, so the card can offer
  * the way back.
  *
- * A name on a tournament page is a full navigation to the graph page (see
- * `onSelectPlayer` in TournamentRoute.tsx): the two are separate mounts, and
- * the graph page is prerendered. Before this, the only way back was the
- * browser's own back button, which a phone hides as you scroll and an
- * installed Home Screen app does not have at all.
+ * A name on a tournament page is a link to the graph page (see `playerHref`
+ * in TournamentRoute.tsx): the two are separate mounts, and the graph page is
+ * prerendered. Before this, the only way back was the browser's own back
+ * button, which a phone hides as you scroll and an installed Home Screen app
+ * does not have at all.
  *
  * Carried in the link as `?from=<slug>` rather than guessed from the
  * referrer, so it is there only when the reader came from a tournament, and

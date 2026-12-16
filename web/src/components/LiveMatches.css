@@ -172,32 +172,24 @@
   color: var(--text-muted);
 }
 
-/* The entry list's name buttons, drawn the same way here: a name is the same
+/* The entry list's name links, drawn the same way here: a name is the same
    link wherever it sits on the page. */
-.live-matches .who button,
-.live-matches .who .offsite {
-  padding: 0;
-  border: 0;
-  background: none;
+.live-matches .who a {
   color: var(--link);
   text-decoration: none;
-  cursor: pointer;
 }
 
 @media (hover: hover) {
-  .live-matches .who button:hover,
-  .live-matches .who .offsite:hover {
+  .live-matches .who a:hover {
     text-decoration: underline;
   }
 }
 
-.live-matches .side.won .who button,
-.live-matches .side.won .who .offsite {
+.live-matches .side.won .who a {
   font-weight: 600;
 }
 
-.live-matches .side.lost .who button,
-.live-matches .side.lost .who .offsite {
+.live-matches .side.lost .who a {
   color: var(--text-secondary);
 }
 
@@ -293,9 +285,10 @@
 }
 
 @media (pointer: coarse) {
-  .live-matches .who button {
-    min-width: 0;
-    min-height: 32px;
+  /* The entry list's list floor, by the same means (TournamentPage.css). */
+  .live-matches .who a {
+    line-height: 24px;
+    padding-block: calc(16px - 0.55em);
   }
 
   .live-matches .tabs button {

@@ -84,10 +84,10 @@ test.describe('an entry route badge', () => {
   });
 
   test('looks like a badge, not like a third name', async ({ page }) => {
-    // The names beside it are buttons too, and their rule — no ground, link
+    // The names beside it were buttons too, and their rule — no ground, link
     // blue — once took the badge with them. It has to keep a ground of its own.
     const badge = page.locator('.entries .route').first();
-    const name = page.locator('.entries .who button:not(.route)').first();
+    const name = page.locator('.entries .who a').first();
     const look = (el: Element) => {
       const s = getComputedStyle(el);
       return { ground: s.backgroundColor, ink: s.color };
