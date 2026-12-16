@@ -7,6 +7,7 @@
     [139764,104781,"FIN",null,null],
     [155479,172745,"BRA",null,null],
     [161313,155663,"BRA",null,null],
+    [163501,146801,"BRA",null,null],
     [163834,142507,"FRA",null,null],
     [164576,148474,"CZE",null,null],
     [170281,201612,"UKR",null,null],
@@ -16,7 +17,8 @@
     [186538,153243,"ESP",null,null],
     [187570,166510,"BRA",null,null],
     [192301,141784,"CHN",null,null],
-    [202842,210161,"CHN",null,null]
+    [202842,210161,"CHN",null,null],
+    [204022,247330,"BRA",null,null]
   ],
   "players": {
     "104079": "Carolina Solberg Salgado",
@@ -26,12 +28,14 @@
     "139764": "Niina Ahtiainen",
     "141784": "Xinyi Xia",
     "142507": "Aline Chamereau",
+    "146801": "Victoria Lopes Pereira Tosta",
     "148474": "Marie-Sara Bercik",
     "150057": "Miki Ishii",
     "153243": "Tania Moreno Matveeva",
     "155479": "Verena Figueira de Oliveira",
     "155663": "Talita Calixto Simonetti",
     "161313": "Kyce Mikaele Martins Silva",
+    "163501": "Thamela Coradello Galil",
     "163834": "Clémence Vieira",
     "164576": "Marketa Svozilova",
     "166510": "Ana Carolina Dos Santos",
@@ -47,10 +51,13 @@
     "192301": "Xu Yan",
     "201612": "Sofiia Kurnikova",
     "202842": "Kadeliye Halaiti",
+    "204022": "Alessandra Rezende Jardim",
     "210161": "Siyu Qi",
-    "223022": "Anna Prokofieva"
+    "223022": "Anna Prokofieva",
+    "247330": "Gabriella De Souza Aranha Strazzeri"
   },
   "elsewhere": {
-    "166510": null
+    "166510": null,
+    "247330": null
   }
 }

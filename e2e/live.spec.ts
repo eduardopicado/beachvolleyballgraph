@@ -191,6 +191,28 @@ test.describe('live scores', () => {
     await expect(live.locator('.livebar')).not.toContainText('could not refresh');
   });
 
+  test('hold the scores’ place while VIS is asked, with no entry list in it', async ({ page }) => {
+    await page.clock.install({ time: midday(found!.opens) });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**://${VIS_HOST}/Vis2009/**`, async (route) => {
+      await held;
+      return route.fulfill({ status: 200, contentType: 'application/xml', body: RECORDING });
+    });
+    await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
+    const live = page.locator('.live-matches');
+    await expect(live.getByRole('heading', { name: 'Matches' })).toBeVisible();
+    await expect(live.locator('.livebar')).toHaveText('Asking FIVB for the scores…');
+    await expect(live).toHaveAttribute('aria-busy', 'true');
+    // The heading is drawn by the app, so the static copy, which has the
+    // list, is gone by now: none of the page's own.
+    await expect(page.locator('.entries')).toHaveCount(0);
+    release();
+    await expect(live.locator('.match')).toHaveCount(24);
+    await expect(live).not.toHaveAttribute('aria-busy');
+    await expect(page.locator('.live-matches')).toHaveCount(1);
+  });
+
   test('stop asking once every match is over', async ({ page }) => {
     await page.clock.install({ time: midday(found!.opens) });
     const over = RECORDING.replace(/Status="\d+"/g, 'Status="15"');

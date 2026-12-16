@@ -78,6 +78,32 @@ const readerDay = (now: Date) =>
 
 const courtLabel = (court: string | null) => (court === null ? null : court === 'CC' ? 'Centre court' : `Court ${court}`);
 
+/**
+ * The scores' place while VIS is asked for them: their heading and a line
+ * saying so, in the page's first frame.
+ *
+ * Before this the page drew its entry list until VIS answered, then put the
+ * matches above it and moved the list under a tab: everything under the
+ * header changed at once. Recorded on an iPad switching Itapema 2026 from
+ * women to men, the browser faded into the men's entry list, which held for
+ * 0.6 s before the page jumped. Now the matches open under a heading that was
+ * already there.
+ *
+ * Only the heading: no shapes standing in for matches, whose number and size
+ * are unknown until VIS answers. If it fails, the page falls back to the entry
+ * list, as it did before this existed.
+ */
+export function LiveMatchesWaiting() {
+  return (
+    <section className="live-matches" aria-label="Matches" aria-busy="true">
+      <h2>Matches</h2>
+      <p className="livebar">
+        <span>Asking FIVB for the scores…</span>
+      </p>
+    </section>
+  );
+}
+
 
 export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone(), entries }: Props) {
   const { data, updated, stale } = live;

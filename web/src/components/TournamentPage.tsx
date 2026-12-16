@@ -31,7 +31,7 @@ import { bandsOf } from '../lib/classification';
 import { hasEntryPoints, nextEntrySort, openingSort, sortEntries, type EntrySortKey } from '../lib/entrySort';
 import { useLive } from '../lib/useLive';
 import { useStateFor } from '../lib/useStateFor';
-import { LiveMatches } from './LiveMatches';
+import { LiveMatches, LiveMatchesWaiting } from './LiveMatches';
 import { PairSep } from './PairSep';
 import { placeOf, venueZone } from '../lib/venueTime';
 import { nameCarriesSeason } from '../../../shared/slug';
@@ -438,6 +438,7 @@ export function TournamentPage({
     return zone ? { zone, place: placeOf(name) } : null;
   }, [country, name]);
   const showLive = live.status === 'ready' && live.data.matches.length > 0;
+  const asking = live.status === 'loading';
   const links: PlayerLinks = { href: playerHref, onFollow: onFollowPlayer };
   const bands = useMemo(
     () => (state.status === 'ready' ? bandsOf(state.data.teams) : []),
@@ -517,7 +518,9 @@ export function TournamentPage({
         />
       )}
 
-      {entries && !showLive && <EntryList entries={entries} iso2Of={iso2Of} links={links} />}
+      {asking && <LiveMatchesWaiting />}
+
+      {entries && !showLive && !asking && <EntryList entries={entries} iso2Of={iso2Of} links={links} />}
 
       {!entries && state.status === 'loading' && (
         <p className="note">Loading the classification…</p>
