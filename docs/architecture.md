@@ -57,7 +57,8 @@ the placements a tournament's page had nothing to show but its entry list.
 VIS answers any origin, so the page of an event being played — and of one
 finished but not yet placed — asks it directly, one batched request a minute
 while the tab is visible and a match is still to be decided (`web/src/lib/live.ts`,
-`useLive.ts`). The entry list becomes the last of the scores' tabs. Nothing
+`useLive.ts`). While VIS is asked, the scores' heading holds their place; the
+entry list becomes the last of their tabs. Nothing
 it fetches is stored or published; if VIS does not answer, the page is what it
 was before, the entry list. The tests never reach
 VIS: `e2e/fixtures.ts` stubs it, and the live tests serve a recorded answer.
