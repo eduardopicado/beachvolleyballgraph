@@ -18,7 +18,8 @@
     [186538,153243,"ESP",null,null],
     [187570,166510,"BRA",null,null],
     [192301,141784,"CHN",null,null],
-    [202842,210161,"CHN",null,null]
+    [202842,210161,"CHN",null,null],
+    [204022,247330,"BRA",null,null]
   ],
   "players": {
     "104079": "Carolina Solberg Salgado",
@@ -53,10 +54,13 @@
     "192301": "Xu Yan",
     "201612": "Sofiia Kurnikova",
     "202842": "Kadeliye Halaiti",
+    "204022": "Alessandra Rezende Jardim",
     "210161": "Siyu Qi",
-    "223022": "Anna Prokofieva"
+    "223022": "Anna Prokofieva",
+    "247330": "Gabriella De Souza Aranha Strazzeri"
   },
   "elsewhere": {
-    "166510": null
+    "166510": null,
+    "247330": null
   }
 }
