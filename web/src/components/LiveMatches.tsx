@@ -49,9 +49,15 @@ interface Props {
   venue: { zone: string; place: string } | null;
   /** The reader's zone; the browser's own unless a test fixes one. */
   reader?: string | null;
+  /**
+   * The entry list, drawn as the last tab. Once there are matches it is the
+   * least of what the page has to show, and folded under them it closed every
+   * tab; as a tab it is one choice among the rest.
+   */
+  entries?: ReactNode;
 }
 
-type Tab = 'today' | Stage;
+type Tab = 'today' | Stage | 'entries';
 
 const STAGE_LABEL: Record<Stage, string> = { qualification: 'Qualification', pools: 'Pools', knockout: 'Knockout' };
 
@@ -72,7 +78,7 @@ const readerDay = (now: Date) =>
 const courtLabel = (court: string | null) => (court === null ? null : court === 'CC' ? 'Centre court' : `Court ${court}`);
 
 
-export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone() }: Props) {
+export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone(), entries }: Props) {
   const { data, updated, stale } = live;
   // Both ends known, or the venue's own clock as VIS gives it.
   const zones = venue && reader ? { venue, reader } : null;
@@ -108,7 +114,7 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
   const stages = (['qualification', 'pools', 'knockout'] as const).filter((s) =>
     data.matches.some((m) => stageByRound.get(m.round) === s),
   );
-  const tabs: Tab[] = [...(today ? (['today'] as const) : []), ...stages];
+  const tabs: Tab[] = [...(today ? (['today'] as const) : []), ...stages, ...(entries ? (['entries'] as const) : [])];
   const [tab, setTab] = useState<Tab>(tabs[0] ?? 'knockout');
 
   const playing = data.matches.filter((m) => stateOf(m.status).kind === 'live').length;
@@ -192,7 +198,9 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
   };
 
   let body: ReactNode;
-  if (tab === 'today' && today) {
+  if (tab === 'entries') {
+    body = entries;
+  } else if (tab === 'today' && today) {
     const list = data.matches.filter((m) => m.date === today).sort(byClock);
     const slots: [string, LiveMatch[]][] = [];
     for (const m of list) {
@@ -270,7 +278,13 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
         <div className="tabs" role="group" aria-label="Show">
           {tabs.map((t) => (
             <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-              {t === 'today' && today ? (today === readerDay(new Date()) ? 'Today' : dayLabel(today)) : STAGE_LABEL[t as Stage]}
+              {t === 'entries'
+                ? 'Entry list'
+                : t === 'today' && today
+                  ? today === readerDay(new Date())
+                    ? 'Today'
+                    : dayLabel(today)
+                  : STAGE_LABEL[t as Stage]}
             </button>
           ))}
         </div>

@@ -226,10 +226,13 @@ function EntryList({
   entries,
   iso2Of,
   onSelectPlayer,
+  inTab = false,
 }: {
   entries: Exclude<Props['entries'], null>;
   iso2Of: (federation: string) => string | null;
   onSelectPlayer: Props['onSelectPlayer'];
+  /** Under the live scores' "Entry list" tab, which names it already. */
+  inTab?: boolean;
 }) {
   // Per list: opening another tournament starts again in its opening order —
   // FIVB's once the list has points, by country until it does.
@@ -270,7 +273,7 @@ function EntryList({
 
   return (
     <section aria-label="Entry list" className="entries">
-      <h2>Entry list</h2>
+      {!inTab && <h2>Entry list</h2>}
       {ranked ? (
         <p className="blurb">
           Entry points decide who gets in, and technical points break their ties: # is each
@@ -484,6 +487,7 @@ export function TournamentPage({
           live={live}
           iso2Of={iso2Of}
           venue={venue}
+          entries={entries && <EntryList entries={entries} iso2Of={iso2Of} onSelectPlayer={onSelectPlayer} inTab />}
           nameOf={(id, federation) =>
             // Only a player the entry list names: the rest fall back to VIS's
             // own short name, unlinked, rather than to "Player 157546".
@@ -494,17 +498,7 @@ export function TournamentPage({
         />
       )}
 
-      {entries && showLive ? (
-        <details className="entries-fold">
-          <summary>
-            Who entered
-            {entries.status === 'ready' && ` · ${plural(entries.data.teams.length, 'team')}`}
-          </summary>
-          <EntryList entries={entries} iso2Of={iso2Of} onSelectPlayer={onSelectPlayer} />
-        </details>
-      ) : (
-        entries && <EntryList entries={entries} iso2Of={iso2Of} onSelectPlayer={onSelectPlayer} />
-      )}
+      {entries && !showLive && <EntryList entries={entries} iso2Of={iso2Of} onSelectPlayer={onSelectPlayer} />}
 
       {!entries && state.status === 'loading' && (
         <p className="note">Loading the classification…</p>
