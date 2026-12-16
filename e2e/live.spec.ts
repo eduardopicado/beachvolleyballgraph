@@ -141,12 +141,37 @@ test.describe('live scores', () => {
     await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
     await expect(page.locator('.live-matches .match').first()).toBeVisible();
     // The first answer names the pools; their rankings are asked for at once.
-    expect(asked).toHaveLength(2);
+    await expect.poll(() => asked.length).toBe(2);
     expect(asked[0]).not.toContain('GetBeachRoundRanking');
     expect(asked[1]!.match(/GetBeachRoundRanking/g)).toHaveLength(8);
     await page.clock.runFor(60_000);
     await expect.poll(() => asked.length).toBe(3);
     expect(asked[2]).toContain('GetBeachRoundRanking');
+  });
+
+  test('draw the matches from the first answer, before the pool rankings come', async ({ page }) => {
+    await page.clock.install({ time: midday(found!.opens) });
+    // The first answer as VIS gives it, with no rankings, which were not asked
+    // for; the request for them is held until the end.
+    const first = RECORDING.replace(/<BeachRoundRanking>[\s\S]*?<\/BeachRoundRanking>\s*/g, '');
+    expect(first, 'the recording changed shape; it has no rankings to leave out').not.toBe(RECORDING);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**://${VIS_HOST}/Vis2009/**`, async (route) => {
+      const request = decodeURIComponent(new URL(route.request().url()).searchParams.get('Request') ?? '');
+      if (request.includes('GetBeachRoundRanking')) await held;
+      return route.fulfill({ status: 200, contentType: 'application/xml', body: request.includes('GetBeachRoundRanking') ? RECORDING : first });
+    });
+    await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
+    const live = page.locator('.live-matches');
+    await expect(live.locator('.match')).toHaveCount(24);
+    await expect(page.locator('details.entries-fold')).toHaveCount(1);
+    await live.locator('.tabs button', { hasText: 'Pools' }).click();
+    await expect(live.locator('.pool')).toHaveCount(8);
+    await expect(live.locator('.pool table')).toHaveCount(0);
+    release();
+    await expect(live.locator('.pool table')).toHaveCount(8);
+    await expect(live.locator('.livebar')).not.toContainText('could not refresh');
   });
 
   test('stop asking once every match is over', async ({ page }) => {

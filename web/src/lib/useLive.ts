@@ -57,12 +57,24 @@ export function useLive(no: string | null): LiveState {
       if (document.visibilityState === 'hidden') return;
       last = Date.now();
       try {
+        const first = !held;
         let data = await ask(no, poolsOf(held), abort.signal);
-        // The first answer names the pools; their rankings come in a second
-        // request, once, and in the same one as everything else from then on.
-        if (!held && poolsOf(data).length > 0) data = await ask(no, poolsOf(data), abort.signal);
         held = data;
         setState({ status: 'ready', data, updated: new Date(), stale: false });
+        // The first answer names the pools; their rankings come in a second
+        // request, once, and in the same one as everything else from then on.
+        // The matches are drawn before it is sent rather than after it is
+        // answered: until then the page shows only the entry list, and waiting
+        // on both doubled that. VIS took 170 ms for each from a cloud machine
+        // on 15 December 2026, Itapema's men's draw; on the iPad recorded
+        // switching to that draw, the entry list held for 0.6 s. The tables
+        // arrive under a tab not being looked at: the page opens on the pools
+        // only when no match has a date and there is no qualification.
+        if (first && poolsOf(data).length > 0) {
+          data = await ask(no, poolsOf(data), abort.signal);
+          held = data;
+          setState({ status: 'ready', data, updated: new Date(), stale: false });
+        }
       } catch {
         if (abort.signal.aborted) return;
         setState((was) => (was.status === 'ready' ? { ...was, stale: true } : { status: 'failed' }));
