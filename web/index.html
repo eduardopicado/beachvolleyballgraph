@@ -4,6 +4,70 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!--
+      A copy of a page kept from before a deploy, in a tab Safari brings back
+      or in a cache, asks for scripts the deploy has deleted: every build
+      names its files anew, and the host keeps only the latest build. Nothing
+      runs, and the reader is left with the page's plain summary and no clue
+      why — seen on a phone the morning after a deploy.
+
+      So on the first script or stylesheet of the site's own that fails, the
+      page is asked for again, bypassing the cache. If what the server sends
+      no longer loads this copy's entry script, this copy is out of date and
+      reloads, once per entry script a tab. If it still does, the failure is
+      something else (a dropped connection, a broken build), and reloading
+      would not help: the page is left as it is. A failed import of a later
+      part of the app (Vite's `vite:preloadError`) is the same case.
+
+      First in the head, so it listens before the first script tag is read.
+      Copied into /about/ and 404.html with the icons below. No "<" inside:
+      that copy matches the script by its text up to the next tag.
+    -->
+    <script id="stale-page">
+      (function () {
+        var asked = false;
+        function check(failed) {
+          if (asked) return;
+          asked = true;
+          var entry = document.querySelector('script[type="module"][src]');
+          var path = new URL(entry ? entry.src : failed, location.href).pathname;
+          var key = 'reloaded-for:' + path;
+          try {
+            if (sessionStorage.getItem(key)) return;
+          } catch (e) {
+            return;
+          }
+          fetch(location.href, { cache: 'no-cache' })
+            .then(function (r) {
+              return r.ok ? r.text() : null;
+            })
+            .then(
+              function (html) {
+                if (html === null || html.indexOf(path) !== -1) return;
+                try {
+                  sessionStorage.setItem(key, '1');
+                } catch (e) {
+                  return;
+                }
+                location.reload();
+              },
+              function () {},
+            );
+        }
+        addEventListener(
+          'error',
+          function (e) {
+            var t = e.target;
+            var url = t && t.tagName === 'SCRIPT' ? t.src : t && t.tagName === 'LINK' ? t.href : '';
+            if (url && url.indexOf('/assets/') !== -1) check(url);
+          },
+          true,
+        );
+        addEventListener('vite:preloadError', function () {
+          check(location.href);
+        });
+      })();
+    </script>
+    <!--
       Description, canonical, Open Graph and JSON-LD are injected per page by
       ingest/prerender.ts at build time, then kept in sync client-side by
       App.tsx. Do not add them here — every prerendered page would carry two.

@@ -295,6 +295,13 @@ hosts cannot both publish. Both end with the same check
 (`.github/actions/verify-live`): the address that was published serves this
 build's data and bundle, or the run fails.
 
+**A deploy deletes the previous build's scripts.** Each build names its files
+anew and the host keeps only the latest, so a copy of a page kept from before
+— a tab Safari brings back, a cache — asks for files that are gone and stays
+its plain prerendered summary. The first script in every page's head
+(`#stale-page` in `web/index.html`) catches the failed load, asks for the page
+again, and reloads if the current page loads a different entry script.
+
 This used to be a second workflow, `deploy-cloudflare.yml`, with no gate
 against `deploy.yml` and a pipeline of its own that had drifted. It never
 committed the refreshed data — so with it live, the data in git would have
