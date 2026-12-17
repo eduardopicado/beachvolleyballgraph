@@ -58,7 +58,7 @@ for (const [kind, slug, file] of [
 
 test('without the facts, the page fetches the index and draws the same page', async ({ page }) => {
   const main = page.locator('.tournament-page');
-  const firstPlayer = main.locator('button', { hasText: /\S/ }).filter({ hasNotText: /^(Men|Women)$/ }).first();
+  const firstPlayer = main.locator('.bands .pair a').first();
 
   /** Everything the reader sees, flags included, and where the first name leads. */
   const capture = async () => {

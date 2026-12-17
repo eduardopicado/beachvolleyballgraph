@@ -279,7 +279,7 @@ test.describe('closing a profile opened from elsewhere', () => {
 
     // The classification is client-rendered — see withdrawn.spec.ts — so wait
     // for a real name link rather than the prerendered podium summary.
-    const link = page.locator('.bands .pair button').first();
+    const link = page.locator('.bands .pair a').first();
     await expect(link).toBeVisible();
     const name = (await link.textContent())!.trim();
     await link.click();
@@ -297,7 +297,7 @@ test.describe('closing a profile opened from elsewhere', () => {
     await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
     const tournamentUrl = page.url();
 
-    await page.locator('.bands .pair button').first().click();
+    await page.locator('.bands .pair a').first().click();
     await expect(page.locator('.player-card')).toBeVisible();
 
     await page.keyboard.press('Escape');
@@ -323,7 +323,7 @@ test.describe('closing a profile opened from elsewhere', () => {
       if (frame === page.mainFrame()) paths.push(new URL(frame.url()).pathname);
     });
 
-    await page.locator('.bands .pair button').first().click();
+    await page.locator('.bands .pair a').first().click();
     // Off to the player's graph, and straight back.
     await expect.poll(() => paths.some((p) => p !== tournament)).toBe(true);
     await expect.poll(() => paths.at(-1)).toBe(tournament);
@@ -337,7 +337,7 @@ test.describe('closing a profile opened from elsewhere', () => {
     // are rather than walk them out of the app.
     await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
 
-    await page.locator('.bands .pair button').first().click();
+    await page.locator('.bands .pair a').first().click();
     await expect(page.locator('.player-card')).toBeVisible();
     const graphUrl = page.url();
     const arrivedId = new URL(graphUrl).searchParams.get('player');

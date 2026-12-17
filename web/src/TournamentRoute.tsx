@@ -259,17 +259,21 @@ export default function TournamentRoute({ slug }: { slug: string }) {
         ) : undefined
       }
       editionHref={(slug) => tournamentPath(BASE, slug)}
-      onSelectPlayer={(id, slice) => {
-        // A full navigation rather than client-side state: the graph lives in
-        // `App`, which is not mounted here, and its page is prerendered.
+      playerHref={(id, slice) => {
+        // A plain link to another page rather than client-side state: the
+        // graph lives in `App`, which is not mounted here, and its page is
+        // prerendered. A link rather than a button that sets `location`, too:
+        // it wraps as text does, and a reader can open it in a new tab.
         const country = found.federation(slice.country);
-        if (!country) return;
+        if (!country) return null;
         // The way back, for the card at the other end: the address carries
-        // where the reader came from, and the heading goes along beside it
-        // (lib/cameFrom.ts).
-        rememberLabel(slug, nameCarriesSeason(found.name, found.season) ? found.name : `${found.name} ${found.season}`);
-        location.href = `${BASE}${sliceSlug(country[0], slice.gender)}/?player=${id}&${FROM_PARAM}=${slug}`;
+        // where the reader came from…
+        return `${BASE}${sliceSlug(country[0], slice.gender)}/?player=${id}&${FROM_PARAM}=${slug}`;
       }}
+      onFollowPlayer={() =>
+        // …and the heading goes along beside it (lib/cameFrom.ts).
+        rememberLabel(slug, nameCarriesSeason(found.name, found.season) ? found.name : `${found.name} ${found.season}`)
+      }
     />
   );
 }

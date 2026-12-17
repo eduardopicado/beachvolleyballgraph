@@ -32,6 +32,7 @@ import { hasEntryPoints, nextEntrySort, openingSort, sortEntries, type EntrySort
 import { useLive } from '../lib/useLive';
 import { useStateFor } from '../lib/useStateFor';
 import { LiveMatches, LiveMatchesWaiting } from './LiveMatches';
+import { PairSep } from './PairSep';
 import { placeOf, venueZone } from '../lib/venueTime';
 import { nameCarriesSeason } from '../../../shared/slug';
 import {
@@ -57,6 +58,14 @@ export interface TournamentPageData {
   end: Date | null;
 }
 
+type PlayerHref = (id: number, slice: { country: string; gender: Gender }) => string | null;
+
+/** A player's name as a link: where it goes, and what to do on the way. */
+interface PlayerLinks {
+  href: PlayerHref;
+  onFollow: () => void;
+}
+
 interface Props {
   tournament: TournamentPageData;
   state:
@@ -65,8 +74,13 @@ interface Props {
     | { status: 'failed' };
   /** Federation code -> ISO-2, for the flags on each team row. */
   iso2Of: (federation: string) => string | null;
-  /** Opens a player on the slice they are published under. */
-  onSelectPlayer: (id: number, slice: { country: string; gender: Gender }) => void;
+  /**
+   * The address of a player's card on the slice they are published under, or
+   * null when that slice's country is not one the site knows.
+   */
+  playerHref: PlayerHref;
+  /** As a reader follows one of those addresses away from this page. */
+  onFollowPlayer: () => void;
   /**
    * The index, filtered to this event's own season and draw — the page this
    * one actually sits in.
@@ -200,21 +214,24 @@ function entrantName(
   file: EntriesFile,
   id: number,
   federation: string,
-  onSelectPlayer: Props['onSelectPlayer'],
+  links: PlayerLinks,
   label: string,
 ): ReactNode {
   const to = fieldPlayerSlice(file, id, federation);
-  if (to) {
+  const href = to && links.href(id, to);
+  if (href) {
     return (
-      <button type="button" onClick={() => onSelectPlayer(id, to)}>
+      <a href={href} onClick={links.onFollow}>
         {label}
-      </button>
+      </a>
     );
   }
   return (
     <a className="offsite" href={playerProfileUrl(id)} target="_blank" rel="noopener noreferrer">
       {label}
-      <span aria-hidden="true"> ↗</span>
+      {/* Joined to the last word, so a name that wraps never leaves its
+          arrow alone on the next line. */}
+      <span aria-hidden="true">{'\u00a0↗'}</span>
       {/* The arrow carries the meaning visually and nothing carries it
           otherwise, so a reader who cannot see it is told in words. */}
       <span className="sr-only"> — FIVB profile, opens in a new tab</span>
@@ -225,12 +242,12 @@ function entrantName(
 function EntryList({
   entries,
   iso2Of,
-  onSelectPlayer,
+  links,
   inTab = false,
 }: {
   entries: Exclude<Props['entries'], null>;
   iso2Of: (federation: string) => string | null;
-  onSelectPlayer: Props['onSelectPlayer'];
+  links: PlayerLinks;
   /** Under the live scores' "Entry list" tab, which names it already. */
   inTab?: boolean;
 }) {
@@ -246,12 +263,12 @@ function EntryList({
   const { teams, withdrawn, players } = entries.data;
 
   const name = (id: number, federation: string) =>
-    entrantName(entries.data, id, federation, onSelectPlayer, players[id] ?? `Player ${id}`);
+    entrantName(entries.data, id, federation, links, players[id] ?? `Player ${id}`);
 
   const pair = (a: number, b: number, federation: string) => (
     <>
       {name(a, federation)}
-      <span className="sep"> / </span>
+      <PairSep />
       {name(b, federation)}
     </>
   );
@@ -403,7 +420,8 @@ export function TournamentPage({
   tournament,
   state,
   iso2Of,
-  onSelectPlayer,
+  playerHref,
+  onFollowPlayer,
   indexHref,
   counterpart,
   entries,
@@ -421,6 +439,7 @@ export function TournamentPage({
   }, [country, name]);
   const showLive = live.status === 'ready' && live.data.matches.length > 0;
   const asking = live.status === 'loading';
+  const links: PlayerLinks = { href: playerHref, onFollow: onFollowPlayer };
   const bands = useMemo(
     () => (state.status === 'ready' ? bandsOf(state.data.teams) : []),
     [state],
@@ -488,12 +507,12 @@ export function TournamentPage({
           live={live}
           iso2Of={iso2Of}
           venue={venue}
-          entries={entries && <EntryList entries={entries} iso2Of={iso2Of} onSelectPlayer={onSelectPlayer} inTab />}
+          entries={entries && <EntryList entries={entries} iso2Of={iso2Of} links={links} inTab />}
           nameOf={(id, federation) =>
             // Only a player the entry list names: the rest fall back to VIS's
             // own short name, unlinked, rather than to "Player 157546".
             entries?.status === 'ready' && entries.data.players[id]
-              ? entrantName(entries.data, id, federation, onSelectPlayer, entries.data.players[id])
+              ? entrantName(entries.data, id, federation, links, entries.data.players[id])
               : null
           }
         />
@@ -501,7 +520,7 @@ export function TournamentPage({
 
       {asking && <LiveMatchesWaiting />}
 
-      {entries && !showLive && !asking && <EntryList entries={entries} iso2Of={iso2Of} onSelectPlayer={onSelectPlayer} />}
+      {entries && !showLive && !asking && <EntryList entries={entries} iso2Of={iso2Of} links={links} />}
 
       {!entries && state.status === 'loading' && (
         <p className="note">Loading the classification…</p>
@@ -547,13 +566,14 @@ export function TournamentPage({
                               // held too few players to publish one. Plain
                               // text rather than a link to an empty country.
                               const to = fieldPlayerSlice(state.data, id, federation);
+                              const href = to && playerHref(id, to);
                               return (
                                 <span key={id}>
-                                  {at === 1 && <span className="sep"> / </span>}
-                                  {to ? (
-                                    <button type="button" onClick={() => onSelectPlayer(id, to)}>
+                                  {at === 1 && <PairSep />}
+                                  {href ? (
+                                    <a href={href} onClick={onFollowPlayer}>
                                       {player}
-                                    </button>
+                                    </a>
                                   ) : (
                                     <span className="unlinked">{player}</span>
                                   )}

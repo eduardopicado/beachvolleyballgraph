@@ -18,9 +18,12 @@
  * by their own boxes (see `hitTest` in PartnershipGraph.tsx).
  */
 
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, graph } from './fixtures.js';
-import { sliceSlug } from '../shared/slug.js';
+import { test, expect, graph, tournamentIndex } from './fixtures.js';
+import { sliceSlug, tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
+import type { Gender } from '../shared/schema.js';
 
 const CONTROL = 44;
 const LIST = 32;
@@ -29,14 +32,12 @@ const LIST = 32;
 const LIST_LINKS = [
   '.player-card .events button.name',
   '.tournament-panel .pair button',
-  '.tournament-page .pair button',
-  '.tournament-page .entries .who button',
-  '.tournament-page .entries .who .offsite',
+  '.tournament-page .pair a',
+  '.tournament-page .entries .who a',
   // The entry-route badge, one per row in the same long list as the names.
   '.tournament-page .entries .who .route',
   // The same names in the live matches above the entry list.
-  '.live-matches .who button',
-  '.live-matches .who .offsite',
+  '.live-matches .who a',
   '.tournament-page .edition a.year',
   '.tournament-index td.what a',
   '.records-page .who a',
@@ -61,9 +62,15 @@ async function tooSmall(page: Page): Promise<Small[]> {
         const box = el.getBoundingClientRect();
         if (box.width === 0 || box.height === 0) continue;
 
-        // A link inside a sentence: sized by the text around it.
+        const inList = el.matches(LIST_LINKS);
+
+        // A link inside a sentence: sized by the text around it. Not a name
+        // in a list, which is inline text too but is still a target of its
+        // own: a classification's team row is an `li` with a federation and
+        // two names in it, and would otherwise pass for a sentence.
         const block = el.closest('p, dd, li, footer');
         const inSentence =
+          !inList &&
           el.tagName === 'A' &&
           getComputedStyle(el).display === 'inline' &&
           block !== null &&
@@ -80,7 +87,6 @@ async function tooSmall(page: Page): Promise<Small[]> {
         const width = Math.round(box.width + Math.max(0, reach.x));
         const height = Math.round(box.height + Math.max(0, reach.y));
 
-        const inList = el.matches(LIST_LINKS);
         const floor = inList ? LIST : CONTROL;
         // Width is held only for a control: a link is as wide as its words.
         const narrow = !inList && el.tagName === 'BUTTON' && width < floor;
@@ -100,6 +106,29 @@ async function tooSmall(page: Page): Promise<Small[]> {
 }
 
 const top = () => [...graph('BRA', 'W').nodes].sort((a, b) => b.tournaments - a.tournaments)[0]!;
+
+/** The page of the first published entry list with a team on it. */
+function entryList(): string | null {
+  const dir = path.resolve(import.meta.dirname, '../web/public/v1/entries');
+  if (!existsSync(dir)) return null;
+  const all = Object.values(tournamentIndex()).filter((row): row is NonNullable<typeof row> => row !== null);
+  // Over every tournament, as the prerenderer does: a slug computed over a
+  // subset can name an address that was never written.
+  const slugs = tournamentSlugs(all, (t) => ({
+    name: t[0] as string,
+    season: t[1] as number,
+    gender: t[8] as Gender,
+    code: t[4] as string,
+  }));
+  const byCode = new Map<string, string>();
+  for (const [t, slug] of slugs) byCode.set(t[4] as string, slug);
+  for (const file of readdirSync(dir).sort()) {
+    const slug = byCode.get(file.replace(/\.json$/, ''));
+    const { teams } = JSON.parse(readFileSync(path.join(dir, file), 'utf8')) as { teams: unknown[] };
+    if (slug && teams.length > 0) return `./${TOURNAMENT_PREFIX}/${slug}/`;
+  }
+  return null;
+}
 const slice = () => sliceSlug('Brazil', 'W');
 
 async function openTimeline(page: Page) {
@@ -151,6 +180,16 @@ test.describe('on a touch screen', () => {
     await first.click();
     await expect(page.locator('.tournament-page h1')).toBeVisible();
     await page.waitForLoadState('networkidle');
+    expect(await tooSmall(page)).toEqual([]);
+  });
+
+  test('an entry list', async ({ page }) => {
+    // The tournament page above is whichever the index lists first: on 16
+    // December 2026 a played event, with a classification and no entry list.
+    const at = entryList();
+    test.skip(!at, 'no published entry list has a team on it');
+    await page.goto(at!);
+    await expect(page.locator('.tournament-page .entries .who a').first()).toBeVisible();
     expect(await tooSmall(page)).toEqual([]);
   });
 
