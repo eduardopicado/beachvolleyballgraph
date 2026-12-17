@@ -68,6 +68,7 @@
     [199048,204381,"BRA",null,null],
     [202842,210161,"CHN",null,null],
     [203298,157946,"USA",null,null],
+    [204022,247330,"BRA",null,null],
     [223696,179515,"POL",null,null]
   ],
   "players": {
@@ -196,6 +197,7 @@
     "201612": "Sofiia Kurnikova",
     "202842": "Kadeliye Halaiti",
     "203298": "Abby Van Winkle",
+    "204022": "Alessandra Rezende Jardim",
     "204381": "Geovania de Lima Soares",
     "206894": "Madison Shields",
     "209692": "Chloe Loreen",
@@ -204,9 +206,11 @@
     "213393": "Benthe Essink",
     "222998": "Audrey Koenig",
     "223696": "Zuzanna Michalska",
-    "247306": "Julia Polek"
+    "247306": "Julia Polek",
+    "247330": "Gabriella De Souza Aranha Strazzeri"
   },
   "elsewhere": {
-    "247306": null
+    "247306": null,
+    "247330": null
   }
 }

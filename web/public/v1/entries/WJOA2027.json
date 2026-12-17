@@ -3,6 +3,7 @@
   "gender": "W",
   "teams": [
     [104079,132686,"BRA",null,null],
+    [132824,162690,"LTU",null,null],
     [135488,169390,"LTU",null,null],
     [139764,104781,"FIN",null,null],
     [147073,139087,"BRA",null,null],
@@ -25,6 +26,7 @@
     "104079": "Carolina Solberg Salgado",
     "104781": "Taru Lahti-Liukkonen",
     "132686": "Rebecca Cavalcante Barbosa Silva",
+    "132824": "Ieva Dumbauskaite",
     "135488": "Monika Paulikiene",
     "139087": "Eduarda Santos Lisboa",
     "139764": "Niina Ahtiainen",
@@ -38,6 +40,7 @@
     "155479": "Verena Figueira de Oliveira",
     "155663": "Talita Calixto Simonetti",
     "161313": "Kyce Mikaele Martins Silva",
+    "162690": "Gerda Grudzinskaite",
     "163501": "Thamela Coradello Galil",
     "163834": "Clémence Vieira",
     "164576": "Marketa Svozilova",

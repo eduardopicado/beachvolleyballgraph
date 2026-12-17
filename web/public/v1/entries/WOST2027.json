@@ -2,6 +2,7 @@
   "code": "WOST2027",
   "gender": "W",
   "teams": [
+    [132824,162690,"LTU",null,null],
     [135488,169390,"LTU",null,null],
     [139764,104781,"FIN",null,null],
     [182240,182239,"CZE",null,null],
@@ -10,10 +11,12 @@
   ],
   "players": {
     "104781": "Taru Lahti-Liukkonen",
+    "132824": "Ieva Dumbauskaite",
     "135488": "Monika Paulikiene",
     "139764": "Niina Ahtiainen",
     "150057": "Miki Ishii",
     "153243": "Tania Moreno Matveeva",
+    "162690": "Gerda Grudzinskaite",
     "169390": "Aine Raupelyte",
     "182239": "Anna Pavelková",
     "182240": "Katerina Pavelková",
