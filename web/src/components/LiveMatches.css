@@ -96,7 +96,10 @@
   color: var(--text-muted);
 }
 
-.live-matches ol {
+/* The match lists only: a finished event's classification is drawn inside
+   this section too, under its tab, and its own list must not take this gap. */
+.live-matches .slot > ol,
+.live-matches .pool > ol {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -294,4 +297,15 @@
   .live-matches .tabs button {
     min-height: 44px;
   }
+}
+
+/* A finished event: the tabs first, where the scores' heading and bar are on a
+   live page, so the classification under the first tab sits where it always
+   sat, one row lower. */
+.live-matches.results {
+  margin-top: 0;
+}
+
+.live-matches.results .livebar {
+  margin-top: 8px;
 }
