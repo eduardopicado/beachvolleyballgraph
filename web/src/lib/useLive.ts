@@ -11,6 +11,13 @@
  * not current, and the next minute tries again. Only a first load that fails
  * shows as failed, and the page then draws exactly what it drew before this
  * existed: the entry list.
+ *
+ * **Once, for a finished event.** Its page shows its matches beside the
+ * classification, and they will not change, so it asks once and never again —
+ * even where VIS still holds a match it never marked over. 29 of the 1,222
+ * finished events with matches in VIS have one, counted on 18 December 2026;
+ * waiting for those to finish would ask every minute for as long as the page
+ * stayed open.
  */
 
 import { useEffect } from 'react';
@@ -35,8 +42,11 @@ async function ask(no: string, pools: string[], signal: AbortSignal): Promise<Li
   return parseLive(await response.text(), pools);
 }
 
-/** `no` is VIS's tournament number, or null for a page that shows no live scores. */
-export function useLive(no: string | null): LiveState {
+/**
+ * `no` is VIS's tournament number, or null for a page that shows no live
+ * scores. `once` asks for a finished event's matches and stops there.
+ */
+export function useLive(no: string | null, once = false): LiveState {
   // Per tournament: another page starts again from loading, never from the last one's scores.
   const [state, setState] = useStateFor<string | null, LiveState>(no, (n) => (n ? { status: 'loading' } : { status: 'off' }));
 
@@ -49,7 +59,7 @@ export function useLive(no: string | null): LiveState {
 
     const schedule = () => {
       clearTimeout(timer);
-      if (held && !unfinished(held.matches)) return;
+      if (once || (held && !unfinished(held.matches))) return;
       timer = setTimeout(() => void load(), REFRESH_MS);
     };
 
@@ -84,7 +94,7 @@ export function useLive(no: string | null): LiveState {
 
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      if (Date.now() - last >= REFRESH_MS && (!held || unfinished(held.matches))) void load();
+      if (Date.now() - last >= REFRESH_MS && (!held || (!once && unfinished(held.matches)))) void load();
     };
 
     void load();
@@ -94,7 +104,7 @@ export function useLive(no: string | null): LiveState {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [no, setState]);
+  }, [no, once, setState]);
 
   return state;
 }

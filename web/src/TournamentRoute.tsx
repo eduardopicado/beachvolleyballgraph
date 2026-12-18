@@ -41,6 +41,7 @@ import { indexPath, paramsFor } from './lib/indexRoute';
 import { buildIndex, drawCounterpart } from './lib/tournamentIndex';
 import { useClassification } from './lib/useClassification';
 import { useEntries } from './lib/useEntries';
+import { FIRST_MATCH_SEASON } from './lib/live';
 import { TournamentPage, type TournamentPageData } from './components/TournamentPage';
 
 const BASE = import.meta.env.BASE_URL;
@@ -185,6 +186,8 @@ export default function TournamentRoute({ slug }: { slug: string }) {
   const [opened] = useState(() => new Date());
   const phase = found ? phaseOf(found.played, found.start, found.end, opened) : null;
   const liveNo = found?.no && (phase === 'being-played' || phase === 'results-due') ? found.no : null;
+  // And a finished event's matches, once, from the first season VIS has any.
+  const finishedNo = found?.no && phase === 'result' && found.season >= FIRST_MATCH_SEASON ? found.no : null;
 
   if (failed) {
     return (
@@ -249,6 +252,7 @@ export default function TournamentRoute({ slug }: { slug: string }) {
       series={series}
       code={found.code}
       liveNo={liveNo}
+      finishedNo={finishedNo}
       photos={
         // Only from the facts: the prerenderer counts the photo file, so a
         // page without one never asks for it.

@@ -108,9 +108,15 @@ interface Props {
   code: string;
   /**
    * VIS's number for an event being played, whose page then shows its matches
-   * live (`useLive`); null for every other page, which asks VIS nothing.
+   * live (`useLive`); null for every other page.
    */
   liveNo?: string | null;
+  /**
+   * VIS's number for a finished event, whose matches are asked for once and
+   * drawn as tabs beside its classification; null for an event VIS holds no
+   * matches of (`FIRST_MATCH_SEASON`).
+   */
+  finishedNo?: string | null;
   /**
    * FIVB's photographs, as a strip between the heading and the results. Only
    * ever set by a build with tournament photos switched on (see
@@ -430,20 +436,94 @@ export function TournamentPage({
   code,
   photos,
   liveNo = null,
+  finishedNo = null,
 }: Props) {
   const { name, season, tier, level, gender, country, start, end } = tournament;
-  const live = useLive(liveNo);
+  const finished = !liveNo && finishedNo !== null;
+  const live = useLive(liveNo ?? finishedNo, finished);
   const venue = useMemo(() => {
     const zone = venueZone(country, name);
     return zone ? { zone, place: placeOf(name) } : null;
   }, [country, name]);
-  const showLive = live.status === 'ready' && live.data.matches.length > 0;
-  const asking = live.status === 'loading';
+  const showLive = !finished && live.status === 'ready' && live.data.matches.length > 0;
+  // A finished event's page draws its classification while VIS is asked, as
+  // it always did, and puts the tabs over it once there are matches to show.
+  const showFinished = finished && live.status === 'ready' && live.data.matches.length > 0;
+  const asking = !finished && live.status === 'loading';
   const links: PlayerLinks = { href: playerHref, onFollow: onFollowPlayer };
   const bands = useMemo(
     () => (state.status === 'ready' ? bandsOf(state.data.teams) : []),
     [state],
   );
+
+  /**
+   * A player as the classification names them: a link to their page, or plain
+   * text for one with no page — their slice held too few players to publish
+   * one, and a link to an empty country helps nobody. Null for a player the
+   * classification does not name, whom a match card then calls by VIS's name.
+   */
+  const classifiedName = (id: number, federation: string): ReactNode | null => {
+    if (state.status !== 'ready') return null;
+    const player = state.data.players[id];
+    if (!player) return null;
+    const to = fieldPlayerSlice(state.data, id, federation);
+    const href = to && playerHref(id, to);
+    return href ? (
+      <a href={href} onClick={onFollowPlayer}>
+        {player}
+      </a>
+    ) : (
+      <span className="unlinked">{player}</span>
+    );
+  };
+
+  const classification = (inTab: boolean) =>
+    state.status === 'ready' && (
+          <section aria-label="Final classification">
+            {/* Named by the tab over it on a finished event's page; still a heading to a screen reader. */}
+            <h2 className={inTab ? 'sr-only' : undefined}>Final classification</h2>
+            <ol className="bands">
+              {bands.map(([rank, teams]) => {
+                const finish = formatFinish(rank);
+                const medal = medalFor(rank);
+                return (
+                  <li key={rank} className={medal ? 'band podium' : 'band'}>
+                    <p className="place">
+                      {medal && (
+                        <span className="medal" aria-hidden="true">
+                          {medal}
+                        </span>
+                      )}
+                      <span aria-hidden="true">{rank > 0 ? ordinal(rank) : finish.text}</span>
+                      <span className="sr-only">{finish.label}</span>
+                    </p>
+                    <ul className="teams">
+                      {teams.map(([, a, b, federation]) => {
+                        const iso2 = iso2Of(federation);
+                        return (
+                          <li key={`${a}-${b}`} className="team">
+                            <span className="fed">
+                              <span aria-hidden="true">{flagEmoji(iso2, federation)}</span>{' '}
+                              {federation}
+                            </span>
+                            <span className="pair">
+                              {[a, b].map((id, at) => (
+                                <span key={id}>
+                                  {at === 1 && <PairSep />}
+                                  {classifiedName(id, federation) ?? <span className="unlinked">{`Player ${id}`}</span>}
+                                </span>
+                              ))}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+    );
 
   const badge = TIER_BADGE[tier] ?? level;
   const where = countryName(country);
@@ -532,65 +612,22 @@ export function TournamentPage({
         <p className="note">FIVB publishes no placements for this tournament.</p>
       )}
 
-      {!entries && state.status === 'ready' && bands.length > 0 && (
-        <section aria-label="Final classification">
-          <h2>Final classification</h2>
-          <ol className="bands">
-            {bands.map(([rank, teams]) => {
-              const finish = formatFinish(rank);
-              const medal = medalFor(rank);
-              return (
-                <li key={rank} className={medal ? 'band podium' : 'band'}>
-                  <p className="place">
-                    {medal && (
-                      <span className="medal" aria-hidden="true">
-                        {medal}
-                      </span>
-                    )}
-                    <span aria-hidden="true">{rank > 0 ? ordinal(rank) : finish.text}</span>
-                    <span className="sr-only">{finish.label}</span>
-                  </p>
-                  <ul className="teams">
-                    {teams.map(([, a, b, federation]) => {
-                      const iso2 = iso2Of(federation);
-                      return (
-                        <li key={`${a}-${b}`} className="team">
-                          <span className="fed">
-                            <span aria-hidden="true">{flagEmoji(iso2, federation)}</span>{' '}
-                            {federation}
-                          </span>
-                          <span className="pair">
-                            {[a, b].map((id, at) => {
-                              const player = state.data.players[id] ?? `Player ${id}`;
-                              // Null for a player with no page: their slice
-                              // held too few players to publish one. Plain
-                              // text rather than a link to an empty country.
-                              const to = fieldPlayerSlice(state.data, id, federation);
-                              const href = to && playerHref(id, to);
-                              return (
-                                <span key={id}>
-                                  {at === 1 && <PairSep />}
-                                  {href ? (
-                                    <a href={href} onClick={onFollowPlayer}>
-                                      {player}
-                                    </a>
-                                  ) : (
-                                    <span className="unlinked">{player}</span>
-                                  )}
-                                </span>
-                              );
-                            })}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      )}
+      {!entries &&
+        state.status === 'ready' &&
+        bands.length > 0 &&
+        (showFinished && live.status === 'ready' ? (
+          <LiveMatches
+            live={live}
+            iso2Of={iso2Of}
+            venue={venue}
+            // The venue's times: a record of when it was played, not a session to follow.
+            reader={null}
+            nameOf={classifiedName}
+            finished={{ classification: classification(true) }}
+          />
+        ) : (
+          classification(false)
+        ))}
 
       {series.map((s) => (
         <section key={s.slug} className="editions" aria-label={`${s.name}: every edition`}>

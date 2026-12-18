@@ -37,7 +37,7 @@ flowchart LR
   DATA -->|reads| PRE
   DATA -->|fetch| APP
   PRE -->|hydrates into| APP
-  VIS -.->|live scores, one event being played| APP
+  VIS -.->|matches: an event being played, or a finished one once| APP
 
   style DATA fill:#e8f0fe,stroke:#4285f4
 ```
@@ -51,7 +51,7 @@ everything it calls) imports nothing from `web/src/`; only the prerenderer
 and `ingest/announce.ts` do, because they render or link to the app's own
 pages and must agree with it about which exist.
 
-**One exception reads VIS at run time: the scores of an event being played.**
+**One exception reads VIS at run time: matches, of an event being played and of one finished.**
 They change by the minute and the archive by the day, and until FIVB writes
 the placements a tournament's page had nothing to show but its entry list.
 VIS answers any origin, so the page of an event being played — and of one
@@ -62,6 +62,15 @@ entry list becomes the last of their tabs. Nothing
 it fetches is stored or published; if VIS does not answer, the page is what it
 was before, the entry list. The tests never reach
 VIS: `e2e/fixtures.ts` stubs it, and the live tests serve a recorded answer.
+
+A finished event's page asks the same question once. Its classification stays
+what the prerenderer wrote and what the page opens on; when VIS answers with
+matches, the classification becomes the first of their tabs, and the
+knockout, pools and qualification follow it. Only from 2005, the first season
+VIS holds a match of (`FIRST_MATCH_SEASON` in `live.ts`); an earlier page asks
+nothing. Asked once rather than until every match is over, because VIS still
+holds unfinished matches of 29 finished events, 26 of them from 2015 to 2017
+(counted on 18 December 2026).
 
 VIS gives match times as the venue's clock and nothing that reliably says
 which zone that is, so the venue's zone comes from a table in the app

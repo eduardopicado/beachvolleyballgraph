@@ -22,6 +22,15 @@
 
 export const VIS_URL = 'https://www.fivb.org/Vis2009/XmlRequest.asmx';
 
+/**
+ * The first season VIS holds a match of, for a finished event's page, which
+ * asks VIS for its matches once (lib/useLive.ts). Counted on 18 December 2026
+ * over the 1,616 events the archive has a classification for: none of the 337
+ * before 2005 has a match in VIS, 3 of the 60 in 2005 do, and all 1,219 from
+ * 2006 on. An event before this asks nothing and keeps the page it had.
+ */
+export const FIRST_MATCH_SEASON = 2005;
+
 /** A round as VIS has it: "Pool A", "Round of 24", "Round 1" of qualification. */
 export interface LiveRound {
   no: string;

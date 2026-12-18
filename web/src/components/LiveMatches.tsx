@@ -20,6 +20,15 @@
  * the thing being followed — and a match that falls on another day where the
  * reader is says which.
  *
+ * **A finished event** shows the same matches under other rules
+ * (`finished`). Its classification is the first tab and the one the page opens
+ * on, so a reader who came for the placements sees what they always saw; the
+ * stages follow it latest first, from the final back to the qualification.
+ * Chosen from a mockup over the matches under the classification, which on a
+ * phone started 2,011 px down Hamburg 2025's men's page, under 32 teams, with
+ * nothing at the top saying they were there. No "Today": the event is a
+ * record, not a session being followed, so its times are the venue's own.
+ *
  * Data from `useLive`; nothing here fetches.
  */
 
@@ -30,6 +39,7 @@ import {
   setsWon,
   stageOf,
   stateOf,
+  type LiveData,
   type LiveMatch,
   type LiveTeam,
   type PoolLine,
@@ -56,9 +66,16 @@ interface Props {
    * tab; as a tab it is one choice among the rest.
    */
   entries?: ReactNode;
+  /**
+   * A finished event, whose classification is drawn as the first tab. Its
+   * matches are all over, whatever VIS says: a match VIS never marked over is
+   * shown without a state, never as live, and one with no team at all — a
+   * slot of the draw nobody filled — is left out.
+   */
+  finished?: { classification: ReactNode };
 }
 
-type Tab = 'today' | Stage | 'entries';
+type Tab = 'classification' | 'today' | Stage | 'entries';
 
 const STAGE_LABEL: Record<Stage, string> = { qualification: 'Qualification', pools: 'Pools', knockout: 'Knockout' };
 
@@ -105,8 +122,9 @@ export function LiveMatchesWaiting() {
 }
 
 
-export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone(), entries }: Props) {
-  const { data, updated, stale } = live;
+export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone(), entries, finished }: Props) {
+  const { updated, stale } = live;
+  const data = finished ? asFinished(live.data) : live.data;
   // Both ends known, or the venue's own clock as VIS gives it.
   const zones = venue && reader ? { venue, reader } : null;
 
@@ -136,12 +154,14 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
     );
   };
 
-  const today = currentDay(data.matches);
+  const today = finished ? null : currentDay(data.matches);
   const stageByRound = new Map(data.rounds.map((r) => [r.code, stageOf(r)] as const));
   const stages = (['qualification', 'pools', 'knockout'] as const).filter((s) =>
     data.matches.some((m) => stageByRound.get(m.round) === s),
   );
-  const tabs: Tab[] = [...(today ? (['today'] as const) : []), ...stages, ...(entries ? (['entries'] as const) : [])];
+  const tabs: Tab[] = finished
+    ? ['classification', ...[...stages].reverse()]
+    : [...(today ? (['today'] as const) : []), ...stages, ...(entries ? (['entries'] as const) : [])];
   const [tab, setTab] = useState<Tab>(tabs[0] ?? 'knockout');
 
   const playing = data.matches.filter((m) => stateOf(m.status).kind === 'live').length;
@@ -225,7 +245,9 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
   };
 
   let body: ReactNode;
-  if (tab === 'entries') {
+  if (tab === 'classification') {
+    body = null;
+  } else if (tab === 'entries') {
     body = entries;
   } else if (tab === 'today' && today) {
     const list = data.matches.filter((m) => m.date === today).sort(byClock);
@@ -283,6 +305,47 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
       ? `times in your zone (${offsetLabel(updated.getTime(), zones.reader)})`
       : `times in ${zones.venue.place}, the same as yours`
     : 'times the venue’s';
+
+  const tabRow = tabs.length > 1 && (
+    <div className="tabs" role="group" aria-label="Show">
+      {tabs.map((t) => (
+        <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
+          {t === 'classification'
+            ? 'Final classification'
+            : t === 'entries'
+              ? 'Entry list'
+              : t === 'today' && today
+                ? today === readerDay(new Date())
+                  ? 'Today'
+                  : dayLabel(today)
+                : STAGE_LABEL[t as Stage]}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (finished) {
+    return (
+      <section className="live-matches results" aria-label="Results">
+        {tabRow}
+        {tab === 'classification' ? (
+          finished.classification
+        ) : (
+          <>
+            <h2 className="sr-only">Matches</h2>
+            <p className="livebar">
+              <span>
+                {plural(data.matches.length, 'match', 'matches')} · scores from FIVB ·{' '}
+                {venue ? `times in ${venue.place}` : 'times the venue’s'}
+              </span>
+            </p>
+            {body}
+          </>
+        )}
+      </section>
+    );
+  }
+
   return (
     <section className="live-matches" aria-label="Matches">
       <h2>Matches</h2>
@@ -301,24 +364,26 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
           · {stale ? `could not refresh, showing ${time}` : `updated ${time}`} · scores from FIVB, {whose}
         </span>
       </p>
-      {tabs.length > 1 && (
-        <div className="tabs" role="group" aria-label="Show">
-          {tabs.map((t) => (
-            <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-              {t === 'entries'
-                ? 'Entry list'
-                : t === 'today' && today
-                  ? today === readerDay(new Date())
-                    ? 'Today'
-                    : dayLabel(today)
-                  : STAGE_LABEL[t as Stage]}
-            </button>
-          ))}
-        </div>
-      )}
+      {tabRow}
       {body}
     </section>
   );
+}
+
+/**
+ * A finished event's matches as its page shows them: all over. A match VIS
+ * never marked over reads as not started rather than live: VIS still has
+ * three matches of the 2015 men's World Championships at status 5, which the
+ * page would have called "Live · set 2". One with neither team is an unfilled
+ * slot of the draw, and goes.
+ */
+function asFinished(data: LiveData): LiveData {
+  return {
+    ...data,
+    matches: data.matches
+      .filter((m) => m.a || m.b)
+      .map((m) => (stateOf(m.status).kind === 'final' ? m : { ...m, status: 1 })),
+  };
 }
 
 /**
