@@ -1,0 +1,242 @@
+/**
+ * The knockout as a bracket, on an iPad and wider.
+ *
+ * The answer is a real one, recorded from VIS on 18 December 2026: Beach Elite
+ * Itapema 2026, women, every match over (`web/src/lib/bracket.fixture.xml`).
+ * Its own page shows it as a finished event. For the bracket while an event
+ * is played, the same answer is cut back to the quarterfinals — two on court,
+ * two still to start, nothing after them decided — and served to whichever
+ * published entry list's page the archive has, with the clock inside that
+ * event's dates, as live.spec.ts does. No request leaves the machine.
+ */
+
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import type { Page } from '@playwright/test';
+import { test, expect, VIS_HOST } from './fixtures.js';
+import { tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
+import { toZone, venueZone } from '../web/src/lib/venueTime.js';
+import { parseLive } from '../web/src/lib/live.js';
+import type { Gender, TournamentsFile } from '../shared/schema.js';
+
+const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
+const RECORDING = readFileSync(path.resolve(import.meta.dirname, '../web/src/lib/bracket.fixture.xml'), 'utf8');
+const HAMBURG = readFileSync(path.resolve(import.meta.dirname, '../web/src/lib/finished.fixture.xml'), 'utf8');
+
+const all = Object.values((JSON.parse(readFileSync(path.join(DATA, 'tournaments.json'), 'utf8')) as TournamentsFile).tournaments);
+const slugs = [...tournamentSlugs(all, (t) => ({ name: t[0] as string, season: t[1] as number, gender: t[8] as Gender, code: t[4] as string }))];
+const classified = (code: unknown) => typeof code === 'string' && existsSync(path.join(DATA, 'classifications', `${code}.json`));
+const pageOf = (code: string) => slugs.find(([t]) => t[4] === code && classified(t[4]))?.[1] ?? null;
+
+const itapema = pageOf('WITAPE26');
+const hamburg = pageOf('MHAM2025');
+
+/** A published entry list's page and the day its event opens, so the page is "being played". */
+const playing = (() => {
+  const dir = path.join(DATA, 'entries');
+  if (!existsSync(dir)) return null;
+  const files = new Set(readdirSync(dir).map((f) => f.replace(/\.json$/, '')));
+  for (const [t, slug] of slugs) {
+    if (!files.has(t[4] as string) || typeof t[3] !== 'number' || typeof t[7] !== 'number' || t[7] < 0) continue;
+    return {
+      slug,
+      midday: new Date(Date.UTC(t[1] as number, 0, 1) + (t[3] as number) * 86_400_000 + 12 * 3_600_000),
+      zone: venueZone(t[6] as string | null, t[0] as string),
+    };
+  }
+  return null;
+})();
+
+/**
+ * The recording on the Saturday afternoon: quarterfinals 49 and 50 between
+ * their first and second sets, the first as played, 51 and 52 still to start,
+ * and the semifinals and both finals with no team yet.
+ */
+const MIDWAY = RECORDING.replace(/<BeachMatch NoInTournament="(\d+)"[^>]*?\/>/g, (whole, n: string) => {
+  const no = Number(n);
+  if (no === 49 || no === 50) {
+    return whole.replace(/Status="\d+"/, 'Status="4"').replace(/PointsTeam([AB])Set([23])="\d*"/g, 'PointsTeam$1Set$2=""');
+  }
+  if (no === 51 || no === 52) return whole.replace(/Status="\d+"/, 'Status="1"').replace(/PointsTeam([AB])Set(\d)="\d*"/g, 'PointsTeam$1Set$2=""');
+  if (no >= 53) {
+    return whole
+      .replace(/Status="\d+"/, 'Status="1"')
+      .replace(/PointsTeam([AB])Set(\d)="\d*"/g, 'PointsTeam$1Set$2=""')
+      .replace(/(NoPlayer[AB][12]|Team[AB]Name|Team[AB]FederationCode)="[^"]*"/g, '$1=""');
+  }
+  return whole;
+});
+
+const IPAD_SIDEWAYS = { width: 1180, height: 820 };
+const IPAD_UPRIGHT = { width: 820, height: 1180 };
+
+async function serve(page: Page, body: string) {
+  await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) => route.fulfill({ status: 200, contentType: 'application/xml', body }));
+}
+
+async function knockout(page: Page, slug: string) {
+  await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
+  await page.locator('.live-matches .tabs button', { hasText: 'Knockout' }).click();
+}
+
+/** A line's ends: `M x1 y1 H xm V y2 H x2`. */
+const ends = (d: string) => {
+  const [, x1, y1, , y2, x2] = d.match(/^M([\d.]+) ([\d.]+)H([\d.]+)V([\d.]+)H([\d.]+)$/)!.map(Number);
+  return { x1: x1!, y1: y1!, y2: y2!, x2: x2! };
+};
+
+test.describe('a finished knockout as a bracket', () => {
+  test.skip(!itapema, 'the archive has no classification for Itapema 2026, women');
+
+  test.describe('on an iPad on its side', () => {
+    test.use({ viewport: IPAD_SIDEWAYS, hasTouch: true });
+
+    test('draw every round, a box a match, a line from each to the next', async ({ page }) => {
+      await serve(page, RECORDING);
+      await knockout(page, itapema!);
+      const bracket = page.locator('.bracket');
+      await expect(bracket.locator('.col > h3')).toHaveText([
+        'Round of 24Fri 11 Dec',
+        'Round of 16Sat 12 Dec',
+        'QuarterfinalsSat 12 Dec',
+        'SemifinalsSun 13 Dec',
+        'Final 1st PlaceSun 13 Dec',
+      ]);
+      // 8 + 8 + 4 + 2 + 1, and the third-place match under the final.
+      await expect(bracket.locator('.box')).toHaveCount(24);
+      await expect(bracket.locator('.bronze h4')).toHaveText('Final 3rd Place');
+      // A line out of every match but the two finals.
+      await expect(bracket.locator('.lines path')).toHaveCount(22);
+      // Every round at once on an iPad this way up, and the page no wider than the screen.
+      const fit = await bracket.locator('.scroll').evaluate((s) => [s.scrollWidth, s.clientWidth]);
+      expect(fit[0]).toBeLessThanOrEqual(fit[1]!);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(IPAD_SIDEWAYS.width);
+      // The list's cards are not drawn as well.
+      await expect(page.locator('.live-matches .slot')).toHaveCount(0);
+    });
+
+    test('run a round-of-24 winner’s line straight into the side they took', async ({ page }) => {
+      await serve(page, RECORDING);
+      await knockout(page, itapema!);
+      const paths = page.locator('.bracket .lines path');
+      await expect(paths).toHaveCount(22);
+      const d = await paths.evaluateAll((ps) => ps.map((p) => p.getAttribute('d')!));
+      // The first eight go from the round of 24 into the round of 16, each
+      // the only way into its match from that round: level.
+      for (const line of d.slice(0, 8)) expect(ends(line).y1).toBe(ends(line).y2);
+      // Two quarterfinals into a semifinal meet between them.
+      const [q1, q2] = d.slice(16, 18).map(ends);
+      expect(q1!.y2).toBe(q2!.y2);
+      expect(q1!.y1).toBeLessThan(q1!.y2);
+      expect(q2!.y1).toBeGreaterThan(q2!.y2);
+    });
+
+    test('name the winners, and open a match to its card, its teams lit through the draw', async ({ page }) => {
+      await serve(page, RECORDING);
+      await knockout(page, itapema!);
+      const bracket = page.locator('.bracket');
+      const final = bracket.locator('.box[data-n="56"]');
+      await expect(final.locator('.row.won .who')).toHaveText('Nijeboer/Schoon');
+      await expect(final.locator('.row.lost .who')).toHaveText('Thamela/Victoria');
+
+      const qf = bracket.locator('.box[data-n="51"]');
+      await qf.click();
+      await expect(qf).toHaveAttribute('aria-expanded', 'true');
+      const card = page.getByRole('dialog', { name: 'Quarterfinals: Kraft/Cheng v Müller/Tillmann' });
+      await expect(card).toBeVisible();
+      await expect(card.locator('.match .side')).toHaveCount(2);
+      await expect(card.locator('.match .side.won .who')).toContainText('Müller');
+      // Kraft/Cheng from the round of 16 on; Müller/Tillmann from it through the third-place match.
+      await expect(bracket.locator('.row.hl-a')).toHaveCount(2);
+      await expect(bracket.locator('.row.hl-b')).toHaveCount(4);
+
+      await page.keyboard.press('Escape');
+      await expect(card).toHaveCount(0);
+      await expect(qf).toBeFocused();
+      await expect(bracket.locator('.row.hl-a, .row.hl-b')).toHaveCount(0);
+
+      await qf.click();
+      await expect(card).toBeVisible();
+      await page.locator('.tournament-page h1').click();
+      await expect(card).toHaveCount(0);
+    });
+  });
+
+  test.describe('on an iPad upright', () => {
+    test.use({ viewport: IPAD_UPRIGHT, hasTouch: true });
+
+    test('scroll sideways, opening on the final once it is over', async ({ page }) => {
+      await serve(page, RECORDING);
+      await knockout(page, itapema!);
+      const scroll = page.locator('.bracket .scroll');
+      await expect(page.locator('.bracket .lines path')).toHaveCount(22);
+      const [left, width, client] = await scroll.evaluate((s) => [s.scrollLeft, s.scrollWidth, s.clientWidth]);
+      expect(width).toBeGreaterThan(client!);
+      expect(left).toBe(width! - client!);
+      await expect(page.locator('.bracket .box[data-n="56"]')).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(IPAD_UPRIGHT.width);
+    });
+  });
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('keep the list', async ({ page }) => {
+      await serve(page, RECORDING);
+      await knockout(page, itapema!);
+      await expect(page.locator('.live-matches .slot h3')).toHaveText([
+        'Round of 24',
+        'Round of 16',
+        'Quarterfinals',
+        'Semifinals',
+        'Final 3rd Place',
+        'Final 1st Place',
+      ]);
+      await expect(page.locator('.bracket')).toHaveCount(0);
+    });
+  });
+});
+
+test.describe('a knockout that is not one bracket', () => {
+  test.skip(!hamburg, 'the archive has no classification for Hamburg 2025, men');
+  test.use({ viewport: IPAD_SIDEWAYS, hasTouch: true });
+
+  test('keep the list on an iPad too', async ({ page }) => {
+    // Its round of 12 sent two losers on to the quarterfinals.
+    await serve(page, HAMBURG);
+    await knockout(page, hamburg!);
+    await expect(page.locator('.live-matches .slot h3').first()).toHaveText('Round of 18');
+    await expect(page.locator('.bracket')).toHaveCount(0);
+  });
+});
+
+test.describe('a knockout being played, as a bracket', () => {
+  test.skip(!playing, 'no published entry list has a page with dates');
+  test.use({ viewport: IPAD_UPRIGHT, hasTouch: true, timezoneId: 'UTC' });
+
+  test('open on the round being played, with the one before it, and the rounds to come drawn empty', async ({ page }) => {
+    await page.clock.install({ time: playing!.midday });
+    await serve(page, MIDWAY);
+    await knockout(page, playing!.slug);
+    const bracket = page.locator('.bracket');
+    // Two quarterfinals on court, a set played.
+    await expect(bracket.locator('.box.is-live')).toHaveCount(2);
+    await expect(bracket.locator('.box[data-n="49"] .cap')).toHaveText('Live · after set 1');
+    await expect(bracket.locator('.box[data-n="49"] .pts span')).toHaveText(['18', '21']);
+    // A match still to start, at the reader's time alone: the venue's is in its card.
+    const qf = parseLive(RECORDING).matches.find((m) => m.n === 51)!;
+    const at = playing!.zone ? toZone(qf.date!, qf.time!, playing!.zone, 'UTC').time : qf.time;
+    await expect(bracket.locator('.box[data-n="51"] .cap')).toHaveText(`${at} · Court ${qf.court}`);
+    // Semifinals, final and third place: every team still to be decided.
+    await expect(bracket.locator('.row.tbd')).toHaveCount(8);
+    // Lines to the matches still to come, by their numbers.
+    await expect(bracket.locator('.lines path')).toHaveCount(22);
+    // Upright, the quarterfinals with the round of 16 before them.
+    const [left, r16] = await page.evaluate(() => [
+      document.querySelector('.bracket .scroll')!.scrollLeft,
+      document.querySelectorAll<HTMLElement>('.bracket .col')[1]!.offsetLeft,
+    ]);
+    expect(left).toBe(r16);
+    await expect(bracket.locator('.box[data-n="49"]')).toBeInViewport();
+  });
+});

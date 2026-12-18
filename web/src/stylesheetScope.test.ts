@@ -31,6 +31,7 @@ const ROOTS: Record<string, string[]> = {
   // `.segmented` is the pill switch; the tournament index and the records page
   // use it outside `.controls`.
   'components/Controls.css': ['.controls', '.segmented'],
+  'components/KnockoutBracket.css': ['.bracket'],
   'components/LiveMatches.css': ['.live-matches'],
   'components/PartnershipGraph.css': ['.graph-wrap'],
   'components/PathPanel.css': ['.path-panel'],

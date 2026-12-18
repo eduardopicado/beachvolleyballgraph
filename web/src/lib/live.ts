@@ -228,6 +228,14 @@ export function stateOf(status: number): MatchState {
   return { kind: 'scheduled' };
 }
 
+/** A match's state in words, as its card prints it; nothing while it is only scheduled. */
+export function stateLabel(state: MatchState): string {
+  if (state.kind === 'final') return 'Final';
+  if (state.kind === 'live') return state.between ? `Live · after set ${state.set}` : `Live · set ${state.set}`;
+  if (state.kind === 'ready') return 'About to start';
+  return '';
+}
+
 /** Sets won by each side, counting only sets that are over. */
 export function setsWon(match: Pick<LiveMatch, 'sets' | 'status'>): [number, number] {
   const state = stateOf(match.status);

@@ -32,12 +32,13 @@
  * Data from `useLive`; nothing here fetches.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import {
   byClock,
   currentDay,
   setsWon,
   stageOf,
+  stateLabel,
   stateOf,
   type LiveData,
   type LiveMatch,
@@ -46,8 +47,11 @@ import {
   type Stage,
 } from '../lib/live';
 import type { LiveState } from '../lib/useLive';
+import { bracketOf } from '../lib/bracket';
+import { useMediaQuery } from '../lib/useMediaQuery';
 import { flagEmoji, plural } from '../lib/format';
 import { offsetLabel, readerZone, toZone } from '../lib/venueTime';
+import { KnockoutBracket } from './KnockoutBracket';
 import { PairSep } from './PairSep';
 import './LiveMatches.css';
 
@@ -93,6 +97,13 @@ function dayLabel(day: string): string {
 const readerDay = (now: Date) =>
   `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
+/**
+ * Wide enough for the knockout as a bracket: an iPad mini upright is 744 px.
+ * Narrower, five rounds would leave each one a phone's half-width, and the
+ * list stays (components/KnockoutBracket.tsx).
+ */
+const WIDE = '(min-width: 720px)';
+
 const courtLabel = (court: string | null) => (court === null ? null : court === 'CC' ? 'Centre court' : `Court ${court}`);
 
 /**
@@ -124,7 +135,10 @@ export function LiveMatchesWaiting() {
 
 export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone(), entries, finished }: Props) {
   const { updated, stale } = live;
-  const data = finished ? asFinished(live.data) : live.data;
+  const isFinished = finished !== undefined;
+  const data = useMemo(() => (isFinished ? asFinished(live.data) : live.data), [isFinished, live.data]);
+  const bracket = useMemo(() => bracketOf(data), [data]);
+  const wide = useMediaQuery(WIDE);
   // Both ends known, or the venue's own clock as VIS gives it.
   const zones = venue && reader ? { venue, reader } : null;
 
@@ -191,16 +205,7 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
     const state = stateOf(m.status);
     const [wonA, wonB] = setsWon(m);
     const final = state.kind === 'final';
-    const status =
-      state.kind === 'final'
-        ? 'Final'
-        : state.kind === 'live'
-          ? state.between
-            ? `Live · after set ${state.set}`
-            : `Live · set ${state.set}`
-          : state.kind === 'ready'
-            ? 'About to start'
-            : '';
+    const status = stateLabel(state);
     const side = (t: LiveTeam | null, me: 0 | 1) => {
       const won = final && (me === 0 ? wonA > wonB : wonB > wonA);
       return (
@@ -277,6 +282,28 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
           </section>
         );
       });
+  } else if (tab === 'knockout' && bracket && wide) {
+    body = (
+      <KnockoutBracket
+        bracket={bracket}
+        iso2Of={iso2Of}
+        card={(m) => card(m, where(m))}
+        // The reader's clock alone: a box is 200 px wide, and the venue's
+        // clock beside it pushed the court out of sight. The card has both.
+        caption={(m) => {
+          const when = moved(m)?.time ?? m.time;
+          const court = courtLabel(m.court);
+          return (
+            <>
+              {when && <b className="t">{when}</b>}
+              {when && court && ' · '}
+              {court}
+            </>
+          );
+        }}
+        dayOf={(m) => (m.date ? dayLabel(moved(m)?.date ?? m.date) : null)}
+      />
+    );
   } else {
     const stage: Stage = tab === 'today' ? 'knockout' : tab;
     body = data.rounds

@@ -72,6 +72,14 @@ nothing. Asked once rather than until every match is over, because VIS still
 holds unfinished matches of 29 finished events, 26 of them from 2015 to 2017
 (counted on 18 December 2026).
 
+On an iPad and wider, the knockout tab draws a bracket instead of the list,
+live or finished. VIS says nothing of which match a winner goes on to, so
+`web/src/lib/bracket.ts` reads it from who turns up in the next round, and,
+for a match still to be decided, from the numbering between rounds half or
+the same size; a knockout it cannot draw as one bracket keeps the list. Of
+the 488 finished events from 2022, 458 draw as a bracket once over and 388
+before their knockout starts.
+
 VIS gives match times as the venue's clock and nothing that reliably says
 which zone that is, so the venue's zone comes from a table in the app
 (`web/src/lib/venueTime.ts`) and the browser converts each time to the
