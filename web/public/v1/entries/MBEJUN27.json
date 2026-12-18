@@ -3,12 +3,15 @@
   "gender": "M",
   "teams": [
     [143639,169352,"SUI",null,null],
-    [146488,146481,"QAT",null,null]
+    [146488,146481,"QAT",null,null],
+    [153221,153782,"ESP",null,null]
   ],
   "players": {
     "143639": "Marco Krattiger",
     "146481": "Ahmed Tijan",
     "146488": "Cherif Younousse",
+    "153221": "Nathan Matos",
+    "153782": "Pablo Pérez Suárez",
     "169352": "Leo Dillier"
   }
 }
