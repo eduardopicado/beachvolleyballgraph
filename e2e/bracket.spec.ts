@@ -67,6 +67,19 @@ const MIDWAY = RECORDING.replace(/<BeachMatch NoInTournament="(\d+)"[^>]*?\/>/g,
   return whole;
 });
 
+/** A match not started, and with no team on `sides`. */
+function unplayed(match: string, sides = '') {
+  const m = match.replace(/Status="\d+"/, 'Status="1"').replace(/PointsTeam([AB])Set(\d)="\d*"/g, 'PointsTeam$1Set$2=""');
+  return sides ? m.replace(new RegExp(`(NoPlayer[${sides}][12]|Team[${sides}]Name|Team[${sides}]FederationCode)="[^"]*"`, 'g'), '$1=""') : m;
+}
+const recordingWith = (cut: (n: number, match: string) => string) =>
+  RECORDING.replace(/<BeachMatch NoInTournament="(\d+)"[^>]*?\/>/g, (whole, n: string) => cut(Number(n), whole));
+
+/** Friday morning: the round of 24 still to start, each pool winner waiting on side A of a round-of-16 match. */
+const FRIDAY = recordingWith((n, m) => (n < 33 ? m : n <= 40 ? unplayed(m) : n <= 48 ? unplayed(m, 'B') : unplayed(m, 'AB')));
+/** The knockout drawn with no team in it yet, as while the pools are played. */
+const DRAWN = recordingWith((n, m) => (n < 33 ? m : unplayed(m, 'AB')));
+
 const IPAD_SIDEWAYS = { width: 1180, height: 820 };
 const IPAD_UPRIGHT = { width: 820, height: 1180 };
 
@@ -227,8 +240,9 @@ test.describe('a knockout being played, as a bracket', () => {
     const qf = parseLive(RECORDING).matches.find((m) => m.n === 51)!;
     const at = playing!.zone ? toZone(qf.date!, qf.time!, playing!.zone, 'UTC').time : qf.time;
     await expect(bracket.locator('.box[data-n="51"] .cap')).toHaveText(`${at} · Court ${qf.court}`);
-    // Semifinals, final and third place: every team still to be decided.
-    await expect(bracket.locator('.row.tbd')).toHaveCount(8);
+    // Semifinals, final and third place: every team still to come, by what it waits for.
+    await expect(bracket.locator('.row.tbd')).toHaveCount(0);
+    await expect(bracket.locator('.row.from')).toHaveCount(8);
     // Lines to the matches still to come, by their numbers.
     await expect(bracket.locator('.lines path')).toHaveCount(22);
     // Upright, the quarterfinals with the round of 16 before them.
@@ -238,5 +252,76 @@ test.describe('a knockout being played, as a bracket', () => {
     ]);
     expect(left).toBe(r16);
     await expect(bracket.locator('.box[data-n="49"]')).toBeInViewport();
+  });
+
+  const rows = (page: Page, n: number) => page.locator(`.bracket .box[data-n="${n}"] .row`);
+
+  test('say what a side still to come waits for: the two who could come, or the round', async ({ page }) => {
+    await page.clock.install({ time: playing!.midday });
+    await serve(page, MIDWAY);
+    await knockout(page, playing!.slug);
+    // The quarterfinals have their teams: each semifinal side names the two.
+    await expect(rows(page, 53)).toHaveText(['Lazurenko/Egorova or Thamela/Victoria', 'Anouk/Zoé or Durish/Koenig']);
+    await expect(rows(page, 54)).toHaveText(['Kraft/Cheng or Müller/Tillmann', 'Shaw/Donlin or Nijeboer/Schoon']);
+    // The semifinals do not yet: the final waits on their winners, third place on their losers.
+    await expect(rows(page, 56)).toHaveText(['Semifinal winner', 'Semifinal winner']);
+    await expect(rows(page, 55)).toHaveText(['Semifinal loser', 'Semifinal loser']);
+    await expect(page.locator('.bracket .box[data-n="53"]')).toHaveAttribute(
+      'aria-label',
+      'Semifinals: Lazurenko/Egorova or Thamela/Victoria v Anouk/Zoé or Durish/Koenig',
+    );
+  });
+
+  test('open a match still to come: its card names where its teams come from, outlined in the draw', async ({ page }) => {
+    await page.clock.install({ time: playing!.midday });
+    await serve(page, MIDWAY);
+    await knockout(page, playing!.slug);
+    const bracket = page.locator('.bracket');
+    const card = page.getByRole('dialog');
+    await bracket.locator('.box[data-n="53"]').click();
+    await expect(card.locator('.side .who')).toHaveText(['Winner of Lazurenko/Egorova v Thamela/Victoria', 'Winner of Anouk/Zoé v Durish/Koenig']);
+    await expect(bracket.locator('.box.is-source')).toHaveCount(2);
+    await expect(bracket.locator('.box[data-n="49"]')).toHaveClass(/is-source/);
+    await expect(bracket.locator('.box[data-n="50"]')).toHaveClass(/is-source/);
+    // The lines from them into it.
+    await expect(bracket.locator('.lines path.lit')).toHaveCount(2);
+    // Third place: the semifinals' losers, by round while the semifinals have no teams; no line comes in.
+    await page.keyboard.press('Escape');
+    await bracket.locator('.box[data-n="55"]').click();
+    await expect(card.locator('.side .who')).toHaveText(['Semifinal loser', 'Semifinal loser']);
+    await expect(bracket.locator('.box.is-source')).toHaveCount(2);
+    await expect(bracket.locator('.box[data-n="53"]')).toHaveClass(/is-source/);
+    await expect(bracket.locator('.lines path.lit')).toHaveCount(0);
+  });
+
+  test('leave a side to be decided while the match it waits on could take either', async ({ page }) => {
+    await page.clock.install({ time: playing!.midday });
+    await serve(page, DRAWN);
+    await knockout(page, playing!.slug);
+    // Nothing says which side of a round-of-16 match the round-of-24 winner
+    // takes, until a pool winner is on the other (lib/bracket.ts).
+    await expect(rows(page, 41)).toHaveText(['To be decided', 'To be decided']);
+    await expect(rows(page, 33)).toHaveText(['To be decided', 'To be decided']);
+    // Two matches meeting in the next take its sides in number order.
+    await expect(rows(page, 49)).toHaveText(['Round-of-16 winner', 'Round-of-16 winner']);
+    await expect(rows(page, 53)).toHaveText(['Quarterfinal winner', 'Quarterfinal winner']);
+    await expect(page.locator('.bracket .row.tbd')).toHaveCount(32);
+  });
+
+  test('name both who could come into the round of 16, every box still clear of the next', async ({ page }) => {
+    await page.clock.install({ time: playing!.midday });
+    await serve(page, FRIDAY);
+    await knockout(page, playing!.slug);
+    await expect(page.locator('.bracket .box[data-n="41"] .row[data-side="b"]')).toHaveText('Vieira/Chamereau or Van Winden/Flint');
+    // Two names to a side take two lines, a box taller than a row was: each
+    // still has the 15 px under it that a row leaves.
+    const gaps = await page.locator('.bracket').evaluate((b) =>
+      [...b.querySelectorAll('.col')].flatMap((c) => {
+        const boxes = [...c.querySelectorAll(':scope .cells > .cell > .stack > .box')].map((x) => x.getBoundingClientRect());
+        return boxes.slice(1).map((r, i) => r.top - boxes[i]!.bottom);
+      }),
+    );
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(15);
   });
 });

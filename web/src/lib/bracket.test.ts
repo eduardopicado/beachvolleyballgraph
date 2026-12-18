@@ -150,6 +150,15 @@ describe('bracketOf', () => {
     expect(bracketOf(ladder(y))).toBeNull();
   });
 
+  it('gives the third-place match the semifinals’ losers in number order, whichever side of the final their winners took', () => {
+    expect(bracketOf(ITAPEMA)!.bronze!.from).toEqual([53, 54]);
+    // The final's teams the other way round: 54's winner on A.
+    const swapped = ITAPEMA.matches.map((m) => (m.n === 56 ? { ...m, a: m.b, b: m.a, sets: m.sets.map(([x, y]) => [y, x] as [number, number]) } : m));
+    const b = bracketOf({ ...ITAPEMA, matches: swapped })!;
+    expect(b.links).toContainEqual({ from: 54, to: 56, side: 'a' });
+    expect(b.bronze!.from).toEqual([53, 54]);
+  });
+
   it('is null for more than one third-place match, which has one place under the final', () => {
     const third = ITAPEMA.matches.find((m) => m.n === 55)!;
     expect(bracketOf({ ...ITAPEMA, matches: [...ITAPEMA.matches, { ...third, n: 57 }] })).toBeNull();

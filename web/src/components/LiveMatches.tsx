@@ -201,16 +201,18 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
     );
   };
 
-  const card = (m: LiveMatch, label: ReactNode) => {
+  /** A match's card; `pending`, for a side with no team yet, what it waits for (the bracket knows). */
+  const card = (m: LiveMatch, label: ReactNode, pending: Partial<Record<'a' | 'b', string>> = {}) => {
     const state = stateOf(m.status);
     const [wonA, wonB] = setsWon(m);
     const final = state.kind === 'final';
     const status = stateLabel(state);
     const side = (t: LiveTeam | null, me: 0 | 1) => {
       const won = final && (me === 0 ? wonA > wonB : wonB > wonA);
+      const waits = pending[me === 0 ? 'a' : 'b'];
       return (
         <div className={`side${final ? (won ? ' won' : ' lost') : ''}`}>
-          <span className="who">{team(t)}</span>
+          <span className="who">{!t && waits ? <span className="tbd">{waits}</span> : team(t)}</span>
           <span className="sets">
             {m.sets.map((s, i) => {
               const now = state.kind === 'live' && !state.between && i === m.sets.length - 1;
@@ -287,7 +289,7 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
       <KnockoutBracket
         bracket={bracket}
         iso2Of={iso2Of}
-        card={(m) => card(m, where(m))}
+        card={(m, pending) => card(m, where(m), pending)}
         // The reader's clock alone: a box is 200 px wide, and the venue's
         // clock beside it pushed the court out of sight. The card has both.
         caption={(m) => {
