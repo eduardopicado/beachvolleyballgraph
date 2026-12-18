@@ -1,0 +1,291 @@
+/*
+ * The knockout as a bracket: a column a round, a box a match, a line from each
+ * box to the match its winner plays next.
+ *
+ * Wider than the page's column. Five rounds side by side need more than its
+ * 720 px, so the bracket takes the window's width less a 20 px margin either
+ * side, up to 1,240 px, centred on the column: on an iPad on its side, 1,140
+ * px, every round of Itapema's knockout without a swipe.
+ *
+ * Positions are rows, not pixels: a match nothing feeds takes a row of its own
+ * (`--slot` tall), and every other match is centred over the rows of the
+ * matches that feed it (lib/bracket.ts). A box whose winner is the only one to
+ * reach the next match is moved level with the side it goes into, so that line
+ * runs straight. Both are measured where the boxes land (KnockoutBracket.tsx),
+ * not worked out from the rows' heights here, which fonts change.
+ */
+
+.bracket {
+  --gap: 20px;
+  --min: 204px;
+  --slot: 84px;
+  --cap: 15px;
+  --row: 22px;
+  --pad: 4px;
+  --line: color-mix(in srgb, var(--text-muted) 60%, transparent);
+
+  container-type: inline-size;
+  width: min(100vw - 40px, 1240px);
+  margin-inline: calc(50% - min(50vw - 20px, 620px));
+  margin-top: 10px;
+}
+
+.bracket .scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 4px;
+}
+
+/* A fade at whichever edge has more past it. */
+.bracket .scroll.more-right {
+  mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+}
+
+.bracket .scroll.more-left {
+  mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent);
+}
+
+.bracket .scroll.more-left.more-right {
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
+.bracket .grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), max(var(--min), (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)));
+  column-gap: var(--gap);
+  width: max-content;
+  padding-bottom: 8px;
+}
+
+.bracket .lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.bracket .col {
+  min-width: 0;
+}
+
+.bracket .col > h3 {
+  margin: 0 0 4px;
+  min-height: 32px;
+  line-height: 1.35;
+}
+
+.bracket .col > h3 .alt {
+  display: block;
+  margin: 0;
+  font-size: 11.5px;
+  letter-spacing: 0;
+}
+
+.bracket .cells {
+  position: relative;
+  height: calc(var(--rows) * var(--slot));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Room under the final for the third-place match. */
+.bracket.has-bronze .col.last .cells {
+  height: max(calc(var(--rows) * var(--slot)), calc(var(--rows) * var(--slot) / 2 + 170px));
+}
+
+.bracket .cell {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--start) * var(--slot));
+  height: calc(var(--span) * var(--slot));
+  display: flex;
+  align-items: center;
+}
+
+.bracket .cell.is-open {
+  z-index: 2;
+}
+
+.bracket .stack {
+  position: relative;
+  width: 100%;
+}
+
+.bracket .box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: var(--pad) 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bracket .box.is-live {
+  border-color: var(--series-2);
+  box-shadow: 0 0 0 1px var(--series-2-wash);
+}
+
+.bracket .box[aria-expanded='true'] {
+  outline: 2px solid var(--accent-fill);
+  outline-offset: 1px;
+}
+
+.bracket .cap {
+  display: block;
+  height: var(--cap);
+  overflow: hidden;
+  font-size: 11px;
+  line-height: var(--cap);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+
+.bracket .cap .t {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.bracket .cap.is-live {
+  font-weight: 600;
+  color: var(--live);
+}
+
+.bracket .cap.is-live::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--live);
+  vertical-align: 1px;
+}
+
+.bracket .row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 4px;
+  min-height: var(--row);
+  margin-inline: -3px;
+  padding-inline: 3px;
+  border-radius: 4px;
+}
+
+.bracket .row .flag {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.bracket .row .who {
+  min-width: 0;
+}
+
+.bracket .row.won .who {
+  font-weight: 650;
+}
+
+.bracket .row.lost .who {
+  color: var(--text-secondary);
+}
+
+.bracket .row.tbd .who {
+  grid-column: 1 / -1;
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.bracket .pts {
+  display: flex;
+  gap: 4px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.bracket .pts span {
+  min-width: 14px;
+  text-align: right;
+}
+
+.bracket .pts .took {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.bracket .pts .now {
+  font-weight: 700;
+  color: var(--live);
+}
+
+/* The open match's two teams, wherever else they played. */
+.bracket .row.hl-a {
+  background: var(--series-1-wash);
+}
+
+.bracket .row.hl-b {
+  background: var(--series-2-wash);
+}
+
+.bracket .bronze {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 18px);
+}
+
+.bracket .bronze h4 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.bracket .pop {
+  position: absolute;
+  z-index: 3;
+  left: calc(100% + 10px);
+  top: -6px;
+  width: min(360px, 100cqw - 40px);
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--page);
+  box-shadow: var(--shadow-lg);
+}
+
+.bracket .pop-h {
+  margin: 0 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.bracket .pop ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
