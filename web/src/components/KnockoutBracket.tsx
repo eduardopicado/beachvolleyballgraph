@@ -15,6 +15,13 @@
  * linking to each player — and both teams' ways through the draw light up.
  * Escape, or a tap anywhere else, closes it.
  *
+ * A side with no team yet says what it waits for, where the draw says: the
+ * two teams who could come, once the match they come from has both, and its
+ * round's winner before that — the semifinals' losers, for the third-place
+ * match. Opening the box outlines the matches they come from. Chosen from a
+ * second mockup over FIVB's match numbers ("Winner 33"): the line already
+ * says where a winner goes, and the names say who.
+ *
  * Which match goes on to which is `bracketOf`'s (lib/bracket.ts); a knockout
  * it cannot draw keeps the list, at any width.
  */
@@ -28,8 +35,8 @@ import './KnockoutBracket.css';
 interface Props {
   bracket: Bracket;
   iso2Of: (federation: string) => string | null;
-  /** A match's card, as the list draws it. */
-  card: (m: LiveMatch) => ReactNode;
+  /** A match's card, as the list draws it, with what each side still to come waits for. */
+  card: (m: LiveMatch, pending: Partial<Record<Side, string>>) => ReactNode;
   /** The line over a match's box: its time and court, as the list prints them. */
   caption: (m: LiveMatch) => ReactNode;
   /** The day a match is played, "Sat 12 Dec", as a column's heading names it. */
@@ -37,11 +44,44 @@ interface Props {
 }
 
 const keyOf = (t: LiveTeam | null) => (t ? [...t.players].sort((x, y) => x - y).join('-') : null);
-const teamText = (t: LiveTeam | null) => (t ? t.visName.replace(/\s*\/\s*/g, '/') || t.federation : 'to be decided');
+const teamText = (t: LiveTeam) => t.visName.replace(/\s*\/\s*/g, '/') || t.federation;
+
+/** A side's team to come: a match's winner, or for the third-place match, a semifinal's loser. */
+interface Wait {
+  from: LiveMatch;
+  round: LiveRound;
+  loser: boolean;
+}
+
+/** "Quarterfinals" to "Quarterfinal winner", "Round of 24" to "Round-of-24 winner". */
+const roundOne = (w: Wait) =>
+  `${w.round.name.replace(/finals$/i, 'final').replace(/^Round of (\d+)$/i, 'Round-of-$1')} ${w.loser ? 'loser' : 'winner'}`;
+/** The match it comes from, once both its teams are known. */
+const both = (w: Wait) => (w.from.a && w.from.b ? ([w.from.a, w.from.b] as const) : null);
+const waitText = (w: Wait) => {
+  const pair = both(w);
+  return pair ? `${teamText(pair[0])} or ${teamText(pair[1])}` : roundOne(w);
+};
+
+/** FIVB's short name for the pair, free to break after its slash. */
+const pairName = (t: LiveTeam) =>
+  (t.visName || t.federation)
+    .split('/')
+    .map((s) => s.trim())
+    .map((name, i) => (
+      <Fragment key={i}>
+        {i > 0 && (
+          <>
+            /<wbr />
+          </>
+        )}
+        {name}
+      </Fragment>
+    ));
 
 export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props) {
   const [open, setOpen] = useState<number | null>(null);
-  const [paths, setPaths] = useState<string[]>([]);
+  const [paths, setPaths] = useState<{ d: string; from: number; to: number }[]>([]);
   const [more, setMore] = useState({ left: false, right: false });
   const scroller = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -50,6 +90,26 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
   const matches = [...bracket.columns.flatMap((c) => c.cells.map((x) => x.match)), ...(bracket.bronze ? [bracket.bronze.match] : [])];
   const opened = matches.find((m) => m.n === open) ?? null;
   const lit = opened ? [keyOf(opened.a), keyOf(opened.b)] : [null, null];
+
+  const at = new Map(bracket.columns.flatMap((c) => c.cells.map((x) => [x.match.n, { match: x.match, round: c.round }] as const)));
+  const waits = new Map<string, Wait>();
+  const waiting = (to: number, side: Side, from: number, loser: boolean) => {
+    const f = at.get(from);
+    if (f) waits.set(`${to}${side}`, { from: f.match, round: f.round, loser });
+  };
+  for (const l of bracket.links) if (l.side) waiting(l.to, l.side, l.from, false);
+  if (bracket.bronze?.from) {
+    waiting(bracket.bronze.match.n, 'a', bracket.bronze.from[0], true);
+    waiting(bracket.bronze.match.n, 'b', bracket.bronze.from[1], true);
+  }
+  const waitOf = (m: LiveMatch, side: Side) => (m[side] ? null : (waits.get(`${m.n}${side}`) ?? null));
+  const sideText = (m: LiveMatch, side: Side) => {
+    const t = m[side];
+    const w = waitOf(m, side);
+    return t ? teamText(t) : w ? waitText(w) : 'to be decided';
+  };
+  // The open match's teams to come: where from, outlined, and the lines they take into it.
+  const sources = opened ? (['a', 'b'] as const).flatMap((s) => waitOf(opened, s)?.from.n ?? []) : [];
 
   // The lines, from where the boxes landed: a row's height is the name's and
   // the font's, and a long name wraps.
@@ -61,6 +121,15 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
     const next = new Map(bracket.links.map((l) => [l.from, l.to]));
     const draw = () => {
       const box = (n: number) => g.querySelector<HTMLElement>(`.box[data-n="${n}"]`);
+      // A row as tall as its tallest box needs, measured: a side waiting on two
+      // teams names both, on two lines. On the Friday of Itapema's round of 24
+      // that made a round-of-16 box 83 px tall here, in rows of 84, and a
+      // runner's fonts have made a row 4 px taller than here.
+      const tallest = Math.max(
+        0,
+        ...bracket.columns.flatMap((c) => c.cells.filter((x) => x.span === 1).map((x) => Math.ceil(box(x.match.n)?.getBoundingClientRect().height ?? 0))),
+      );
+      g.style.setProperty('--tallest', `${tallest}px`);
       // A box that is the only way into its next match from its round moves
       // level with the side it goes into, measured rather than worked out
       // from the rows' set heights: a runner's fonts made a row 4 px taller
@@ -80,7 +149,7 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
       }
       const at = g.getBoundingClientRect();
       const px = (v: number) => Math.round(v) + 0.5;
-      const out: string[] = [];
+      const out: { d: string; from: number; to: number }[] = [];
       for (const l of bracket.links) {
         const from = box(l.from)?.getBoundingClientRect();
         const toBox = box(l.to);
@@ -91,9 +160,11 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
         const target = row ?? to;
         const x1 = from.right - at.left;
         const x2 = to.left - at.left;
-        out.push(
-          `M${px(x1)} ${px(from.top + from.height / 2 - at.top)}H${px((x1 + x2) / 2)}V${px(target.top + target.height / 2 - at.top)}H${px(x2)}`,
-        );
+        out.push({
+          d: `M${px(x1)} ${px(from.top + from.height / 2 - at.top)}H${px((x1 + x2) / 2)}V${px(target.top + target.height / 2 - at.top)}H${px(x2)}`,
+          from: l.from,
+          to: l.to,
+        });
       }
       setPaths(out);
     };
@@ -172,15 +243,31 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
   const row = (m: LiveMatch, side: Side, won: boolean | null) => {
     const t = m[side];
     if (!t) {
+      const w = waitOf(m, side);
+      const pair = w && both(w);
+      if (!w) {
+        return (
+          <span className="row tbd" data-side={side}>
+            <span className="who">To be decided</span>
+          </span>
+        );
+      }
       return (
-        <span className="row tbd" data-side={side}>
-          <span className="who">To be decided</span>
+        <span className={`row from${pair ? ' two' : ''}`} data-side={side}>
+          <span className="who">
+            {pair ? (
+              <>
+                <span className="cand">{pairName(pair[0])}</span> <span className="or">or</span> <span className="cand">{pairName(pair[1])}</span>
+              </>
+            ) : (
+              roundOne(w)
+            )}
+          </span>
         </span>
       );
     }
     const state = stateOf(m.status);
     const iso = iso2Of(t.federation);
-    const names = (t.visName || t.federation).split('/').map((s) => s.trim());
     const k = keyOf(t);
     const hl = k === lit[0] ? ' hl-a' : k === lit[1] ? ' hl-b' : '';
     return (
@@ -188,18 +275,7 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
         <span className="flag" aria-hidden="true">
           {iso ? flagEmoji(iso) : ''}
         </span>
-        <span className="who">
-          {names.map((name, i) => (
-            <Fragment key={i}>
-              {i > 0 && (
-                <>
-                  /<wbr />
-                </>
-              )}
-              {name}
-            </Fragment>
-          ))}
-        </span>
+        <span className="who">{pairName(t)}</span>
         <span className="pts">
           {m.sets.map(([a, b], i) => {
             const [mine, theirs] = side === 'a' ? [a, b] : [b, a];
@@ -220,11 +296,11 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
     const [a, b] = setsWon(m);
     const final = state.kind === 'final';
     const live = state.kind === 'live' || state.kind === 'ready';
-    const label = [`${round.name}: ${teamText(m.a)} v ${teamText(m.b)}`, stateLabel(state)].filter(Boolean).join(', ');
+    const label = [`${round.name}: ${sideText(m, 'a')} v ${sideText(m, 'b')}`, stateLabel(state)].filter(Boolean).join(', ');
     return (
       <button
         type="button"
-        className={`box${state.kind === 'live' ? ' is-live' : ''}`}
+        className={`box${state.kind === 'live' ? ' is-live' : ''}${sources.includes(m.n) ? ' is-source' : ''}`}
         data-n={m.n}
         aria-label={label}
         aria-expanded={open === m.n}
@@ -238,11 +314,22 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
     );
   };
 
+  // In the card, a side to come waiting on two known teams names their match.
+  const pending = (m: LiveMatch) => {
+    const out: Partial<Record<Side, string>> = {};
+    for (const side of ['a', 'b'] as const) {
+      const w = waitOf(m, side);
+      const pair = w && both(w);
+      if (w) out[side] = pair ? `${w.loser ? 'Loser' : 'Winner'} of ${teamText(pair[0])} v ${teamText(pair[1])}` : roundOne(w);
+    }
+    return out;
+  };
+
   const opens = (m: LiveMatch, round: LiveRound) =>
     open === m.n && (
-      <div className="pop" ref={pop} id={`bracket-card-${m.n}`} role="dialog" aria-label={`${round.name}: ${teamText(m.a)} v ${teamText(m.b)}`}>
+      <div className="pop" ref={pop} id={`bracket-card-${m.n}`} role="dialog" aria-label={`${round.name}: ${sideText(m, 'a')} v ${sideText(m, 'b')}`}>
         <p className="pop-h">{round.name}</p>
-        <ol>{card(m)}</ol>
+        <ol>{card(m, pending(m))}</ol>
       </div>
     );
 
@@ -275,8 +362,8 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
       <div className={`scroll${more.left ? ' more-left' : ''}${more.right ? ' more-right' : ''}`} ref={scroller}>
         <div className="grid" ref={grid}>
           <svg className="lines" aria-hidden="true">
-            {paths.map((d, i) => (
-              <path key={i} d={d} />
+            {paths.map((p, i) => (
+              <path key={i} d={p.d} className={p.to === open && sources.includes(p.from) ? 'lit' : undefined} />
             ))}
           </svg>
           {bracket.columns.map((c, i) => {

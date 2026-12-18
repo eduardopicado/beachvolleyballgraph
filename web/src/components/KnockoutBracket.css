@@ -8,8 +8,8 @@
  * px, every round of Itapema's knockout without a swipe.
  *
  * Positions are rows, not pixels: a match nothing feeds takes a row of its own
- * (`--slot` tall), and every other match is centred over the rows of the
- * matches that feed it (lib/bracket.ts). A box whose winner is the only one to
+ * (`--slot` tall, and taller when a box needs it), and every other match is
+ * centred over the rows of the matches that feed it (lib/bracket.ts). A box whose winner is the only one to
  * reach the next match is moved level with the side it goes into, so that line
  * runs straight. Both are measured where the boxes land (KnockoutBracket.tsx),
  * not worked out from the rows' heights here, which fonts change.
@@ -18,7 +18,7 @@
 .bracket {
   --gap: 20px;
   --min: 204px;
-  --slot: 84px;
+  --slot-min: 84px;
   --cap: 15px;
   --row: 22px;
   --pad: 4px;
@@ -50,6 +50,9 @@
 }
 
 .bracket .grid {
+  /* A box and 15 px under it: KnockoutBracket.tsx measures the tallest. */
+  --slot: max(var(--slot-min), var(--tallest, 0px) + 15px);
+
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--cols), max(var(--min), (100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)));
@@ -212,6 +215,39 @@
   grid-column: 1 / -1;
   font-style: italic;
   color: var(--text-muted);
+}
+
+/* A side with no team yet, saying what it waits for: a round's winner, or the
+   two teams who could come. A name goes to the next line whole rather than
+   break at its slash, unless it is too long for a line alone. */
+.bracket .row.from .who {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+}
+
+.bracket .row.two .who {
+  padding-block: 2px;
+  color: var(--text-secondary);
+}
+
+.bracket .row.two .or {
+  color: var(--text-muted);
+}
+
+.bracket .row.two .cand {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* The open match's teams to come: the matches they come from, and their lines into it. */
+.bracket .box.is-source {
+  outline: 2px dashed var(--accent-fill);
+  outline-offset: 2px;
+}
+
+.bracket .lines path.lit {
+  stroke: var(--accent-fill);
+  stroke-width: 2;
 }
 
 .bracket .pts {

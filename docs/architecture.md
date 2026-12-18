@@ -78,7 +78,10 @@ live or finished. VIS says nothing of which match a winner goes on to, so
 for a match still to be decided, from the numbering between rounds half or
 the same size; a knockout it cannot draw as one bracket keeps the list. Of
 the 488 finished events from 2022, 458 draw as a bracket once over and 388
-before their knockout starts.
+before their knockout starts. A side with no team yet says what it waits
+for — the two teams who could come, or a round's winner — wherever the draw
+fixes the side: two matches meeting in the next take its sides in number
+order, and the third-place match takes the semifinals' losers the same way.
 
 VIS gives match times as the venue's clock and nothing that reliably says
 which zone that is, so the venue's zone comes from a table in the app

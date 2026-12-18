@@ -30,6 +30,15 @@
  * Measured on the same day over the 488 finished events from 2022 on: 458
  * draw as a bracket once finished, and 388 from the moment their knockout is
  * drawn, before a match of it is played — every one of them among the 458.
+ *
+ * **Sides**, for the line a team still to come is waiting on. Of the 631
+ * finished events since 2015 that trace as one bracket, counted on 18 December
+ * 2026: where two matches meet in the next, the first by number sent its
+ * winner to side A in 2,578 of 2,579; the third-place match was the two
+ * semifinals' losers in all 631, and the first semifinal's on side A in 630.
+ * The one exception to both is Daegu 2018 (women). A match that is a next
+ * match's only way in from its round has no such rule — its winner took side
+ * B in 1,500 of 2,419 — so its side waits until the other is filled.
  */
 
 import { stageOf, stateOf, type LiveData, type LiveMatch, type LiveRound, type LiveTeam } from './live';
@@ -69,8 +78,11 @@ export interface Bracket {
   /** Rows the tallest column needs: one per match nothing feeds. */
   rows: number;
   links: BracketLink[];
-  /** The third-place match, drawn under the final. */
-  bronze: { round: LiveRound; match: LiveMatch } | null;
+  /**
+   * The third-place match, drawn under the final, and the semifinals whose
+   * losers play it, side A's first; null where the final is not two matches' meeting.
+   */
+  bronze: { round: LiveRound; match: LiveMatch; from: [number, number] | null } | null;
 }
 
 /** VIS's "Final 3rd Place", or a bronze medal match named as such. */
@@ -176,11 +188,13 @@ export function bracketOf(data: LiveData): Bracket | null {
   place(columns[columns.length - 1]!.matches[0]!);
   if (columns.some((c) => c.matches.some((m) => !cells.has(m)))) return null;
 
+  const semis = [...(feeders.get(columns[columns.length - 1]!.matches[0]!) ?? [])].sort((x, y) => x.n - y.n);
+  const third = thirds[0];
   return {
     columns: columns.map((c) => ({ round: c.round, cells: c.matches.map((m) => cells.get(m)!).sort((x, y) => x.start - y.start) })),
     rows,
     links: [...links].map(([from, l]) => ({ from: from.n, to: l.to.n, side: l.side })),
-    bronze: thirds[0] ?? null,
+    bronze: third ? { ...third, from: semis.length === 2 ? [semis[0]!.n, semis[1]!.n] : null } : null,
   };
 }
 
