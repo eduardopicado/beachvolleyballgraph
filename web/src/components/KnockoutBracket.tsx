@@ -51,16 +51,34 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
   const opened = matches.find((m) => m.n === open) ?? null;
   const lit = opened ? [keyOf(opened.a), keyOf(opened.b)] : [null, null];
 
-  // The lines, from where the boxes landed: a row's height is the name's, and
-  // a long one wraps.
+  // The lines, from where the boxes landed: a row's height is the name's and
+  // the font's, and a long name wraps.
   useLayoutEffect(() => {
     const g = grid.current;
     if (!g) return;
     const fed = new Map<number, number>();
     for (const l of bracket.links) fed.set(l.to, (fed.get(l.to) ?? 0) + 1);
+    const next = new Map(bracket.links.map((l) => [l.from, l.to]));
     const draw = () => {
-      const at = g.getBoundingClientRect();
       const box = (n: number) => g.querySelector<HTMLElement>(`.box[data-n="${n}"]`);
+      // A box that is the only way into its next match from its round moves
+      // level with the side it goes into, measured rather than worked out
+      // from the rows' set heights: a runner's fonts made a row 4 px taller
+      // than here, and the line bent. Last round first, so a box moved by
+      // the one it feeds is where it will stay.
+      for (const c of [...bracket.columns].reverse().flatMap((col) => col.cells)) {
+        const self = box(c.match.n);
+        const stack = self?.parentElement;
+        if (!self || !stack) continue;
+        stack.style.translate = '';
+        const to = next.get(c.match.n);
+        const row = c.into && to !== undefined ? box(to)?.querySelector(`.row[data-side="${c.into}"]`) : null;
+        if (!row) continue;
+        const r = row.getBoundingClientRect();
+        const b = self.getBoundingClientRect();
+        stack.style.translate = `0 ${r.top + r.height / 2 - (b.top + b.height / 2)}px`;
+      }
+      const at = g.getBoundingClientRect();
       const px = (v: number) => Math.round(v) + 0.5;
       const out: string[] = [];
       for (const l of bracket.links) {
@@ -231,7 +249,7 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
   const cell = (c: BracketCell, round: LiveRound, last: boolean) => (
     <li
       key={c.match.n}
-      className={`cell${c.into ? ` into-${c.into}` : ''}${open === c.match.n || (last && open === bracket.bronze?.match.n) ? ' is-open' : ''}`}
+      className={`cell${open === c.match.n || (last && open === bracket.bronze?.match.n) ? ' is-open' : ''}`}
       style={{ '--start': c.start, '--span': c.span } as CSSProperties}
     >
       <div className="stack">

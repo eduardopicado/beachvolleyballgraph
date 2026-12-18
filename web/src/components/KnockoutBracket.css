@@ -11,7 +11,8 @@
  * (`--slot` tall), and every other match is centred over the rows of the
  * matches that feed it (lib/bracket.ts). A box whose winner is the only one to
  * reach the next match is moved level with the side it goes into, so that line
- * runs straight; the lines themselves are drawn from where the boxes land.
+ * runs straight. Both are measured where the boxes land (KnockoutBracket.tsx),
+ * not worked out from the rows' heights here, which fonts change.
  */
 
 .bracket {
@@ -116,15 +117,6 @@
 .bracket .stack {
   position: relative;
   width: 100%;
-}
-
-/* Level with the side it goes into: half a row and half the caption from the box's middle. */
-.bracket .cell.into-a .stack {
-  translate: 0 calc((var(--cap) - var(--row)) / 2);
-}
-
-.bracket .cell.into-b .stack {
-  translate: 0 calc((var(--cap) + var(--row)) / 2);
 }
 
 .bracket .box {
