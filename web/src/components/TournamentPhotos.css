@@ -153,6 +153,14 @@
   opacity: 1;
 }
 
+/* No thumbnail underneath to give the box its height, so the large one takes
+   it: placed over a failed thumbnail it had 20 px to load into. */
+.photo-viewer .photo-shot.no-placeholder .photo-hi {
+  position: static;
+  height: auto;
+  max-height: calc(100vh - 160px);
+}
+
 .photo-viewer figcaption {
   display: flex;
   flex-direction: column;

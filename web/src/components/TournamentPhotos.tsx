@@ -23,12 +23,12 @@ import type { TournamentPhoto, TournamentPhotosFile } from '../../../shared/sche
 import { photosPath, tournamentPhotoUrl } from '../../../shared/schema';
 import { formatTaken } from '../lib/photos';
 import { useStateFor } from '../lib/useStateFor';
+import { useProgressive } from '../lib/progressive';
 import './TournamentPhotos.css';
 
 const BASE = import.meta.env.BASE_URL;
 
 const notLoaded = () => null;
-const notSharp = () => false;
 
 /** Twice the strip's 132 CSS px, for a sharp thumbnail on a 2x display. Measured 23 KB. */
 const THUMB = 320;
@@ -91,9 +91,9 @@ export default function TournamentPhotos({ code, count }: { code: string; count:
 
 /**
  * One photograph, large, over a dimmed page, with its caption and the way to
- * the next. The portrait viewer's pattern (`PortraitLightbox`): the thumbnail
- * the reader clicked is in cache, so it paints at once and the large one
- * fades over it when it lands.
+ * the next. The portrait viewer's pattern and state (`PortraitLightbox`,
+ * `lib/progressive.ts`): the thumbnail the reader clicked is in cache, so it
+ * paints at once and the large one fades over it when it lands.
  */
 function PhotoViewer({
   photos,
@@ -110,7 +110,7 @@ function PhotoViewer({
   // Per photograph. Reset by an effect, the first frame of the next photograph
   // drew its large layer at full opacity before it had loaded — a flash of
   // nothing over the thumbnail the layer exists to hide.
-  const [sharp, setSharp] = useStateFor(no, notSharp);
+  const [shot, send] = useProgressive(no);
   const rootRef = useRef<HTMLDivElement>(null);
   const hasPrev = index > 0;
   const hasNext = index < photos.length - 1;
@@ -155,16 +155,35 @@ function PhotoViewer({
       onClick={onClose}
     >
       <figure onClick={(event) => event.stopPropagation()}>
-        <div className={`photo-shot${sharp ? ' is-sharp' : ''}`}>
-          <img className="photo-lo" src={tournamentPhotoUrl(no, THUMB)} alt="" />
-          <img
-            className="photo-hi"
-            src={tournamentPhotoUrl(no, LARGE)}
-            alt={caption}
-            decoding="async"
-            onLoad={() => setSharp(true)}
-          />
-        </div>
+        {/* Neither copy: no box, rather than an empty one; the caption below
+            still says what the photograph was. */}
+        {!shot.missing && (
+          <div
+            className={['photo-shot', shot.sharp ? 'is-sharp' : '', shot.noPlaceholder ? 'no-placeholder' : '']
+              .filter(Boolean)
+              .join(' ')}
+          >
+            {shot.lo && (
+              <img
+                className="photo-lo"
+                src={tournamentPhotoUrl(no, THUMB)}
+                // The description, once the large copy that carried it has failed.
+                alt={shot.loDescribes ? caption : ''}
+                onError={() => send('lo-failed')}
+              />
+            )}
+            {shot.hi && (
+              <img
+                className="photo-hi"
+                src={tournamentPhotoUrl(no, LARGE)}
+                alt={caption}
+                decoding="async"
+                onLoad={() => send('hi-loaded')}
+                onError={() => send('hi-failed')}
+              />
+            )}
+          </div>
+        )}
         <figcaption>
           {caption && <span className="photo-caption">{caption}</span>}
           <span className="photo-meta">
