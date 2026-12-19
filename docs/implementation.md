@@ -108,6 +108,7 @@ library.
 | `lib/path.ts` | The shortest chain of partnerships between two players in one slice. |
 | `lib/records.ts`, `lib/classification.ts` | The records boards and a tournament's field, shaped for display. |
 | `lib/useClassification.ts`, `lib/useEntries.ts`, `lib/useResults.ts` | Lazy fetches, each made only once a reader opens what it loads. |
+| `lib/pageBody.ts` | `bodyOf`: which one of eight screens a tournament page draws under its header, from its own file and what VIS has said. |
 | `graph/layout.ts` | d3-force configuration. Many small components, so the centring forces stop the long tail drifting off-canvas. |
 | `components/PartnershipGraph.tsx` | SVG, refs, and the tick loop. The one place that opts out of React re-rendering. |
 | `components/PlayerCard.tsx` | The detail panel: vitals, partners, timeline, season expansion, foreign partners. |

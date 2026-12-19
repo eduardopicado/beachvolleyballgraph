@@ -18,7 +18,13 @@ export type ClassificationState =
 
 const LOADING: ClassificationState = { status: 'loading' };
 
-export function useClassification(code: string | null): ClassificationState {
+/**
+ * Null for no code, as `useEntries` is: "nothing asked for" is not "on its
+ * way". It used to read as loading, for good, on every entry-list page — which
+ * asks for no classification — and only the page's own guards kept that from
+ * drawing "Loading the classification…" under the entry list.
+ */
+export function useClassification(code: string | null): ClassificationState | null {
   // Held with the code it answers. Resetting to loading inside the effect is
   // not enough: the effect runs after the render that changed the code, so
   // that render, painted, would show the previous event's field under the new
@@ -41,5 +47,6 @@ export function useClassification(code: string | null): ClassificationState {
     };
   }, [code]);
 
+  if (!code) return null;
   return held && held.code === code ? held.state : LOADING;
 }

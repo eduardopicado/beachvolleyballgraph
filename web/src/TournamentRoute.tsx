@@ -183,11 +183,12 @@ export default function TournamentRoute({ slug }: { slug: string }) {
   // FIVB publishes the placements: its matches are all VIS has to show then.
   // Decided once per page, on the reader's clock; a page left open across the
   // last day keeps asking until every match is over, which `useLive` stops at.
+  // And a finished event's matches, once, from the first season VIS has any.
   const [opened] = useState(() => new Date());
   const phase = found ? phaseOf(found.played, found.start, found.end, opened) : null;
-  const liveNo = found?.no && (phase === 'being-played' || phase === 'results-due') ? found.no : null;
-  // And a finished event's matches, once, from the first season VIS has any.
-  const finishedNo = found?.no && phase === 'result' && found.season >= FIRST_MATCH_SEASON ? found.no : null;
+  const asksVis =
+    phase === 'being-played' || phase === 'results-due' || (phase === 'result' && found!.season >= FIRST_MATCH_SEASON);
+  const scoresNo = asksVis ? (found!.no ?? null) : null;
 
   if (failed) {
     return (
@@ -235,7 +236,10 @@ export default function TournamentRoute({ slug }: { slug: string }) {
   return (
     <TournamentPage
       tournament={data}
-      state={classification}
+      field={
+        // Both hooks were given this page's code, so the one it asked is set.
+        found.played ? { played: true, classification: classification! } : { played: false, entries: entries! }
+      }
       iso2Of={iso2Of}
       indexHref={`${indexPath(BASE)}?${paramsFor({
         gender: found.gender,
@@ -248,11 +252,9 @@ export default function TournamentRoute({ slug }: { slug: string }) {
         // switch works across a draw whose half is still to be played.
         found.counterpart && { gender: found.counterpart.gender, href: tournamentPath(BASE, found.counterpart.slug) }
       }
-      entries={entries}
       series={series}
       code={found.code}
-      liveNo={liveNo}
-      finishedNo={finishedNo}
+      scoresNo={scoresNo}
       photos={
         // Only from the facts: the prerenderer counts the photo file, so a
         // page without one never asks for it.
