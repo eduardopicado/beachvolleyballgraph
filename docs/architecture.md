@@ -57,18 +57,19 @@ the placements a tournament's page had nothing to show but its entry list.
 VIS answers any origin, so the page of an event being played — and of one
 finished but not yet placed — asks it directly, one batched request a minute
 while the tab is visible and a match is still to be decided (`web/src/lib/live.ts`,
-`useLive.ts`). While VIS is asked, the scores' heading holds their place; the
+`useLive.ts`; when it asks is `livePoll.ts`). While VIS is asked, the scores' heading holds their place; the
 entry list becomes the last of their tabs. Nothing
 it fetches is stored or published; if VIS does not answer, the page is what it
 was before, the entry list. The tests never reach
 VIS: `e2e/fixtures.ts` stubs it, and the live tests serve a recorded answer.
 
-A finished event's page asks the same question once. Its classification stays
+A finished event's page asks the same question until VIS answers once — a
+first ask that fails is tried again a minute later. Its classification stays
 what the prerenderer wrote and what the page opens on; when VIS answers with
 matches, the classification becomes the first of their tabs, and the
 knockout, pools and qualification follow it. Only from 2005, the first season
 VIS holds a match of (`FIRST_MATCH_SEASON` in `live.ts`); an earlier page asks
-nothing. Asked once rather than until every match is over, because VIS still
+nothing. Answered once rather than until every match is over, because VIS still
 holds unfinished matches of 29 finished events, 26 of them from 2015 to 2017
 (counted on 18 December 2026).
 

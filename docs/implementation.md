@@ -110,6 +110,7 @@ library.
 | `lib/records.ts`, `lib/classification.ts` | The records boards and a tournament's field, shaped for display. |
 | `lib/useClassification.ts`, `lib/useEntries.ts`, `lib/useResults.ts` | Lazy fetches, each made only once a reader opens what it loads. |
 | `lib/pageBody.ts` | `bodyOf`: which one of eight screens a tournament page draws under its header, from its own file and what VIS has said. |
+| `lib/livePoll.ts` | When `useLive` asks VIS: asking, waiting a minute, paused while nobody looks, or done. `keepAsking` is the one rule for whether anything is left to ask. |
 | `components/CouldNotLoad.tsx` | What a failed load says, with "Try again" beside it. |
 | `graph/layout.ts` | d3-force configuration. Many small components, so the centring forces stop the long tail drifting off-canvas. |
 | `components/PartnershipGraph.tsx` | SVG, refs, and the tick loop. The one place that opts out of React re-rendering. |
