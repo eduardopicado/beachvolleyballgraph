@@ -31,6 +31,8 @@ import { bandsOf } from '../lib/classification';
 import { hasEntryPoints, nextEntrySort, openingSort, sortEntries, type EntrySortKey } from '../lib/entrySort';
 import { useLive } from '../lib/useLive';
 import { useStateFor } from '../lib/useStateFor';
+import type { Load } from '../lib/load';
+import { CouldNotLoad } from './CouldNotLoad';
 import { LiveMatches, LiveMatchesWaiting } from './LiveMatches';
 import { PairSep } from './PairSep';
 import { placeOf, venueZone } from '../lib/venueTime';
@@ -68,10 +70,7 @@ interface PlayerLinks {
 
 interface Props {
   tournament: TournamentPageData;
-  state:
-    | { status: 'loading' }
-    | { status: 'ready'; data: ClassificationFile }
-    | { status: 'failed' };
+  state: Load<ClassificationFile>;
   /** Federation code -> ISO-2, for the flags on each team row. */
   iso2Of: (federation: string) => string | null;
   /**
@@ -92,11 +91,7 @@ interface Props {
    * Who has entered, for an event with no result yet. Null for a played one,
    * which shows its classification instead.
    */
-  entries:
-    | null
-    | { status: 'loading' }
-    | { status: 'ready'; data: EntriesFile }
-    | { status: 'failed' };
+  entries: Load<EntriesFile> | null;
   /**
    * The series this edition belongs to, each with its own editions. Usually
    * none; two for Gstaad 2007, which was also the World Championships.
@@ -264,7 +259,7 @@ function EntryList({
 
   if (entries.status === 'loading') return <p className="note">Loading the entry list…</p>;
   if (entries.status === 'failed')
-    return <p className="note">Could not load this tournament&rsquo;s entry list.</p>;
+    return <CouldNotLoad className="note" what="this tournament’s entry list" onRetry={entries.retry} />;
 
   const { teams, withdrawn, players } = entries.data;
 
@@ -606,7 +601,7 @@ export function TournamentPage({
         <p className="note">Loading the classification…</p>
       )}
       {!entries && state.status === 'failed' && (
-        <p className="note">Could not load this tournament&rsquo;s classification.</p>
+        <CouldNotLoad className="note" what="this tournament’s classification" onRetry={state.retry} />
       )}
       {!entries && state.status === 'ready' && state.data.teams.length === 0 && (
         <p className="note">FIVB publishes no placements for this tournament.</p>
