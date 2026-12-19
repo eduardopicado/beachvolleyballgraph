@@ -43,6 +43,14 @@ interface Props {
   dayOf: (m: LiveMatch) => string | null;
 }
 
+/**
+ * The bronze match's name in the bracket. VIS names it "Final 3rd Place" —
+ * 5,164 of its 5,166 F3 rounds, either case — and drawn under the final, that
+ * read as a second final. The list keeps VIS's name: the owner asked for the
+ * bracket only.
+ */
+const BRONZE = '3rd place';
+
 const keyOf = (t: LiveTeam | null) => (t ? [...t.players].sort((x, y) => x - y).join('-') : null);
 const teamText = (t: LiveTeam) => t.visName.replace(/\s*\/\s*/g, '/') || t.federation;
 
@@ -87,6 +95,8 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
   const grid = useRef<HTMLDivElement>(null);
   const pop = useRef<HTMLDivElement>(null);
 
+  // Renamed for its heading, its card's and both their labels to a screen reader.
+  const bronze = bracket.bronze && { ...bracket.bronze, round: { ...bracket.bronze.round, name: BRONZE } };
   const matches = [...bracket.columns.flatMap((c) => c.cells.map((x) => x.match)), ...(bracket.bronze ? [bracket.bronze.match] : [])];
   const opened = matches.find((m) => m.n === open) ?? null;
   const lit = opened ? [keyOf(opened.a), keyOf(opened.b)] : [null, null];
@@ -342,11 +352,11 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
       <div className="stack">
         {box(c.match, round)}
         {opens(c.match, round)}
-        {last && bracket.bronze && (
+        {last && bronze && (
           <div className="bronze">
-            <h4>{bracket.bronze.round.name}</h4>
-            {box(bracket.bronze.match, bracket.bronze.round)}
-            {opens(bracket.bronze.match, bracket.bronze.round)}
+            <h4>{bronze.round.name}</h4>
+            {box(bronze.match, bronze.round)}
+            {opens(bronze.match, bronze.round)}
           </div>
         )}
       </div>
