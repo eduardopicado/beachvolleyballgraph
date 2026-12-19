@@ -98,6 +98,7 @@ library.
 | File | Responsibility |
 |---|---|
 | `lib/api.ts` | Eleven fetches, one per published file kind, behind a memoising map. A failed fetch is not cached, or a blip would be permanent. |
+| `lib/load.ts` | `useLoad`: one fetch for one key, as loading, ready, or failed with a `retry`. The lazy hooks below and the pages' own loads are all this. |
 | `lib/search.ts` | Match and rank. Prefix-before-substring, on-screen-before-elsewhere. |
 | `lib/timeline.ts` | Regroup a player's partnerships by season. |
 | `lib/results.ts` | Turn published result rows into one season's events. |
@@ -108,6 +109,7 @@ library.
 | `lib/path.ts` | The shortest chain of partnerships between two players in one slice. |
 | `lib/records.ts`, `lib/classification.ts` | The records boards and a tournament's field, shaped for display. |
 | `lib/useClassification.ts`, `lib/useEntries.ts`, `lib/useResults.ts` | Lazy fetches, each made only once a reader opens what it loads. |
+| `components/CouldNotLoad.tsx` | What a failed load says, with "Try again" beside it. |
 | `graph/layout.ts` | d3-force configuration. Many small components, so the centring forces stop the long tail drifting off-canvas. |
 | `components/PartnershipGraph.tsx` | SVG, refs, and the tick loop. The one place that opts out of React re-rendering. |
 | `components/PlayerCard.tsx` | The detail panel: vitals, partners, timeline, season expansion, foreign partners. |
@@ -250,7 +252,9 @@ Two bugs have come from getting them wrong: a list rendering as literally
 nothing at 1280×720, and rows painting straight through the profile link.
 
 If the view needs data not already loaded, follow the `useResults` pattern:
-fetch on first interaction, render fine without it, fail silently.
+fetch on first interaction (`useLoad`), render fine without it, and on failure
+draw `CouldNotLoad` with the load's `retry` rather than a sentence that ends
+there.
 
 ### Change what counts as a tournament
 

@@ -7,20 +7,17 @@
  * here, on another player, or after switching country and back — costs nothing.
  */
 
-import { useEffect, useState } from 'react';
 import type { Gender, ResultsFile, TournamentMeta } from '../../../shared/schema';
+import { parseSliceKey } from '../../../shared/schema';
 import { fetchResults } from './api';
+import { useLoad, type Load } from './load';
 
 export interface ResultsBundle {
   results: ResultsFile;
   tournaments: Record<string, TournamentMeta>;
 }
 
-export type ResultsState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'ready'; data: ResultsBundle }
-  | { status: 'failed' };
+export type ResultsState = { status: 'idle' } | Load<ResultsBundle>;
 
 /**
  * `wanted` is the whole point: the hook does nothing until a caller says the
@@ -30,26 +27,16 @@ export type ResultsState =
  * cached instant render for a "Loading…" flash on every player they click.
  */
 const IDLE: ResultsState = { status: 'idle' };
-const LOADING: ResultsState = { status: 'loading' };
+
+/** The slice as one key, so the load is held with the slice it answers. */
+function fetchSlice(slice: string) {
+  const { country, gender } = parseSliceKey(slice)!;
+  return fetchResults(country, gender);
+}
 
 export function useResults(country: string, gender: Gender, wanted: boolean): ResultsState {
-  // Held with the slice it answers, for the reason `useClassification` gives:
-  // otherwise the first render after a country switch reads the new player's
-  // seasons out of the old slice's results.
-  const slice = `${country}-${gender}`;
-  const [held, setHeld] = useState<{ slice: string; state: ResultsState } | null>(null);
-
-  useEffect(() => {
-    if (!wanted) return;
-    let cancelled = false;
-    fetchResults(country, gender)
-      .then((data) => !cancelled && setHeld({ slice: `${country}-${gender}`, state: { status: 'ready', data } }))
-      .catch(() => !cancelled && setHeld({ slice: `${country}-${gender}`, state: { status: 'failed' } }));
-    return () => {
-      cancelled = true;
-    };
-  }, [country, gender, wanted]);
-
-  if (!wanted) return IDLE;
-  return held && held.slice === slice ? held.state : LOADING;
+  // Held with the slice, for the reason `useLoad` gives: otherwise the first
+  // render after a country switch reads the new player's seasons out of the
+  // old slice's results.
+  return useLoad(wanted ? `${country}-${gender}` : null, fetchSlice) ?? IDLE;
 }

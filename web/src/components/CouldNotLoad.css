@@ -1,0 +1,32 @@
+/* Drawn like the graph page's own "Try again" (App.css, .error-panel .retry):
+   a plain second try, not a call to action. Inline after the sentence, and
+   wrapping under it on a narrow column rather than squeezing it. */
+.could-not-load {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.could-not-load .retry {
+  height: 32px;
+  padding: 0 14px;
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .could-not-load .retry:hover {
+    background: var(--series-1-wash);
+  }
+}
+
+@media (pointer: coarse) {
+  .could-not-load .retry {
+    height: 44px;
+  }
+}

@@ -21,19 +21,18 @@
  */
 
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import type { Gender, Manifest, SeriesFile, Tier, TournamentsFile } from '../../shared/schema';
+import type { Gender, SeriesFile, Tier } from '../../shared/schema';
 import { phaseOf } from '../../shared/schema';
 import { readFacts } from './lib/tournamentRoute';
 import {
-  fetchManifest,
+  fetchIndexAndManifest,
   fetchSeries,
   fetchSeriesIndex,
-  fetchTournaments,
-  peekManifest,
+  peekIndexAndManifest,
   peekSeries,
   peekSeriesIndex,
-  peekTournaments,
 } from './lib/api';
+import { useLoad } from './lib/load';
 import { nameCarriesSeason, sliceSlug, tournamentPath } from '../../shared/slug';
 import { FROM_PARAM, rememberLabel } from './lib/cameFrom';
 import { SITE_NAME } from '../../shared/site';
@@ -43,6 +42,7 @@ import { useClassification } from './lib/useClassification';
 import { useEntries } from './lib/useEntries';
 import { FIRST_MATCH_SEASON } from './lib/live';
 import { TournamentPage, type TournamentPageData } from './components/TournamentPage';
+import { CouldNotLoad } from './components/CouldNotLoad';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -76,24 +76,8 @@ interface Resolved {
 export default function TournamentRoute({ slug }: { slug: string }) {
   const facts = useMemo(() => readFacts(slug), [slug]);
   // Needed only without facts, when main.tsx fetched both before drawing.
-  const [tournaments, setTournaments] = useState<TournamentsFile | null>(peekTournaments);
-  const [manifest, setManifest] = useState<Manifest | null>(peekManifest);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (facts) return;
-    let cancelled = false;
-    Promise.all([fetchTournaments(), fetchManifest()])
-      .then(([t, m]) => {
-        if (cancelled) return;
-        setTournaments(t);
-        setManifest(m);
-      })
-      .catch(() => !cancelled && setFailed(true));
-    return () => {
-      cancelled = true;
-    };
-  }, [facts]);
+  const index = useLoad(facts ? null : 'index', fetchIndexAndManifest, peekIndexAndManifest);
+  const manifest = index?.status === 'ready' ? index.data.manifest : null;
 
   /*
    * Every addressable tournament, built by the function the index and the
@@ -106,10 +90,11 @@ export default function TournamentRoute({ slug }: { slug: string }) {
    * others never wrote.
    */
   const rows = useMemo(() => {
-    if (!tournaments || !manifest) return [];
+    if (index?.status !== 'ready') return [];
+    const { tournaments, manifest } = index.data;
     const withoutField = new Set(manifest.withoutField ?? []);
     return buildIndex(tournaments.tournaments, (code) => !withoutField.has(code));
-  }, [tournaments, manifest]);
+  }, [index]);
 
   /** The tournament this slug names: from the facts, or found in the index. */
   const found = useMemo((): Resolved | null => {
@@ -189,15 +174,15 @@ export default function TournamentRoute({ slug }: { slug: string }) {
   // And a finished event's matches, once, from the first season VIS has any.
   const finishedNo = found?.no && phase === 'result' && found.season >= FIRST_MATCH_SEASON ? found.no : null;
 
-  if (failed) {
+  if (index?.status === 'failed') {
     return (
       <main className="tournament-page">
-        <p className="note">Could not load the tournament index.</p>
+        <CouldNotLoad className="note" what="the tournament index" onRetry={index.retry} />
       </main>
     );
   }
 
-  if (!facts && (!tournaments || !manifest)) {
+  if (index?.status === 'loading') {
     return (
       <main className="tournament-page">
         <p className="note">Loading…</p>
