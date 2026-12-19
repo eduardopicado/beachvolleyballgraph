@@ -13,16 +13,21 @@
  * existed: the entry list.
  *
  * **Once, for a finished event.** Its page shows its matches beside the
- * classification, and they will not change, so it asks once and never again —
- * even where VIS still holds a match it never marked over. 29 of the 1,222
- * finished events with matches in VIS have one, counted on 18 December 2026;
- * waiting for those to finish would ask every minute for as long as the page
- * stayed open.
+ * classification, and they will not change, so once VIS has answered it is
+ * not asked again — even where it still holds a match it never marked over.
+ * 29 of the 1,222 finished events with matches in VIS have one, counted on 18
+ * December 2026; waiting for those to finish would ask every minute for as
+ * long as the page stayed open. A first ask that fails is tried again a minute
+ * later, as a live event's is: until VIS has answered there is nothing to stop
+ * on.
+ *
+ * When to ask is `lib/livePoll.ts`; this is the asking.
  */
 
 import { useEffect } from 'react';
 import { useStateFor } from './useStateFor';
-import { liveRequest, liveUrl, parseLive, stageOf, unfinished, type LiveData } from './live';
+import { liveRequest, liveUrl, parseLive, stageOf, type LiveData } from './live';
+import { keepAsking, nextPoll, startPoll, type Poll, type PollEvent } from './livePoll';
 
 export type LiveState =
   | { status: 'off' }
@@ -54,18 +59,22 @@ export function useLive(no: string | null, once = false): LiveState {
     if (!no) return;
     const abort = new AbortController();
     let held: LiveData | null = null;
-    let last = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const hidden = () => document.visibilityState === 'hidden';
 
-    const schedule = () => {
-      clearTimeout(timer);
-      if (once || (held && !unfinished(held.matches))) return;
-      timer = setTimeout(() => void load(), REFRESH_MS);
+    // Each phase's one side effect, on the way in: an ask, or the minute's timer.
+    let poll: Poll;
+    const enter = (next: Poll) => {
+      poll = next;
+      if (next.phase === 'asking') void load();
+      if (next.phase === 'waiting') timer = setTimeout(() => send({ type: 'due', hidden: hidden() }), REFRESH_MS);
+    };
+    const send = (event: PollEvent) => {
+      const next = nextPoll(poll, event);
+      if (next !== poll) enter(next);
     };
 
     const load = async () => {
-      if (document.visibilityState === 'hidden') return;
-      last = Date.now();
       try {
         const first = !held;
         let data = await ask(no, poolsOf(held), abort.signal);
@@ -89,15 +98,14 @@ export function useLive(no: string | null, once = false): LiveState {
         if (abort.signal.aborted) return;
         setState((was) => (was.status === 'ready' ? { ...was, stale: true } : { status: 'failed' }));
       }
-      schedule();
+      send({ type: 'settled', keep: keepAsking(held, once) });
     };
 
     const onVisible = () => {
-      if (document.visibilityState !== 'visible') return;
-      if (Date.now() - last >= REFRESH_MS && (!held || (!once && unfinished(held.matches)))) void load();
+      if (!hidden()) send({ type: 'visible' });
     };
 
-    void load();
+    enter(startPoll(hidden()));
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       abort.abort();

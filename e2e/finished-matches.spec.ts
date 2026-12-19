@@ -132,6 +132,29 @@ test.describe('a finished event’s matches', () => {
     await expect(results.locator('.livebar')).toHaveText(`${recorded.length} matches · scores from FIVB · times in Hamburg`);
   });
 
+  test('ask again a minute after a first ask that fails', async ({ page }) => {
+    // It used to stop there: asked once already. The matches came back only
+    // if the reader switched tabs and returned (lib/livePoll.ts).
+    await page.clock.install();
+    let failing = true;
+    await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) =>
+      failing
+        ? route.fulfill({ status: 503, body: '' })
+        : route.fulfill({ status: 200, contentType: 'application/xml', body: RECORDING }),
+    );
+    await page.goto(`./${TOURNAMENT_PREFIX}/${hamburg}/`);
+    await expect(page.locator('.bands .team').first()).toBeVisible();
+    await expect(page.locator('.live-matches')).toHaveCount(0);
+    failing = false;
+    await page.clock.runFor(60_000);
+    await expect(page.locator('.live-matches.results .tabs button')).toHaveText([
+      'Final classification',
+      'Knockout',
+      'Pools',
+      'Qualification',
+    ]);
+  });
+
   test('keep the page as it was when VIS has no matches', async ({ page }) => {
     // The stub's own answer: none.
     await page.goto(`./${TOURNAMENT_PREFIX}/${hamburg}/`);
