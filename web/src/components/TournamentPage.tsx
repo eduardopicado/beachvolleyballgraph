@@ -25,13 +25,14 @@
  */
 
 import { useMemo, useState, type ReactNode } from 'react';
-import type { ClassificationFile, EntriesFile, EntryRoute, Gender, SeriesFile, Tier } from '../../../shared/schema';
+import type { EntriesFile, EntryRoute, Gender, SeriesFile, Tier } from '../../../shared/schema';
 import { ENTRY_ROUTE_NAME, entryRouteTitle, fieldPlayerSlice, playerProfileUrl, readEntry, TIER_BADGE } from '../../../shared/schema';
 import { bandsOf } from '../lib/classification';
 import { hasEntryPoints, nextEntrySort, openingSort, sortEntries, type EntrySortKey } from '../lib/entrySort';
 import { useLive } from '../lib/useLive';
+import { bodyOf, type Field } from '../lib/pageBody';
+import type { EntriesState } from '../lib/useEntries';
 import { useStateFor } from '../lib/useStateFor';
-import type { Load } from '../lib/load';
 import { CouldNotLoad } from './CouldNotLoad';
 import { LiveMatches, LiveMatchesWaiting } from './LiveMatches';
 import { PairSep } from './PairSep';
@@ -70,7 +71,8 @@ interface PlayerLinks {
 
 interface Props {
   tournament: TournamentPageData;
-  state: Load<ClassificationFile>;
+  /** The classification of a played event, or the entry list of one still to be decided. */
+  field: Field;
   /** Federation code -> ISO-2, for the flags on each team row. */
   iso2Of: (federation: string) => string | null;
   /**
@@ -88,11 +90,6 @@ interface Props {
   /** The same event's other draw, when it has exactly one. */
   counterpart: { gender: Gender; href: string } | null;
   /**
-   * Who has entered, for an event with no result yet. Null for a played one,
-   * which shows its classification instead.
-   */
-  entries: Load<EntriesFile> | null;
-  /**
    * The series this edition belongs to, each with its own editions. Usually
    * none; two for Gstaad 2007, which was also the World Championships.
    */
@@ -102,16 +99,12 @@ interface Props {
   /** This edition's own code, so it can be marked rather than linked. */
   code: string;
   /**
-   * VIS's number for an event being played, whose page then shows its matches
-   * live (`useLive`); null for every other page.
+   * VIS's number, for the matches: live and asked every minute while an event
+   * is being played, asked once for a finished one and drawn as tabs beside
+   * its classification. Null for an event with nothing to ask — one not yet
+   * begun, or one older than VIS's matches (`FIRST_MATCH_SEASON`).
    */
-  liveNo?: string | null;
-  /**
-   * VIS's number for a finished event, whose matches are asked for once and
-   * drawn as tabs beside its classification; null for an event VIS holds no
-   * matches of (`FIRST_MATCH_SEASON`).
-   */
-  finishedNo?: string | null;
+  scoresNo?: string | null;
   /**
    * FIVB's photographs, as a strip between the heading and the results. Only
    * ever set by a build with tournament photos switched on (see
@@ -246,7 +239,7 @@ function EntryList({
   links,
   inTab = false,
 }: {
-  entries: Exclude<Props['entries'], null>;
+  entries: EntriesState;
   iso2Of: (federation: string) => string | null;
   links: PlayerLinks;
   /** Under the live scores' "Entry list" tab, which names it already. */
@@ -419,37 +412,30 @@ function EntryList({
 
 export function TournamentPage({
   tournament,
-  state,
+  field,
   iso2Of,
   playerHref,
   onFollowPlayer,
   indexHref,
   counterpart,
-  entries,
   series,
   editionHref,
   code,
   photos,
-  liveNo = null,
-  finishedNo = null,
+  scoresNo = null,
 }: Props) {
   const { name, season, tier, level, gender, country, start, end } = tournament;
-  const finished = !liveNo && finishedNo !== null;
-  const live = useLive(liveNo ?? finishedNo, finished);
+  // A finished event's matches will not change, so they are asked for once.
+  const live = useLive(scoresNo, field.played);
+  const body = bodyOf(field, live);
   const venue = useMemo(() => {
     const zone = venueZone(country, name);
     return zone ? { zone, place: placeOf(name) } : null;
   }, [country, name]);
-  const showLive = !finished && live.status === 'ready' && live.data.matches.length > 0;
-  // A finished event's page draws its classification while VIS is asked, as
-  // it always did, and puts the tabs over it once there are matches to show.
-  const showFinished = finished && live.status === 'ready' && live.data.matches.length > 0;
-  const asking = !finished && live.status === 'loading';
   const links: PlayerLinks = { href: playerHref, onFollow: onFollowPlayer };
-  const bands = useMemo(
-    () => (state.status === 'ready' ? bandsOf(state.data.teams) : []),
-    [state],
-  );
+  const entries = field.played ? null : field.entries;
+  const classified = field.played && field.classification.status === 'ready' ? field.classification.data : null;
+  const bands = useMemo(() => (classified ? bandsOf(classified.teams) : []), [classified]);
 
   /**
    * A player as the classification names them: a link to their page, or plain
@@ -458,10 +444,10 @@ export function TournamentPage({
    * classification does not name, whom a match card then calls by VIS's name.
    */
   const classifiedName = (id: number, federation: string): ReactNode | null => {
-    if (state.status !== 'ready') return null;
-    const player = state.data.players[id];
+    if (!classified) return null;
+    const player = classified.players[id];
     if (!player) return null;
-    const to = fieldPlayerSlice(state.data, id, federation);
+    const to = fieldPlayerSlice(classified, id, federation);
     const href = to && playerHref(id, to);
     return href ? (
       <a href={href} onClick={onFollowPlayer}>
@@ -472,8 +458,7 @@ export function TournamentPage({
     );
   };
 
-  const classification = (inTab: boolean) =>
-    state.status === 'ready' && (
+  const classification = (inTab: boolean) => (
           <section aria-label="Final classification">
             {/* Named by the tab over it on a finished event's page; still a heading to a screen reader. */}
             <h2 className={inTab ? 'sr-only' : undefined}>Final classification</h2>
@@ -569,60 +554,46 @@ export function TournamentPage({
           {entries?.status === 'ready' && entries.data.teams.length > 0 && (
             <span>{plural(entries.data.teams.length, 'team')} entered</span>
           )}
-          {!entries && state.status === 'ready' && (
-            <span>{plural(state.data.teams.length, 'team')}</span>
-          )}
+          {classified && <span>{plural(classified.teams.length, 'team')}</span>}
         </p>
       </header>
 
       {photos}
 
-      {showLive && (
+      {body.screen === 'live' && (
         <LiveMatches
-          live={live}
+          live={body.live}
           iso2Of={iso2Of}
           venue={venue}
-          entries={entries && <EntryList entries={entries} iso2Of={iso2Of} links={links} inTab />}
+          entries={<EntryList entries={body.entries} iso2Of={iso2Of} links={links} inTab />}
           nameOf={(id, federation) =>
             // Only a player the entry list names: the rest fall back to VIS's
             // own short name, unlinked, rather than to "Player 157546".
-            entries?.status === 'ready' && entries.data.players[id]
-              ? entrantName(entries.data, id, federation, links, entries.data.players[id])
+            body.entries.status === 'ready' && body.entries.data.players[id]
+              ? entrantName(body.entries.data, id, federation, links, body.entries.data.players[id])
               : null
           }
         />
       )}
-
-      {asking && <LiveMatchesWaiting />}
-
-      {entries && !showLive && !asking && <EntryList entries={entries} iso2Of={iso2Of} links={links} />}
-
-      {!entries && state.status === 'loading' && (
-        <p className="note">Loading the classification…</p>
+      {body.screen === 'asking' && <LiveMatchesWaiting />}
+      {body.screen === 'entries' && <EntryList entries={body.entries} iso2Of={iso2Of} links={links} />}
+      {body.screen === 'loading' && <p className="note">Loading the classification…</p>}
+      {body.screen === 'failed' && (
+        <CouldNotLoad className="note" what="this tournament’s classification" onRetry={body.retry} />
       )}
-      {!entries && state.status === 'failed' && (
-        <CouldNotLoad className="note" what="this tournament’s classification" onRetry={state.retry} />
+      {body.screen === 'no-placements' && <p className="note">FIVB publishes no placements for this tournament.</p>}
+      {body.screen === 'classification' && classification(false)}
+      {body.screen === 'finished' && (
+        <LiveMatches
+          live={body.live}
+          iso2Of={iso2Of}
+          venue={venue}
+          // The venue's times: a record of when it was played, not a session to follow.
+          reader={null}
+          nameOf={classifiedName}
+          finished={{ classification: classification(true) }}
+        />
       )}
-      {!entries && state.status === 'ready' && state.data.teams.length === 0 && (
-        <p className="note">FIVB publishes no placements for this tournament.</p>
-      )}
-
-      {!entries &&
-        state.status === 'ready' &&
-        bands.length > 0 &&
-        (showFinished && live.status === 'ready' ? (
-          <LiveMatches
-            live={live}
-            iso2Of={iso2Of}
-            venue={venue}
-            // The venue's times: a record of when it was played, not a session to follow.
-            reader={null}
-            nameOf={classifiedName}
-            finished={{ classification: classification(true) }}
-          />
-        ) : (
-          classification(false)
-        ))}
 
       {series.map((s) => (
         <section key={s.slug} className="editions" aria-label={`${s.name}: every edition`}>

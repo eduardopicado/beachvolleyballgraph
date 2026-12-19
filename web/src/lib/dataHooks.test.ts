@@ -92,6 +92,17 @@ describe('useClassification', () => {
     await render('MBBB2026');
     for (const s of seen.filter((s) => s.props === 'MBBB2026')) expect(s.result).toEqual({ status: 'loading' });
   });
+
+  it('is null when no event is asked for, and fetches nothing', async () => {
+    // An entry-list page asks for no classification; this read as loading there, for good.
+    const { seen, initial, unmount } = renderHook((code: string | null) => useClassification(code), null);
+    cleanup = unmount;
+    await initial;
+    await act(async () => {});
+    expect(seen.length).toBeGreaterThan(0);
+    for (const s of seen) expect(s.result).toBeNull();
+    expect(fetchClassification).not.toHaveBeenCalled();
+  });
 });
 
 describe('a failed load', () => {
@@ -107,7 +118,7 @@ describe('a failed load', () => {
     await initial;
     await act(async () => {});
     const failed = seen.at(-1)!.result;
-    expect(failed.status).toBe('failed');
+    expect(failed?.status).toBe('failed');
     expect(fetchClassification).toHaveBeenCalledTimes(1);
 
     await act(async () => (failed as { retry: () => void }).retry());
