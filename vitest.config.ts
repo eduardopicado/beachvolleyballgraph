@@ -8,7 +8,9 @@ export default defineConfig({
     environment: 'node',
     coverage: {
       include: ['shared/**/*.ts', 'ingest/**/*.ts', 'web/src/**/*.ts'],
-      // No `.tsx`: no unit test renders a component, so every one of them
+      // No `.tsx`: no unit test rendered a component when this was set — one
+      // does now, the photo viewer, which CI's build cannot reach end to end
+      // (TournamentPhotos.test.ts) — so every one of them
       // reported 0% and dragged the headline figure to 34% (measured, 17 Sept
       // 2026) for a tree that 150 Playwright tests drive end to end. A number
       // that says "a third of the code is tested" when the other two thirds

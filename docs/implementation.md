@@ -109,6 +109,7 @@ library.
 | `lib/path.ts` | The shortest chain of partnerships between two players in one slice. |
 | `lib/records.ts`, `lib/classification.ts` | The records boards and a tournament's field, shaped for display. |
 | `lib/useClassification.ts`, `lib/useEntries.ts`, `lib/useResults.ts` | Lazy fetches, each made only once a reader opens what it loads. |
+| `lib/progressive.ts` | A picture opened large: the small copy painted at once, the large one faded over it, either able to fail. The portrait and the photograph viewers both read it. |
 | `components/CouldNotLoad.tsx` | What a failed load says, with "Try again" beside it. |
 | `graph/layout.ts` | d3-force configuration. Many small components, so the centring forces stop the long tail drifting off-canvas. |
 | `components/PartnershipGraph.tsx` | SVG, refs, and the tick loop. The one place that opts out of React re-rendering. |

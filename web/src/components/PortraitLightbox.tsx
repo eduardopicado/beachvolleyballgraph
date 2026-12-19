@@ -44,10 +44,11 @@
  * the initials this used to fall back to.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { playerPhotoUrl } from '../../../shared/schema';
 import { initials } from '../lib/format';
 import { useEscapeLayer } from '../lib/escapeLayers';
+import { useProgressive } from '../lib/progressive';
 import './PortraitLightbox.css';
 
 interface Props {
@@ -62,9 +63,7 @@ interface Props {
 export function PortraitLightbox({ id, name, flag, countryName, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
-  const [sharp, setSharp] = useState(false);
-  const [largeFailed, setLargeFailed] = useState(false);
-  const [smallFailed, setSmallFailed] = useState(false);
+  const [shot, send] = useProgressive(id);
 
   useEffect(() => {
     // Whatever opened this — the portrait button, in every path that exists
@@ -121,7 +120,7 @@ export function PortraitLightbox({ id, name, flag, countryName, onClose }: Props
       onClick={onClose}
     >
       <figure>
-        {largeFailed && smallFailed ? (
+        {shot.missing ? (
           // The same initials the card draws, at this size. The caption below
           // still names the player, so the dialog says who it is about rather
           // than showing the browser's broken-image glyph and nothing else.
@@ -141,14 +140,14 @@ export function PortraitLightbox({ id, name, flag, countryName, onClose }: Props
           <div
             className={[
               'portrait-shot',
-              sharp ? 'is-sharp' : '',
-              smallFailed ? 'no-placeholder' : '',
+              shot.sharp ? 'is-sharp' : '',
+              shot.noPlaceholder ? 'no-placeholder' : '',
             ]
               .filter(Boolean)
               .join(' ')}
             onClick={(event) => event.stopPropagation()}
           >
-            {!smallFailed && (
+            {shot.lo && (
               // The card's own 200px, blown up to the size the 600px will
               // take. It is in cache — it is the picture the reader clicked —
               // so it paints on the frame the dialog opens, and the wait
@@ -161,18 +160,18 @@ export function PortraitLightbox({ id, name, flag, countryName, onClose }: Props
                 src={playerPhotoUrl(id, 200)}
                 // Decorative while the real one is coming, and the description
                 // itself when the real one never does.
-                alt={largeFailed ? `${name}, ${countryName}` : ''}
-                onError={() => setSmallFailed(true)}
+                alt={shot.loDescribes ? `${name}, ${countryName}` : ''}
+                onError={() => send('lo-failed')}
               />
             )}
-            {!largeFailed && (
+            {shot.hi && (
               <img
                 className="portrait-hi"
                 src={playerPhotoUrl(id, 600)}
                 alt={`${name}, ${countryName}`}
                 decoding="async"
-                onLoad={() => setSharp(true)}
-                onError={() => setLargeFailed(true)}
+                onLoad={() => send('hi-loaded')}
+                onError={() => send('hi-failed')}
               />
             )}
           </div>
