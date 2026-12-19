@@ -1129,7 +1129,7 @@ export function PlayerCard({
           FIVB profile ↗
         </a>
       </div>
-      {openEvent && (
+      {openEvent && classification && (
         <TournamentPanel
           name={openEvent.name}
           season={openEvent.season}

@@ -13,9 +13,13 @@ import { useLoad, type Load } from './load';
 
 export type ClassificationState = Load<ClassificationFile>;
 
-const LOADING: ClassificationState = { status: 'loading' };
-
-export function useClassification(code: string | null): ClassificationState {
+/**
+ * Null for no code, as `useEntries` is: "nothing asked for" is not "on its
+ * way". It used to read as loading, for good, on every entry-list page — which
+ * asks for no classification — and only the page's own guards kept that from
+ * drawing "Loading the classification…" under the entry list.
+ */
+export function useClassification(code: string | null): ClassificationState | null {
   // Ready from the first render when main.tsx fetched the field already.
-  return useLoad(code, fetchClassification, peekClassification) ?? LOADING;
+  return useLoad(code, fetchClassification, peekClassification);
 }
