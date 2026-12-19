@@ -24,10 +24,11 @@ import {
 import { Avatar } from './Avatar';
 import { PortraitLightbox } from './PortraitLightbox';
 import { TournamentPanel } from './TournamentPanel';
+import { CouldNotLoad } from './CouldNotLoad';
 import { buildTimeline, type TimelineSeason } from '../lib/timeline';
 import { seasonEvents, type SeasonEvent } from '../lib/results';
 import { prefersReducedMotion } from '../lib/motion';
-import { useResults } from '../lib/useResults';
+import { useResults, type ResultsState } from '../lib/useResults';
 import { useClassification } from '../lib/useClassification';
 import { useStateFor } from '../lib/useStateFor';
 import { useEscapeLayer } from '../lib/escapeLayers';
@@ -82,7 +83,8 @@ interface SeasonListProps {
   /** Prefix for the panel ids, so two lists on one card cannot collide. */
   idPrefix: string;
   eventsFor: (season: number) => SeasonEvent[];
-  status: 'idle' | 'loading' | 'ready' | 'failed';
+  /** The slice's results, which `eventsFor` reads; only its state is used here. */
+  results: ResultsState;
   onSelectPartner: (id: number) => void;
   /**
    * Opens a tournament's full field. Takes the season from the row rather than
@@ -105,7 +107,7 @@ function SeasonList({
   onToggle,
   idPrefix,
   eventsFor,
-  status,
+  results,
   onSelectPartner,
   onOpenEvent,
   variant,
@@ -171,11 +173,15 @@ function SeasonList({
                           </li>
                         ))}
                       </ul>
-                    ) : status === 'failed' ? (
-                      <p className="events-note">Could not load this season's tournaments.</p>
+                    ) : results.status === 'failed' ? (
+                      <CouldNotLoad
+                        className="events-note"
+                        what="this season’s tournaments"
+                        onRetry={results.retry}
+                      />
                     ) : events.length === 0 ? (
                       <p className="events-note">
-                        {status === 'ready' ? 'No tournament detail for this season.' : 'Loading…'}
+                        {results.status === 'ready' ? 'No tournament detail for this season.' : 'Loading…'}
                       </p>
                     ) : (
                       <ol className="events">
@@ -918,7 +924,9 @@ export function PlayerCard({
         )}
 
         {filtering ? (
-          results.status !== 'ready' ? (
+          results.status === 'failed' ? (
+            <CouldNotLoad className="events-note" what="the tournaments" onRetry={results.retry} />
+          ) : results.status !== 'ready' ? (
             <p className="events-note">Loading…</p>
           ) : filteredSeasons.length === 0 ? (
             /* Reachable only if the published `filters` and the results file
@@ -932,7 +940,7 @@ export function PlayerCard({
               onToggle={() => undefined}
               idPrefix={`filtered-${node.id}`}
               eventsFor={filteredEventsForSeason}
-              status={results.status}
+              results={results}
               onSelectPartner={onSelectPartner}
               onOpenEvent={openEventPanel}
               variant="is-filtered"
@@ -960,7 +968,7 @@ export function PlayerCard({
             onToggle={toggleSeason}
             idPrefix={`season-${node.id}`}
             eventsFor={eventsForSeason}
-            status={results.status}
+            results={results}
             onSelectPartner={onSelectPartner}
             onOpenEvent={openEventPanel}
           />
@@ -1020,7 +1028,7 @@ export function PlayerCard({
                 onToggle={toggleAwaySeason}
                 idPrefix={`away-season-${node.id}`}
                 eventsFor={awayEventsForSeason}
-                status={results.status}
+                results={results}
                 onSelectPartner={onSelectAwayById}
                 onOpenEvent={openEventPanel}
                 variant="is-away"

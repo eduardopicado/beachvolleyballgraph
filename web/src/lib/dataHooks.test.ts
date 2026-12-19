@@ -105,6 +105,31 @@ describe('useClassification', () => {
   });
 });
 
+describe('a failed load', () => {
+  // Every one of these hooks is `useLoad`, so one hook stands for the three.
+  it('offers a retry, which asks again and shows loading until the answer', async () => {
+    const field = { teams: [], players: {} } as never;
+    let second: (value: never) => void = () => {};
+    vi.mocked(fetchClassification)
+      .mockImplementationOnce(() => Promise.reject(new Error('503')))
+      .mockImplementationOnce(() => new Promise((resolve) => (second = resolve)));
+    const { seen, initial, unmount } = renderHook((code: string) => useClassification(code), 'MAAA2026');
+    cleanup = unmount;
+    await initial;
+    await act(async () => {});
+    const failed = seen.at(-1)!.result;
+    expect(failed?.status).toBe('failed');
+    expect(fetchClassification).toHaveBeenCalledTimes(1);
+
+    await act(async () => (failed as { retry: () => void }).retry());
+    expect(fetchClassification).toHaveBeenCalledTimes(2);
+    expect(seen.at(-1)!.result).toEqual({ status: 'loading' });
+
+    await act(async () => second(field));
+    expect(seen.at(-1)!.result).toEqual({ status: 'ready', data: field });
+  });
+});
+
 describe('useEntries', () => {
   it('never shows one entry list under another event’s code', async () => {
     const first = { teams: [] } as never;

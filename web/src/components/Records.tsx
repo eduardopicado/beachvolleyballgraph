@@ -41,6 +41,8 @@ import {
   type EventTournament,
   type ShownRow,
 } from '../lib/records';
+import type { Load } from '../lib/load';
+import { CouldNotLoad } from './CouldNotLoad';
 import './Records.css';
 
 interface Props {
@@ -54,7 +56,7 @@ interface Props {
    * The tournament index, by code, for naming and linking a record's events.
    * Loaded after the boards, so a number can be opened before it arrives.
    */
-  tournaments: ReadonlyMap<string, EventTournament> | 'loading' | 'failed';
+  tournaments: Load<ReadonlyMap<string, EventTournament>>;
 }
 
 /** A list this long gets a second way to close it, at its foot, where the reader has scrolled to. */
@@ -231,13 +233,14 @@ function Events({
 }: {
   boardKey: RecordKey;
   row: ShownRow;
-  tournaments: ReadonlyMap<string, EventTournament> | 'loading' | 'failed';
+  tournaments: Load<ReadonlyMap<string, EventTournament>>;
   base: string;
   onHide: (() => void) | null;
 }) {
-  if (tournaments === 'loading') return <p className="events-note">Loading…</p>;
-  if (tournaments === 'failed') return <p className="events-note">Could not load the events.</p>;
-  const events = resolveEvents(row.events ?? [], tournaments);
+  if (tournaments.status === 'loading') return <p className="events-note">Loading…</p>;
+  if (tournaments.status === 'failed')
+    return <CouldNotLoad className="events-note" what="the events" onRetry={tournaments.retry} />;
+  const events = resolveEvents(row.events ?? [], tournaments.data);
   const finish = showsFinish(boardKey);
   // Where a season starts, which is where its year is printed.
   const opensSeason = events.map(

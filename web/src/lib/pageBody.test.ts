@@ -21,17 +21,18 @@ const LIVE: Record<string, LiveState> = {
   matches: { status: 'ready', data: data([match]), updated: new Date(0), stale: false },
 };
 
+const retry = () => undefined;
 const list = { teams: [] } as unknown as EntriesFile;
 const UNPLAYED: Record<string, Extract<Field, { played: false }>['entries']> = {
   'list loading': { status: 'loading' },
   'list ready': { status: 'ready', data: list },
-  'list failed': { status: 'failed' },
+  'list failed': { status: 'failed', retry },
 };
 const teams = { teams: [[1, 10, 11, 'BRA']], players: {} } as unknown as ClassificationFile;
 const empty = { teams: [], players: {} } as unknown as ClassificationFile;
 const PLAYED: Record<string, Extract<Field, { played: true }>['classification']> = {
   'classification loading': { status: 'loading' },
-  'classification failed': { status: 'failed' },
+  'classification failed': { status: 'failed', retry },
   'classification empty': { status: 'ready', data: empty },
   'classification ready': { status: 'ready', data: teams },
 };

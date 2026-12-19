@@ -28,6 +28,8 @@ import { fieldPlayerSlice, TIER_BADGE } from '../../../shared/schema';
 import { countryName, flagEmoji, formatFinish, medalFor, ordinal, plural } from '../lib/format';
 import { bandsOf } from '../lib/classification';
 import { useEscapeLayer } from '../lib/escapeLayers';
+import type { Load } from '../lib/load';
+import { CouldNotLoad } from './CouldNotLoad';
 import './TournamentPanel.css';
 
 interface Props {
@@ -44,10 +46,7 @@ interface Props {
    * no place in either case, rather than a placeholder.
    */
   country: string | null;
-  state:
-    | { status: 'loading' }
-    | { status: 'ready'; data: ClassificationFile }
-    | { status: 'failed' };
+  state: Load<ClassificationFile>;
   /** Federation code -> ISO-2, for the flags. From the manifest the app holds. */
   iso2Of: (federation: string) => string | null;
   /** The player whose card this is, marked in the field so they can be found. */
@@ -132,7 +131,9 @@ export function TournamentPanel({
       </header>
 
       {state.status === 'loading' && <p className="note">Loading the classification…</p>}
-      {state.status === 'failed' && <p className="note">Could not load this tournament&rsquo;s classification.</p>}
+      {state.status === 'failed' && (
+        <CouldNotLoad className="note" what="this tournament’s classification" onRetry={state.retry} />
+      )}
       {state.status === 'ready' && state.data.teams.length === 0 && (
         <p className="note">FIVB publishes no placements for this tournament.</p>
       )}

@@ -140,3 +140,25 @@ export const fetchResults = (country: string, gender: Gender) =>
     load<ResultsFile>(resultsPath(BASE, country, gender)),
     load<TournamentsFile>(tournamentsPath(BASE)),
   ]).then(([results, index]) => ({ results, tournaments: index.tournaments }));
+
+/**
+ * The tournament index with the manifest, as one load: the index page, and a
+ * tournament page without its prerendered facts, can draw nothing with either
+ * alone. `peek` answers only when both have arrived.
+ */
+export const fetchIndexAndManifest = () =>
+  Promise.all([fetchTournaments(), fetchManifest()]).then(([tournaments, manifest]) => ({ tournaments, manifest }));
+export const peekIndexAndManifest = () => {
+  const tournaments = peekTournaments();
+  const manifest = peekManifest();
+  return tournaments && manifest ? { tournaments, manifest } : null;
+};
+
+/** The records with the manifest, whose country names the boards print. */
+export const fetchRecordsAndManifest = () =>
+  Promise.all([fetchRecords(), fetchManifest()]).then(([records, manifest]) => ({ records, manifest }));
+export const peekRecordsAndManifest = () => {
+  const records = peekRecords();
+  const manifest = peekManifest();
+  return records && manifest ? { records, manifest } : null;
+};

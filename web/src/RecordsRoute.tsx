@@ -13,56 +13,35 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import type { Gender, Manifest, RecordsFile, TournamentsFile } from '../../shared/schema';
+import type { Gender } from '../../shared/schema';
 import { GENDER_LABEL } from '../../shared/schema';
 import { SITE_NAME } from '../../shared/site';
-import { fetchManifest, fetchRecords, fetchTournaments, peekManifest, peekRecords } from './lib/api';
+import { fetchRecordsAndManifest, fetchTournaments, peekRecordsAndManifest } from './lib/api';
+import { useLoad, type Load } from './lib/load';
 import { buildIndex } from './lib/tournamentIndex';
 import { genderFromParams, paramsForGender, recordsPagePath } from './lib/recordsRoute';
 import { Records } from './components/Records';
+import { CouldNotLoad } from './components/CouldNotLoad';
+import type { EventTournament } from './lib/records';
 
 const BASE = import.meta.env.BASE_URL;
 
 export default function RecordsRoute() {
   // Both from main.tsx when it fetched them first: the first frame is the boards.
-  const [file, setFile] = useState<RecordsFile | null>(peekRecords);
-  const [manifest, setManifest] = useState<Manifest | null>(peekManifest);
-  const [failed, setFailed] = useState(false);
-  const [tournaments, setTournaments] = useState<TournamentsFile | 'loading' | 'failed'>('loading');
+  const load = useLoad('records', fetchRecordsAndManifest, peekRecordsAndManifest)!;
+  const tournaments = useLoad('index', fetchTournaments)!;
   const [gender, setGender] = useState<Gender>(() => genderFromParams(new URLSearchParams(location.search)));
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([fetchRecords(), fetchManifest()])
-      .then(([r, m]) => {
-        if (cancelled) return;
-        setFile(r);
-        setManifest(m);
-      })
-      .catch(() => !cancelled && setFailed(true));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchTournaments()
-      .then((t) => !cancelled && setTournaments(t))
-      .catch(() => !cancelled && setTournaments('failed'));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // Through the index's own builder, so an event links to the address the
   // index and the prerenderer gave it — slugs are resolved over the whole set,
   // and a colliding pair carries FIVB's code (see `tournamentSlugs`).
-  const byCode = useMemo(() => {
-    if (tournaments === 'loading' || tournaments === 'failed' || !manifest) return tournaments === 'failed' ? 'failed' : 'loading';
-    const withoutField = new Set(manifest.withoutField ?? []);
-    return new Map(buildIndex(tournaments.tournaments, (code) => !withoutField.has(code)).map((row) => [row.code, row]));
-  }, [tournaments, manifest]);
+  const byCode = useMemo((): Load<ReadonlyMap<string, EventTournament>> => {
+    if (tournaments.status !== 'ready') return tournaments;
+    if (load.status !== 'ready') return { status: 'loading' };
+    const withoutField = new Set(load.data.manifest.withoutField ?? []);
+    const rows = buildIndex(tournaments.data.tournaments, (code) => !withoutField.has(code));
+    return { status: 'ready', data: new Map(rows.map((row) => [row.code, row])) };
+  }, [tournaments, load]);
 
   useEffect(() => {
     const onPop = () => setGender(genderFromParams(new URLSearchParams(location.search)));
@@ -76,15 +55,15 @@ export default function RecordsRoute() {
     document.title = `Records — ${GENDER_LABEL[gender]} — ${SITE_NAME}`;
   }, [gender]);
 
-  if (failed) {
+  if (load.status === 'failed') {
     return (
       <main className="records-page">
-        <p className="note">Could not load the records.</p>
+        <CouldNotLoad className="note" what="the records" onRetry={load.retry} />
       </main>
     );
   }
 
-  if (!file || !manifest) {
+  if (load.status === 'loading') {
     return (
       <main className="records-page">
         <p className="note">Loading…</p>
@@ -92,6 +71,7 @@ export default function RecordsRoute() {
     );
   }
 
+  const { records: file, manifest } = load.data;
   return (
     <Records
       file={file}

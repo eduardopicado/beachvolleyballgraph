@@ -37,7 +37,7 @@ export type Body =
   /** Not decided, and no scores to show: the entry list, which says how its own load went. */
   | { screen: 'entries'; entries: EntriesState }
   | { screen: 'loading' }
-  | { screen: 'failed' }
+  | { screen: 'failed'; retry: () => void }
   /**
    * Played, but FIVB lists nobody. None of the 1,616 published classifications
    * is empty today; the page has always said so for one that is.
@@ -58,7 +58,7 @@ export function bodyOf(field: Field, live: LiveState): Body {
   }
   const { classification } = field;
   if (classification.status === 'loading') return { screen: 'loading' };
-  if (classification.status === 'failed') return { screen: 'failed' };
+  if (classification.status === 'failed') return { screen: 'failed', retry: classification.retry };
   if (classification.data.teams.length === 0) return { screen: 'no-placements' };
   // While VIS is asked, and if it fails, the classification alone, as it
   // always was: the matches are an addition, never a wait.

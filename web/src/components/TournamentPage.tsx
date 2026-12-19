@@ -33,6 +33,7 @@ import { useLive } from '../lib/useLive';
 import { bodyOf, type Field } from '../lib/pageBody';
 import type { EntriesState } from '../lib/useEntries';
 import { useStateFor } from '../lib/useStateFor';
+import { CouldNotLoad } from './CouldNotLoad';
 import { LiveMatches, LiveMatchesWaiting } from './LiveMatches';
 import { PairSep } from './PairSep';
 import { placeOf, venueZone } from '../lib/venueTime';
@@ -251,7 +252,7 @@ function EntryList({
 
   if (entries.status === 'loading') return <p className="note">Loading the entry list…</p>;
   if (entries.status === 'failed')
-    return <p className="note">Could not load this tournament&rsquo;s entry list.</p>;
+    return <CouldNotLoad className="note" what="this tournament’s entry list" onRetry={entries.retry} />;
 
   const { teams, withdrawn, players } = entries.data;
 
@@ -577,7 +578,9 @@ export function TournamentPage({
       {body.screen === 'asking' && <LiveMatchesWaiting />}
       {body.screen === 'entries' && <EntryList entries={body.entries} iso2Of={iso2Of} links={links} />}
       {body.screen === 'loading' && <p className="note">Loading the classification…</p>}
-      {body.screen === 'failed' && <p className="note">Could not load this tournament&rsquo;s classification.</p>}
+      {body.screen === 'failed' && (
+        <CouldNotLoad className="note" what="this tournament’s classification" onRetry={body.retry} />
+      )}
       {body.screen === 'no-placements' && <p className="note">FIVB publishes no placements for this tournament.</p>}
       {body.screen === 'classification' && classification(false)}
       {body.screen === 'finished' && (

@@ -13,36 +13,21 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import type { Manifest, TournamentsFile } from '../../shared/schema';
-import { fetchManifest, fetchTournaments, peekManifest, peekTournaments } from './lib/api';
+import { fetchIndexAndManifest, peekIndexAndManifest } from './lib/api';
+import { useLoad } from './lib/load';
 import { tournamentPath } from '../../shared/slug';
 import { SITE_NAME } from '../../shared/site';
 import { filterFromParams, indexPath, paramsFor } from './lib/indexRoute';
 import { buildIndex, defaultSeason, reconcile } from './lib/tournamentIndex';
 import { TournamentIndex } from './components/TournamentIndex';
+import { CouldNotLoad } from './components/CouldNotLoad';
 
 const BASE = import.meta.env.BASE_URL;
 
 export default function TournamentIndexRoute() {
   // Both from main.tsx when it fetched them first: the first frame is the list.
-  const [tournaments, setTournaments] = useState<TournamentsFile | null>(peekTournaments);
-  const [manifest, setManifest] = useState<Manifest | null>(peekManifest);
-  const [failed, setFailed] = useState(false);
+  const load = useLoad('index', fetchIndexAndManifest, peekIndexAndManifest)!;
   const [search, setSearch] = useState(() => location.search);
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([fetchTournaments(), fetchManifest()])
-      .then(([t, m]) => {
-        if (cancelled) return;
-        setTournaments(t);
-        setManifest(m);
-      })
-      .catch(() => !cancelled && setFailed(true));
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // The back button walks the reader's own filtering, so the URL has to be
   // read again when it changes rather than only at mount.
@@ -53,10 +38,11 @@ export default function TournamentIndexRoute() {
   }, []);
 
   const rows = useMemo(() => {
-    if (!tournaments || !manifest) return [];
+    if (load.status !== 'ready') return [];
+    const { tournaments, manifest } = load.data;
     const withoutField = new Set(manifest.withoutField ?? []);
     return buildIndex(tournaments.tournaments, (code) => !withoutField.has(code));
-  }, [tournaments, manifest]);
+  }, [load]);
 
   const filter = useMemo(() => {
     if (rows.length === 0) return null;
@@ -74,10 +60,10 @@ export default function TournamentIndexRoute() {
     document.title = `Tournaments — ${SITE_NAME}`;
   }, []);
 
-  if (failed) {
+  if (load.status === 'failed') {
     return (
       <main className="tournament-index">
-        <p className="note">Could not load the tournament index.</p>
+        <CouldNotLoad className="note" what="the tournament index" onRetry={load.retry} />
       </main>
     );
   }
