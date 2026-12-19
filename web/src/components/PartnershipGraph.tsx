@@ -26,6 +26,7 @@ import { seasonSpan, plural } from '../lib/format';
 import { prefersReducedMotion } from '../lib/motion';
 import { cancelPortraitDwell, prefetchPortraitOnDwell } from '../lib/prefetchPortrait';
 import { useStateFor } from '../lib/useStateFor';
+import { centredOn, FITTING, nextCamera, onResize, type Camera, type CameraEvent } from '../lib/camera';
 import { isArrowKey, nextNode, tabStop } from '../lib/graphNav';
 import './PartnershipGraph.css';
 
@@ -159,11 +160,16 @@ export function PartnershipGraph({
   }, [transform]);
   const [labelled, setLabelled] = useState<Set<number>>(() => new Set());
 
-  // Once the reader pans or zooms, stop auto-framing and leave the view alone.
-  const userAdjusted = useRef(false);
-  useEffect(() => {
-    userAdjusted.current = false;
-  }, [layout]);
+  /**
+   * Who frames the view: the page, while it fits or follows a player, or the
+   * reader, once they pan or zoom. See lib/camera.ts. A ref because the
+   * simulation's callbacks and the resize observer read it between renders;
+   * changed only through `sendCamera`.
+   */
+  const camera = useRef<Camera>(FITTING);
+  const sendCamera = useCallback((event: CameraEvent) => {
+    camera.current = nextCamera(camera.current, event);
+  }, []);
 
   /**
    * The reader takes the view over, from the view on screen.
@@ -175,15 +181,16 @@ export function PartnershipGraph({
    * the framing first makes every adjustment start from what is shown.
    */
   const takeView = useCallback(() => {
-    if (userAdjusted.current) return;
-    userAdjusted.current = true;
+    if (camera.current.kind === 'free') return;
+    sendCamera({ type: 'take' });
     setTransform(transformRef.current);
-  }, []);
+  }, [sendCamera]);
 
   // --- responsive sizing ---------------------------------------------------
-  // A resize re-frames a settled graph the reader has not moved, here in the
-  // observer's callback because the resize is the event. It used to be an
-  // effect on `size`, one render behind the size it fitted.
+  // A resize re-frames a settled graph the reader has not moved, and centres
+  // a followed player again, here in the observer's callback because the
+  // resize is the event. It used to be an effect on `size`, one render behind
+  // the size it fitted.
   useLayoutEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
@@ -192,12 +199,17 @@ export function PartnershipGraph({
       const { width, height } = entry.contentRect;
       if (width <= 0 || height <= 0) return;
       setSize({ width, height });
-      const { nodes, simulation } = layoutRef.current;
       // Never re-simulate: a layout still running is framed when it stops.
-      if (userAdjusted.current || simulation.alpha() > simulation.alphaMin()) return;
-      const view = fitToView(nodes, width, height);
-      setTransform(view);
-      setLabelled(pickLabels(nodes, view, width, height));
+      const { nodes } = layoutRef.current;
+      const action = onResize(camera.current);
+      if (action.do === 'fit') {
+        const view = fitToView(nodes, width, height);
+        setTransform(view);
+        setLabelled(pickLabels(nodes, view, width, height));
+      } else if (action.do === 'centre') {
+        const node = nodes.find((n) => n.id === action.player);
+        if (node) setTransform((prev) => centredOn(node, prev.k, { width, height }));
+      }
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -223,6 +235,10 @@ export function PartnershipGraph({
   useEffect(() => {
     const { simulation } = layout;
     let frame = 0;
+    // Here, where the layout starts, rather than in an effect of its own: the
+    // reset has to come before anything below reads the camera, and two
+    // effects only manage that by being written in that order.
+    sendCamera({ type: 'layout' });
 
     const applyView = (view: { x: number; y: number; k: number }) => {
       viewRef.current?.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
@@ -252,7 +268,7 @@ export function PartnershipGraph({
       }
       // Keep the whole graph framed while it expands, or the reader spends the
       // animation looking at a zoomed-in corner of it.
-      if (!userAdjusted.current && frame++ % 5 === 0) {
+      if (camera.current.kind === 'fitting' && frame++ % 5 === 0) {
         const { width, height } = sizeRef.current;
         applyView(fitToView(layout.nodes, width, height));
       }
@@ -261,13 +277,13 @@ export function PartnershipGraph({
     // Once the graph stops moving, frame it and decide which labels fit.
     const finish = () => {
       const { width, height } = sizeRef.current;
-      const view = userAdjusted.current
-        ? transformRef.current
-        : fitToView(layout.nodes, width, height);
-      if (!userAdjusted.current) {
+      const fitting = camera.current.kind === 'fitting';
+      const view = fitting ? fitToView(layout.nodes, width, height) : transformRef.current;
+      if (fitting) {
         setTransform(view);
         applyView(view);
       }
+      sendCamera({ type: 'settled' });
       // No cap passed: how many names fit is a question about the geometry of
       // this view, and pickLabels is where that geometry lives. A number here
       // was the thing actually deciding, and it decided 16 everywhere -- on a
@@ -299,46 +315,43 @@ export function PartnershipGraph({
     // `size` is deliberately absent, and needs no suppression to be: it is read
     // through `sizeRef` rather than as a dependency, so re-fitting on resize is
     // handled separately and a drag of the window doesn't restart the layout.
-  }, [layout, setSettled]);
+  }, [layout, setSettled, sendCamera]);
 
   // Pan to keep a newly selected player in view — otherwise "select" (from
   // search, a table row, or a partner link in the card) leaves the reader
   // hunting for a highlighted dot somewhere in a graph that hasn't moved.
-  // Zoom level is left alone; only the pan target changes. Runs whenever
-  // selectedId changes to a different, real node — not on every render, and
-  // not for a deselect.
-  const centeredIdRef = useRef<number | null>(null);
-  // A relayout (filter change, re-tangle) moves every node, including
-  // whichever one is still selected — its last centering is now stale even
-  // though selectedId itself didn't change, so forget it and let the effect
-  // below re-fire for the current layout.
-  useEffect(() => {
-    centeredIdRef.current = null;
-  }, [layout]);
+  // Zoom level is left alone; only the pan target changes. Runs when the
+  // selection changes, and again once a new layout (filter change, re-tangle)
+  // has settled, since that moves every node, the selected one included.
+  //
+  // Not on a resize: `size` is not a dependency. Re-running on one would
+  // centre the player again over a reader's own pan; a resize while the
+  // camera follows a player is the observer's to handle, above.
   useEffect(() => {
     // Wait for the initial fit. A player selected before the graph has settled
     // — which is exactly what a shared `?player=` link does — would otherwise
-    // claim the view on mount, and because claiming it means setting
-    // `userAdjusted`, the one-time `fitToView` would never run at all: the
-    // graph stays at the default scale with a third of its nodes off-canvas.
-    // Waiting also means the pan inherits the *fitted* zoom rather than 1.
+    // claim the view on mount, and with it the one-time `fitToView` would never
+    // run at all: the graph stays at the default scale with a third of its
+    // nodes off-canvas. Waiting also means the pan inherits the *fitted* zoom
+    // rather than 1.
     if (!settled) return;
-    if (selectedId === null || selectedId === centeredIdRef.current) return;
+    if (selectedId === null) {
+      sendCamera({ type: 'unfollow' });
+      return;
+    }
     const node = layout.nodes.find((n) => n.id === selectedId);
     if (!node || !Number.isFinite(node.x) || !Number.isFinite(node.y)) return;
-    centeredIdRef.current = selectedId;
-    userAdjusted.current = true; // don't let the resize auto-fit undo this
-    // An effect on purpose, so the rule against setting state in one is waived
-    // here alone: the target is where d3 left the node, a position mutated
-    // outside React that only exists once the simulation has settled. Render
-    // cannot read it, and no event fires when it is ready but `settled`.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTransform((prev) => ({
-      k: prev.k,
-      x: size.width / 2 - (node.x ?? 0) * prev.k,
-      y: size.height / 2 - (node.y ?? 0) * prev.k,
-    }));
-  }, [selectedId, layout, size, settled]);
+    sendCamera({ type: 'follow', player: selectedId });
+    // The canvas as it is now, measured, rather than `size`: a pick in the
+    // graph opens the card beside it in this same commit, and the observer has
+    // not yet reported the narrower canvas that leaves.
+    const wrap = wrapRef.current;
+    const canvas = wrap ? { width: wrap.clientWidth, height: wrap.clientHeight } : sizeRef.current;
+    // An effect on purpose: the target is where d3 left the node, a position
+    // mutated outside React that only exists once the simulation has settled.
+    // Render cannot read it, and no event fires when it is ready but `settled`.
+    setTransform((prev) => centredOn(node, prev.k, canvas));
+  }, [selectedId, layout, settled, sendCamera]);
 
   // --- pan & zoom ------------------------------------------------------------
   // Every active pointer's last known position, keyed by pointerId. A single
@@ -735,7 +748,7 @@ export function PartnershipGraph({
         <button
           type="button"
           onClick={() => {
-            userAdjusted.current = false;
+            sendCamera({ type: 'fit', moving: !settled });
             const view = fitToView(layout.nodes, size.width, size.height);
             setTransform(view);
             setLabelled(pickLabels(layout.nodes, view, size.width, size.height));
