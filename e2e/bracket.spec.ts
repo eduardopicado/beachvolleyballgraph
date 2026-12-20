@@ -117,7 +117,8 @@ test.describe('a finished knockout as a bracket', () => {
       ]);
       // 8 + 8 + 4 + 2 + 1, and the third-place match under the final.
       await expect(bracket.locator('.box')).toHaveCount(24);
-      await expect(bracket.locator('.bronze h4')).toHaveText('Final 3rd Place');
+      // Not VIS's "Final 3rd Place", which under the final read as a second one.
+      await expect(bracket.locator('.bronze h4')).toHaveText('3rd place');
       // A line out of every match but the two finals.
       await expect(bracket.locator('.lines path')).toHaveCount(22);
       // Every round at once on an iPad this way up, and the page no wider than the screen.
@@ -172,6 +173,12 @@ test.describe('a finished knockout as a bracket', () => {
       await expect(card).toBeVisible();
       await page.locator('.tournament-page h1').click();
       await expect(card).toHaveCount(0);
+
+      // The third-place match goes by its heading's name in its card, and to a screen reader.
+      const bronze = bracket.locator('.box[data-n="55"]');
+      await expect(bronze).toHaveAttribute('aria-label', /^3rd place: \S+ v \S+, /);
+      await bronze.click();
+      await expect(page.getByRole('dialog', { name: /^3rd place: / }).locator('.pop-h')).toHaveText('3rd place');
     });
   });
 
