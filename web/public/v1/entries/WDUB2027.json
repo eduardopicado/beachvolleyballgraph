@@ -25,7 +25,6 @@
     [153244,132595,"ESP",null,null],
     [153267,125549,"GER",null,null],
     [153704,173455,"NED",null,null],
-    [153809,169378,"ITA",null,null],
     [155479,172745,"BRA",null,null],
     [156218,146693,"USA",null,null],
     [156328,153703,"NED",null,null],
@@ -70,6 +69,9 @@
     [203298,157946,"USA",null,null],
     [204022,247330,"BRA",null,null],
     [223696,179515,"POL",null,null]
+  ],
+  "withdrawn": [
+    [153809,169378,"ITA",null,null,"withdrawn"]
   ],
   "players": {
     "104079": "Carolina Solberg Salgado",

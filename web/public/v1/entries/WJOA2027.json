@@ -3,6 +3,7 @@
   "gender": "W",
   "teams": [
     [104079,132686,"BRA",null,null],
+    [124999,152865,"SUI",null,null],
     [132824,162690,"LTU",null,null],
     [135488,169390,"LTU",null,null],
     [139764,104781,"FIN",null,null],
@@ -25,6 +26,7 @@
   "players": {
     "104079": "Carolina Solberg Salgado",
     "104781": "Taru Lahti-Liukkonen",
+    "124999": "Anouk Vergé-Dépré",
     "132686": "Rebecca Cavalcante Barbosa Silva",
     "132824": "Ieva Dumbauskaite",
     "135488": "Monika Paulikiene",
@@ -36,6 +38,7 @@
     "147073": "Ana Patricia Silva Ramos",
     "148474": "Marie-Sara Bercik",
     "150057": "Miki Ishii",
+    "152865": "Zoé Vergé-Dépré",
     "153243": "Tania Moreno Matveeva",
     "155479": "Verena Figueira de Oliveira",
     "155663": "Talita Calixto Simonetti",
