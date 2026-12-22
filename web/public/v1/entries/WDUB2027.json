@@ -46,7 +46,6 @@
     [165164,206894,"USA",null,null],
     [166910,211284,"CAN",null,null],
     [168251,140066,"USA",null,null],
-    [169499,154904,"CZE",null,null],
     [170281,201612,"UKR",null,null],
     [170643,182816,"USA",null,null],
     [170672,173073,"USA",null,null],
@@ -54,7 +53,6 @@
     [173629,190776,"CZE",null,null],
     [177705,213393,"NED",null,null],
     [179339,167352,"SUI",null,null],
-    [182240,182239,"CZE",null,null],
     [182352,141678,"GER",null,null],
     [182792,168101,"GER",null,null],
     [185922,150057,"JPN",null,null],
@@ -71,7 +69,9 @@
     [223696,179515,"POL",null,null]
   ],
   "withdrawn": [
-    [153809,169378,"ITA",null,null,"withdrawn"]
+    [153809,169378,"ITA",null,null,"withdrawn"],
+    [169499,154904,"CZE",null,null,"withdrawn"],
+    [182240,182239,"CZE",null,null,"withdrawn"]
   ],
   "players": {
     "104079": "Carolina Solberg Salgado",

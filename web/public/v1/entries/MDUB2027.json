@@ -41,7 +41,6 @@
     [160555,166274,"SWE",null,null],
     [160815,182090,"ARG",null,null],
     [162243,225768,"USA",null,null],
-    [163923,169579,"ITA",null,null],
     [166287,178243,"SWE",null,null],
     [167130,199950,"INA",null,null],
     [168204,166947,"NED",null,null],
@@ -72,11 +71,12 @@
     [192696,192695,"USA",null,null],
     [209570,190771,"CZE",null,null],
     [233406,208610,"BRA",null,null],
-    [245796,195191,"UAE",null,null],
+    [245796,195191,"UAE",null,null,"WC"],
     [245800,247355,"UAE",null,null]
   ],
   "withdrawn": [
-    [157029,182797,"NOR",null,null,"withdrawn"]
+    [157029,182797,"NOR",null,null,"withdrawn"],
+    [163923,169579,"ITA",null,null,"withdrawn"]
   ],
   "players": {
     "103677": "Alexander Horst",
