@@ -7,10 +7,9 @@
  * a "#" that renumbers, still renders a complete, plausible list. So each
  * test reads the whole column back and checks its order.
  *
- * The lists published today carry no points (FIVB fills them in at the
- * registration deadline), so the file is served with points added, in FIVB's
- * order for entry and deliberately out of it for technical points. The teams,
- * names and federations are the published ones.
+ * FIVB fills in points at the registration deadline. Give the list points
+ * regardless of when the tests run, in FIVB's order for entry and deliberately
+ * out of it for technical points. The phone test also supplies a long name.
  */
 
 import { test, expect } from './fixtures.js';
@@ -71,6 +70,28 @@ function withPoints(entries: EntriesFile): EntriesFile {
     }),
   };
 }
+
+test('a ranked entry list fits a phone even with a long surname', async ({ page }) => {
+  test.skip(!found, 'no published entry list has five teams');
+  const { code, slug, entries } = found!;
+  const ranked = withPoints(entries);
+  // Keep the name that widened the Dubai table even after the event leaves
+  // the entry lists. The rank and both points columns must be present.
+  const name = 'Worapeerachayakorn Kongphopsarutawadee';
+  ranked.players = { ...ranked.players, [ranked.teams[0]![1]]: name };
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route(`**/v1/entries/${code}.json`, (route) => route.fulfill({ json: ranked }));
+  await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
+
+  const table = page.locator('.entries table:not(.gone)');
+  await expect(table.getByText(name).first()).toBeVisible();
+  await expect(table.locator('thead th')).toHaveCount(5);
+  const { width, available } = await table.evaluate((el) => ({
+    width: el.scrollWidth,
+    available: el.parentElement!.clientWidth,
+  }));
+  expect(width).toBeLessThanOrEqual(available);
+});
 
 const column = (page: import('@playwright/test').Page, n: number) =>
   page.locator(`.entries table:not(.gone) tbody tr td:nth-child(${n})`).allInnerTexts();

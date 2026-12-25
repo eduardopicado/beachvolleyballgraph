@@ -391,6 +391,12 @@
   white-space: nowrap;
 }
 
+/* A single long surname can otherwise set the minimum width of the whole
+   table. Keep normal word breaks wherever the name fits. */
+.tournament-page .entries .who {
+  overflow-wrap: anywhere;
+}
+
 /*
  * Entrant names. Both kinds are links and both are drawn as links — the only
  * difference a reader needs is the arrow, which says the next click leaves the
