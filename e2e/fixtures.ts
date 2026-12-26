@@ -159,7 +159,7 @@ export const test = base.extend<{ jsErrors: string[] }>({
       // the page exactly as it was before live scores: the entry list. The
       // tests that are about live scores serve a recorded answer over this.
       await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) =>
-        route.fulfill({ status: 200, contentType: 'application/xml', body: '<Responses></Responses>' }),
+        route.fulfill({ status: 200, contentType: 'application/xml', body: '<Responses><BeachRounds/><BeachMatches/></Responses>' }),
       );
 
       const errors: string[] = [];

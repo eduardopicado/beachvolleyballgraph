@@ -44,7 +44,27 @@ const poolsOf = (data: LiveData | null) =>
 async function ask(no: string, pools: string[], signal: AbortSignal): Promise<LiveData> {
   const response = await fetch(liveUrl(liveRequest(no, pools)), { signal, cache: 'no-store' });
   if (!response.ok) throw new Error(`VIS answered ${response.status}`);
-  return parseLive(await response.text(), pools);
+  // VIS can return a fault with HTTP 200. The attribute reader in parseLive
+  // also works on fragments, so validate the complete batch here first.
+  const xml = await response.text();
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const root = doc.documentElement;
+  const [rounds, matches, ...rankings] = root.children;
+  if (
+    root.tagName !== 'Responses' ||
+    rounds?.tagName !== 'BeachRounds' ||
+    matches?.tagName !== 'BeachMatches' ||
+    rankings.length < pools.length ||
+    rankings.some((block) => block.tagName !== 'BeachRoundRanking') ||
+    doc.querySelector('parsererror, Error, BadParameter, ParameterMissing, faultstring')
+  ) {
+    throw new Error('Invalid VIS score response');
+  }
+  const data = parseLive(xml, pools);
+  if (data.matches.length !== matches.childElementCount || data.rounds.length !== rounds.childElementCount) {
+    throw new Error('Incomplete VIS score response');
+  }
+  return data;
 }
 
 /**
@@ -59,6 +79,7 @@ export function useLive(no: string | null, once = false): LiveState {
     if (!no) return;
     const abort = new AbortController();
     let held: LiveData | null = null;
+    let extraChecks = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const hidden = () => document.visibilityState === 'hidden';
 
@@ -74,12 +95,22 @@ export function useLive(no: string | null, once = false): LiveState {
       if (next !== poll) enter(next);
     };
 
+    const refresh = async () => {
+      const data = await ask(no, poolsOf(held), abort.signal);
+      // A draw can legitimately start empty. Losing every match in an
+      // already populated draw is a failed refresh, even in well-formed XML.
+      if (held?.matches.length && !data.matches.length) throw new Error('VIS lost the entire draw');
+      if (data.matches.length) extraChecks = 0;
+      held = data;
+      setState({ status: 'ready', data, updated: new Date(), stale: false });
+      return data;
+    };
+
     const load = async () => {
+      let failed = false;
       try {
-        const first = !held;
-        let data = await ask(no, poolsOf(held), abort.signal);
-        held = data;
-        setState({ status: 'ready', data, updated: new Date(), stale: false });
+        const needsPools = poolsOf(held).length === 0;
+        const data = await refresh();
         // The first answer names the pools; their rankings come in a second
         // request, once, and in the same one as everything else from then on.
         // The matches are drawn before it is sent rather than after it is
@@ -89,16 +120,15 @@ export function useLive(no: string | null, once = false): LiveState {
         // switching to that draw, the entry list held for 0.6 s. The tables
         // arrive under a tab not being looked at: the page opens on the pools
         // only when no match has a date and there is no qualification.
-        if (first && poolsOf(data).length > 0) {
-          data = await ask(no, poolsOf(data), abort.signal);
-          held = data;
-          setState({ status: 'ready', data, updated: new Date(), stale: false });
-        }
+        if (needsPools && data.matches.length && poolsOf(data).length > 0) await refresh();
       } catch {
         if (abort.signal.aborted) return;
+        failed = true;
         setState((was) => (was.status === 'ready' ? { ...was, stale: true } : { status: 'failed' }));
       }
-      send({ type: 'settled', keep: keepAsking(held, once) });
+      const keep = keepAsking(held, once, failed, extraChecks);
+      if (held && (failed || !held.matches.length)) extraChecks++;
+      send({ type: 'settled', keep });
     };
 
     const onVisible = () => {

@@ -19,13 +19,13 @@ import { unfinished, type LiveData } from './live';
 /**
  * Whether there is anything left to ask VIS for, given its last answer.
  *
- * Until it has answered once, always: a failed first ask is tried again a
- * minute later, a finished event's as much as a live one's. After that, only
- * while matches are still to be played — and never for a finished event
- * (`once`), whose matches will not change even where VIS never marked one over.
+ * An initial failure or unfinished matches keep the normal minute timer.
+ * Two cases need a bounded extension: a draw that has yet to appear, and a
+ * failed pool rankings request after the matches already looked final.
  */
-export function keepAsking(held: LiveData | null, once: boolean): boolean {
-  return held === null || (!once && unfinished(held.matches));
+export function keepAsking(held: LiveData | null, once: boolean, failed = false, extraChecks = 0): boolean {
+  if (!held || (!once && unfinished(held.matches))) return true;
+  return extraChecks < 3 && (failed || (!once && !held.matches.length));
 }
 
 export type Poll =

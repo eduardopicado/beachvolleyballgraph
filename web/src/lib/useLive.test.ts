@@ -158,3 +158,83 @@ describe('an event being played', () => {
     expect(asks()).toBe(1);
   });
 });
+
+const EMPTY = '<Responses><BeachRounds/><BeachMatches NbItems="0"/></Responses>';
+
+describe('VIS responses over HTTP 200', () => {
+  it.each([
+    ['a VIS error', '<Responses><Error>Service unavailable</Error></Responses>'],
+    ['a partial batch', PLAYING.replace('</Responses>', '<BadParameter>round</BadParameter></Responses>')],
+    ['a truncated document', PLAYING.slice(0, -12)],
+    ['an unrelated page', '<html><body>Unavailable</body></html>'],
+    ['a missing list', '<Responses><BeachRounds/></Responses>'],
+    ['a disappearing draw', EMPTY],
+  ])('keeps scores through %s and recovers on the next refresh', async (_, body) => {
+    replies = [PLAYING, body, OVER];
+    await open(false);
+    const first = seen.at(-1);
+    await wait(REFRESH_MS);
+    expect(seen.at(-1)).toEqual({ ...first, stale: true });
+    await wait(REFRESH_MS);
+    expect(asks()).toBe(3);
+    expect(seen.at(-1)).toMatchObject({ status: 'ready', stale: false, data: { matches: [{ status: 15 }] } });
+  });
+
+  it('retries an initial VIS fault even on a finished event', async () => {
+    replies = ['<Responses><Error>Unavailable</Error></Responses>', OVER];
+    await open(true);
+    expect(seen.at(-1)?.status).toBe('failed');
+    await wait(REFRESH_MS);
+    expect(seen.at(-1)?.status).toBe('ready');
+  });
+
+  it('shows an empty active draw until the first matches arrive', async () => {
+    replies = [EMPTY, PLAYING, OVER];
+    await open(false);
+    expect(seen.at(-1)).toMatchObject({ status: 'ready', data: { matches: [] } });
+    await wait(REFRESH_MS);
+    expect(seen.at(-1)).toMatchObject({ data: { matches: [{ status: 5 }] } });
+    await wait(5 * REFRESH_MS);
+    expect(asks()).toBe(3);
+  });
+
+  it('checks an empty active draw three more times at most', async () => {
+    replies = Array(6).fill(EMPTY);
+    await open(false);
+    await wait(6 * REFRESH_MS);
+    expect(asks()).toBe(4);
+  });
+
+  it('accepts an empty finished draw without polling', async () => {
+    replies = [EMPTY];
+    await open(true);
+    await wait(5 * REFRESH_MS);
+    expect(asks()).toBe(1);
+    expect(seen.at(-1)).toMatchObject({ status: 'ready', stale: false });
+  });
+
+  it.each(['fail', '<Responses><Error>Unavailable</Error></Responses>', OVER])(
+    'keeps finished matches and retries a failed or incomplete rankings batch (%#)', async (fault) => {
+      const pools = OVER.replace('Code="F1"', 'Code="PA"').replace('Phase="5"', 'Phase="4"');
+      const ranked = pools.replace(
+        '</Responses>',
+        '<BeachRoundRanking><BeachRoundRankingEntry Rank="1" TeamName="A"/></BeachRoundRanking></Responses>',
+      );
+      replies = [pools, fault, ranked];
+      await open(true);
+      expect(asks()).toBe(2);
+      expect(seen.at(-1)).toMatchObject({ status: 'ready', stale: true, data: { matches: [{ status: 15 }] } });
+      await wait(5 * REFRESH_MS);
+      expect(asks()).toBe(3);
+      expect(seen.at(-1)).toMatchObject({ stale: false, data: { pools: { 1: [{ rank: 1 }] } } });
+    },
+  );
+
+  it('starts the empty-draw retry window after the first valid response', async () => {
+    replies = ['fail', 'fail', 'fail', EMPTY, OVER];
+    await open(false);
+    await wait(5 * REFRESH_MS);
+    expect(asks()).toBe(5);
+    expect(seen.at(-1)).toMatchObject({ data: { matches: [{ status: 15 }] } });
+  });
+});
