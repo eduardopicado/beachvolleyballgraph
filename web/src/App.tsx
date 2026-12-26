@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { AwayPartner, Gender, GraphFile, Manifest, MedalCounts, PlayerDetail, PlayersFile } from '../../shared/schema';
-import { GENDERS } from '../../shared/schema';
-import { fetchGraph, fetchManifest, fetchPlayers, peekGraph, peekManifest, peekPlayers } from './lib/api';
+import type { AwayPartner, Gender, MedalCounts, PlayerDetail } from '../../shared/schema';
 import { flagEmoji, formatMedals, plural } from './lib/format';
-import { CONTACT_EMAIL, DEFAULT_COUNTRY, DEFAULT_GENDER, SOURCE_NAME, SOURCE_URL, sliceHead } from '../../shared/site';
-import { resolveSlice, sliceAddress } from './lib/sliceAddress';
-import { Controls, MIN_TOGETHER_OPTIONS } from './components/Controls';
+import { CONTACT_EMAIL, SOURCE_NAME, SOURCE_URL } from '../../shared/site';
+import { Controls } from './components/Controls';
 import { filterByStrength } from './lib/filter';
-import { parseMinTogether } from './lib/params';
 import { indexPath } from './lib/indexRoute';
-import { FROM_PARAM, labelFor, parseFrom } from './lib/cameFrom';
+import { labelFor } from './lib/cameFrom';
 import { recordsPagePath } from './lib/recordsRoute';
 import type { SearchablePlayer } from './lib/search';
-import { sliceSlug, tournamentPath } from '../../shared/slug';
+import { tournamentPath } from '../../shared/slug';
 import { PartnershipGraph } from './components/PartnershipGraph';
 import { PathPanel } from './components/PathPanel';
 import { indexPartnerships, pathEdgeKeys, pathNodeIds, findPath } from './lib/path';
@@ -20,42 +16,15 @@ import { PlayerCard, type AwayRow, type PartnerRow } from './components/PlayerCa
 import { StartHere } from './components/StartHere';
 import { StatTiles, type Stat } from './components/StatTiles';
 import { TableView, type TableRow } from './components/TableView';
-import { NOT_STARTED, phaseOf, retry, settled, type SliceLoad } from './lib/sliceLoad';
+import { retry } from './lib/sliceLoad';
+import { useSlice } from './lib/useSlice';
+import { readUrl, useGraphUrl } from './lib/useGraphUrl';
 import { nextSlot, selectedOf, slotFrom, type Slot, type SlotEvent } from './lib/cardSlot';
 import './App.css';
 
-/** Read/write the current slice in the URL so a view is linkable. */
-function readUrl(): {
-  slug: string | null;
-  country: string | null;
-  gender: Gender | null;
-  player: number | null;
-  min: number | null;
-  pathTo: number | null;
-  from: string | null;
-} {
-  const params = new URLSearchParams(location.search);
-  const player = Number(params.get('player'));
-  const pathTo = Number(params.get('path'));
-  return {
-    // The slice the address names, read as main.tsx reads it to fetch it early.
-    ...sliceAddress(location, import.meta.env.BASE_URL),
-    player: Number.isFinite(player) && player > 0 ? player : null,
-    min: parseMinTogether(params.get('min'), MIN_TOGETHER_OPTIONS),
-    pathTo: Number.isFinite(pathTo) && pathTo > 0 ? pathTo : null,
-    from: parseFrom(params.get(FROM_PARAM)),
-  };
-}
-
-/** Point a <link> or <meta> tag in the document head at a new value. */
-function setHeadTag(selector: string, attr: 'href' | 'content', value: string) {
-  const el = document.head.querySelector(selector);
-  if (el) el.setAttribute(attr, value);
-}
-
 export default function App() {
   // State, not a memo: React may drop a memoised value and recompute it, and this
-  // must be read once, at mount — see `startedAtRoot` below.
+  // must be read once, at mount — see `atRoot` below.
   const [initial] = useState(readUrl);
 
   /**
@@ -74,39 +43,9 @@ export default function App() {
    * URL, so it gets the same treatment.
    */
   const atRoot = initial.slug === null && initial.country === null && initial.player === null;
-  /*
-   * Started from whatever main.tsx already fetched for this address: the
-   * index, and the slice it names. With them in hand the first frame is the
-   * finished page. Without them (a fetch that failed or is slow) the page
-   * starts empty and fills in as before.
-   */
-  const [manifest, setManifest] = useState<Manifest | null>(peekManifest);
-  const [first] = useState(() => {
-    const m = peekManifest();
-    return m ? resolveSlice(m, initial) : null;
-  });
-  /** Why the data index did not load; the page cannot draw anything without it. */
-  const [indexError, setIndexError] = useState<string | null>(null);
-  /** Bumped by the index panel's "Try again", which reruns the fetch below. */
-  const [indexAttempt, setIndexAttempt] = useState(0);
-  const [country, setCountry] = useState(first?.country ?? initial.country ?? DEFAULT_COUNTRY);
-  const [gender, setGender] = useState<Gender>(first?.gender ?? initial.gender ?? DEFAULT_GENDER);
-  const [graph, setGraph] = useState<GraphFile | null>(() => (first ? peekGraph(first.country, first.gender) : null));
-  const [details, setDetails] = useState<PlayersFile | null>(() =>
-    first ? peekPlayers(first.country, first.gender) : null,
-  );
-  /**
-   * The load of the slice last asked for; see lib/sliceLoad.ts. What the page
-   * shows is `phase`, worked out from it, the slice wanted now and whether a
-   * graph is on screen. "Loading" is a load about some other slice as well as
-   * one under way: as an effect-set flag it stayed false for the first render
-   * after a change of country, which showed the old graph undimmed under the
-   * new country's name.
-   */
-  const [load, setLoad] = useState<SliceLoad>(() =>
-    first && graph && details ? settled(NOT_STARTED, `${first.country}-${first.gender}`, { ok: true }) : NOT_STARTED,
-  );
-  const want = `${country}-${gender}`;
+  const {
+    manifest, indexError, country, gender, graph, details, setCountry, setGender, phase, retryIndex, setLoad,
+  } = useSlice(initial);
   /**
    * What the slot beside the graph holds — nothing, a player's card, or the
    * path from that player — as one value, changed only through `send`. See
@@ -162,59 +101,6 @@ export default function App() {
   /** Hide partnerships below this many shared tournaments. 1 = show all. */
   const [minTogether, setMinTogether] = useState(initial.min ?? 1);
 
-  // --- manifest ------------------------------------------------------------
-  useEffect(() => {
-    fetchManifest()
-      .then((m) => {
-        setManifest(m);
-        // The slice this address names; see lib/sliceAddress.ts. Already the
-        // state when main.tsx fetched the index first, and then a no-op.
-        const slice = resolveSlice(m, initial);
-        setCountry(slice.country);
-        setGender(slice.gender);
-      })
-      .catch((e: Error) =>
-        setIndexError(
-          `Could not load the data index (${e.message}). If you are running locally, generate it first with \`npm run ingest\`.`,
-        ),
-      );
-    // The address is read once, at mount. A retry reads it again, which is
-    // still right: nothing can change the slice before the index has loaded.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [indexAttempt]);
-
-  // Keep gender valid for the chosen country. During render rather than in an
-  // effect, which React supports for adjusting state to an input: the render
-  // holding a gender the country does not have is replaced before it commits,
-  // where the effect let it commit first.
-  const genderEntry = manifest?.countries.find((c) => c.code === country);
-  if (genderEntry && !genderEntry.genders[gender]) {
-    const other = GENDERS.find((g) => genderEntry.genders[g]);
-    if (other) setGender(other);
-  }
-
-  // --- slice ---------------------------------------------------------------
-  useEffect(() => {
-    if (!manifest) return;
-    const entry = manifest.countries.find((c) => c.code === country);
-    if (!entry?.genders[gender]) return;
-
-    const key = `${country}-${gender}`;
-    let cancelled = false;
-    Promise.all([fetchGraph(country, gender), fetchPlayers(country, gender)])
-      .then(([g, p]) => {
-        if (cancelled) return;
-        setGraph(g);
-        setDetails(p);
-        setLoad((l) => settled(l, key, { ok: true }));
-      })
-      .catch((e: Error) => !cancelled && setLoad((l) => settled(l, key, { ok: false, message: e.message })));
-    return () => {
-      cancelled = true;
-    };
-    // `load.attempt`: "Try again" on a failed slice reruns this for the same one.
-  }, [manifest, country, gender, load.attempt]);
-
   // A path is a statement about one slice, so changing country or gender ends
   // it rather than leaving a far end pointing at somebody who is no longer here.
   //
@@ -229,44 +115,7 @@ export default function App() {
     send({ type: 'closePath' });
   }, [country, gender, send]);
 
-  // --- URL and document head sync -----------------------------------------
-  useEffect(() => {
-    if (!manifest) return;
-    const entry = manifest.countries.find((c) => c.code === country);
-    if (!entry) return;
-
-    // Keep the address bar on the canonical prerendered path, so a copied link
-    // matches the URL that is actually indexed.
-    const base = import.meta.env.BASE_URL;
-    const params = new URLSearchParams();
-    if (minTogether > 1) params.set('min', String(minTogether));
-    if (selectedId) params.set('player', String(selectedId));
-    // Only a finished path is worth linking to.
-    if (selectedId && pathOpen && pathTo) params.set('path', String(pathTo));
-    const query = params.toString();
-    const url = `${base}${sliceSlug(entry.name, gender)}/${query ? `?${query}` : ''}`;
-    // The way back stays in the address, so a reload keeps it, but not in the
-    // canonical or shared URL below: where this reader came from is not part
-    // of the page.
-    if (selectedId && cameFrom) params.set(FROM_PARAM, cameFrom);
-    const here = params.toString();
-    history.replaceState(null, '', `${base}${sliceSlug(entry.name, gender)}/${here ? `?${here}` : ''}`);
-
-    const counts = entry.genders[gender];
-    const { title, description } = sliceHead(
-      entry.name,
-      gender,
-      { players: counts?.nodes ?? 0, partnerships: counts?.edges ?? 0 },
-      manifest.seasons.from,
-    );
-
-    document.title = title;
-    setHeadTag('link[rel="canonical"]', 'href', new URL(url, location.origin).toString());
-    setHeadTag('meta[name="description"]', 'content', description);
-    setHeadTag('meta[property="og:title"]', 'content', title);
-    setHeadTag('meta[property="og:description"]', 'content', description);
-    setHeadTag('meta[property="og:url"]', 'content', new URL(url, location.origin).toString());
-  }, [manifest, country, gender, selectedId, minTogether, pathTo, pathOpen, cameFrom]);
+  useGraphUrl({ manifest, country, gender, selectedId, minTogether, pathTo, pathOpen, cameFrom });
 
   // --- derived -------------------------------------------------------------
   /** See lib/filter.ts for why an orphaned player leaves with their edges. */
@@ -392,7 +241,7 @@ export default function App() {
     setGender(partner.gender);
     setMinTogether(1);
     send({ type: 'select', player: partner.id });
-  }, [send]);
+  }, [send, setCountry, setGender]);
 
   /**
    * Open a player from a tournament's field, on the page they belong to.
@@ -424,7 +273,7 @@ export default function App() {
       if (!nodesById.has(id)) setMinTogether(1);
       send({ type: 'select', player: id });
     },
-    [country, gender, nodesById, send],
+    [country, gender, nodesById, send, setCountry, setGender],
   );
 
   const countryEntry = manifest?.countries.find((c) => c.code === country);
@@ -591,7 +440,7 @@ export default function App() {
       if (!nodesById.has(player.id)) setMinTogether(1);
       send({ type: 'select', player: player.id });
     },
-    [nodesById, country, gender, send],
+    [nodesById, country, gender, send, setCountry, setGender],
   );
 
   // Matches the player card's height to the graph's actual rendered height
@@ -630,10 +479,7 @@ export default function App() {
           <button
             type="button"
             className="retry"
-            onClick={() => {
-              setIndexError(null);
-              setIndexAttempt((n) => n + 1);
-            }}
+            onClick={retryIndex}
           >
             Try again
           </button>
@@ -642,7 +488,6 @@ export default function App() {
     );
   }
 
-  const phase = phaseOf(load, want, graph !== null);
   const loading = phase === 'loading' || phase === 'switching';
 
   return (

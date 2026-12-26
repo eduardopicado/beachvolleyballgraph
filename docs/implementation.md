@@ -30,7 +30,7 @@ Run with `npm run ingest`. Roughly 15 seconds end to end.
 flowchart TD
   V["vis.ts<br/>3 bulk lists + federation list,<br/>attribute scanner"] --> N
 
-  subgraph N["normalise — build.ts"]
+  subgraph N["normalise — build.ts and players.ts"]
     NT["normaliseTournaments()<br/>tier filter, cancellations, dates, code"]
     NP["normalisePlayers()<br/>gender, federation, height/weight units"]
   end
@@ -53,7 +53,9 @@ flowchart TD
 | `vis.ts` | The only thing that talks to FIVB. POST, retry with backoff, and a hand-rolled attribute scanner instead of an XML parser. Also the unit converters — VIS stores height in ten-thousandths of a metre. |
 | `tiers.ts` | What counts as "FIVB international". One allowlist table; everything excluded is listed with a reason. |
 | `countries.ts` | Federation code → display name, via `Intl.DisplayNames` rather than a table that would rot. |
-| `build.ts` | All the pure logic. No network, no filesystem — which is why the awkward parts are unit-testable. |
+| `players.ts` | Player names, federation and physical details from VIS rows. |
+| `build.ts` | Tournament normalisation, results and partnership aggregation. |
+| `serializers.ts` | Stable JSON formatting for fields, results and indexes, plus search entry ordering. |
 | `regression.ts` | Refuses to publish a rebuild that looks like a broken fetch. |
 | `olympics.ts`, `worlds.ts` | Season → host for the two championships FIVB names inconsistently. Anything unmapped keeps FIVB's own name. |
 | `federations.ts` | Which federation a partnership represented at each event, since a player's federation in VIS is today's. |
@@ -93,11 +95,11 @@ touching a helper. The ESLint block for it grants no globals: a `window` or a
 
 ## The app
 
-`main.tsx` reads the address and imports one page component: `App.tsx` for the
-graph, or `TournamentRoute`, `TournamentIndexRoute` or `RecordsRoute`. Each is
-its own chunk. `App.tsx` owns the graph page's state — country, gender,
-selection, threshold — and passes it down. There is no store and no router
-library.
+`main.tsx` mounts the site bar and the route selected by `page.ts`. Each
+page loads its own code and first-screen data together. On the graph page,
+`lib/useSlice.ts` owns the manifest and slice requests, retries and stale
+responses. `lib/useGraphUrl.ts` reads the initial address and keeps the URL
+and document metadata in sync. `App.tsx` owns the selection and threshold.
 
 The prerenderer includes the tournament's own series in its page facts.
 This keeps the edition list on the first frame without making interaction

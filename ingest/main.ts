@@ -88,7 +88,7 @@ import type {
   TournamentMeta,
 } from '../shared/schema.js';
 import { DATA_VERSION, hasPage, phaseOf, RECORD_KEYS } from '../shared/schema.js';
-import { labelAddsToName } from '../shared/label.js';
+import { jsonByKey, searchEntries, serializeField, serializeResults } from './serializers.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(HERE, '../web/public');
@@ -135,24 +135,6 @@ export function assertPopulated<T>(field: string, rows: T[], has: (row: T) => bo
 
 function hasMedal(counts: MedalCounts): boolean {
   return counts.gold > 0 || counts.silver > 0 || counts.bronze > 0;
-}
-
-/**
- * A JSON object with one line per key, its value serialised compactly.
- *
- * Everything published here is pretty-printed because it is committed to git
- * and a diff is only useful at line granularity — but `JSON.stringify(x, null,
- * 2)` gives every number a line of its own, and the results files hold about
- * 128,000 three-number tuples. Whole-file, that is roughly 640,000 lines to
- * express 128,000 facts. Keying by line puts the boundary where change
- * actually happens (one player, one tournament) and leaves each value short
- * enough to read across.
- */
-function jsonByKey(record: Record<string, unknown>, indent: string): string {
-  const entries = Object.entries(record);
-  if (entries.length === 0) return '{}';
-  const lines = entries.map(([key, value]) => `${indent}  ${JSON.stringify(key)}: ${JSON.stringify(value)}`);
-  return `{\n${lines.join(',\n')}\n${indent}}`;
 }
 
 // --- the stages -------------------------------------------------------------
@@ -607,33 +589,10 @@ export async function writeTree(
     }
     await writeFile(
       path.join(dir, 'results', `${slice.country}-${slice.gender}.json`),
-      [
-        '{',
-        `  "country": ${JSON.stringify(slice.country)},`,
-        `  "gender": ${JSON.stringify(slice.gender)},`,
-        `  "names": ${jsonByKey(partnerNames, '  ')},`,
-        `  "players": ${jsonByKey(sliceResults, '  ')}`,
-        '}',
-      ].join('\n'),
+      serializeResults({ country: slice.country, gender: slice.gender, names: partnerNames, players: sliceResults }),
     );
 
-    // Most tournaments first, so the file is already in the order the search
-    // ranks by — and so an eye scanning it lands on the names it would expect.
-    searchIndex[`${slice.country}-${slice.gender}`] = [...slice.nodes]
-      .sort((a, b) => b.tournaments - a.tournaments || a.name.localeCompare(b.name))
-      .map((n): SearchEntry => {
-        const former = aka.get(n.id);
-        // A former name has to occupy the fifth slot, so `short` fills the
-        // fourth even where it says nothing new.
-        if (former) return [n.id, n.name, n.tournaments, n.short, former];
-        // Otherwise the graph's label, but only when it says something the
-        // name does not. See SearchEntry: this is what makes "Duda" find
-        // Eduarda Santos Lisboa, and it is skipped for the plain shortenings
-        // ("Emanuel", "Capogrosso T.") that a name search already reaches.
-        return labelAddsToName(n.name, n.short)
-          ? [n.id, n.name, n.tournaments, n.short]
-          : [n.id, n.name, n.tournaments];
-      });
+    searchIndex[`${slice.country}-${slice.gender}`] = searchEntries(slice.nodes, aka);
 
     let entry = byCountry.get(slice.country);
     if (!entry) {
@@ -811,21 +770,9 @@ export async function writeTree(
 
     classifiedTeams += teams.length;
     classificationFiles++;
-    // Omitted entirely on the two thirds of tournaments whose whole field is
-    // published where its own flags say it is.
-    const corrected = Object.keys(elsewhere).length > 0;
     await writeFile(
       path.join(dir, 'classifications', `${tournament.code}.json`),
-      [
-        '{',
-        `  "code": ${JSON.stringify(tournament.code)},`,
-        `  "gender": ${JSON.stringify(gender)},`,
-        // One line per team, which is the granularity a result changes at.
-        `  "teams": [\n${teams.map((t) => `    ${JSON.stringify(t)}`).join(',\n')}\n  ],`,
-        `  "players": ${jsonByKey(named, '  ')}${corrected ? ',' : ''}`,
-        ...(corrected ? [`  "elsewhere": ${jsonByKey(elsewhere, '  ')}`] : []),
-        '}',
-      ].join('\n'),
+      serializeField(tournament.code, gender, teams, named, elsewhere),
     );
   }
   log(
@@ -904,21 +851,9 @@ export async function writeTree(
 
     entryFiles++;
     entryTeams += teams.length;
-    const corrected = Object.keys(elsewhere).length > 0;
     await writeFile(
       path.join(dir, 'entries', `${tournament.code}.json`),
-      [
-        '{',
-        `  "code": ${JSON.stringify(tournament.code)},`,
-        `  "gender": ${JSON.stringify(tournament.gender)},`,
-        `  "teams": [\n${teams.map((t) => `    ${JSON.stringify(entryTuple(t))}`).join(',\n')}\n  ],`,
-        ...(withdrawn.length
-          ? [`  "withdrawn": [\n${withdrawn.map((t) => `    ${JSON.stringify(entryTuple(t))}`).join(',\n')}\n  ],`]
-          : []),
-        `  "players": ${jsonByKey(named, '  ')}${corrected ? ',' : ''}`,
-        ...(corrected ? [`  "elsewhere": ${jsonByKey(elsewhere, '  ')}`] : []),
-        '}',
-      ].join('\n'),
+      serializeField(tournament.code!, tournament.gender, teams.map(entryTuple), named, elsewhere, withdrawn.map(entryTuple)),
     );
   }
   log('entries', `${entryTeams} teams entered across ${entryFiles} tournaments without a result`);

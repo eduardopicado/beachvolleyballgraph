@@ -1,11 +1,7 @@
-import { StrictMode, type ReactElement } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { readFacts, tournamentSlugFromPath } from './lib/tournamentRoute';
-import { isIndexPath } from './lib/indexRoute';
-import { isRecordsPath } from './lib/recordsRoute';
-import { graphPage, indexPage, recordsPage, tournamentPage } from './lib/firstScreen';
+import { page } from './page';
 import { prefersReducedMotion } from './lib/motion';
-import type { Section } from './lib/siteNav';
 import { SiteBar } from './components/SiteBar';
 import { FadeIn } from './components/FadeIn';
 import { polyfillCountryFlagEmojis } from 'country-flag-emoji-polyfill';
@@ -43,57 +39,7 @@ polyfillCountryFlagEmojis('Twemoji Country Flags', flagFontUrl);
 const root = document.getElementById('root');
 if (!root) throw new Error('#root missing from index.html');
 
-/*
- * Four pages, chosen once at mount. `App` is the graph and everything around
- * it; `TournamentRoute` is a single tournament; `TournamentIndexRoute` is the
- * list of all of them; `RecordsRoute` is the archive's extremes. None of them
- * shares the others' state, so branching here rather than inside `App` keeps
- * each free of the others' concerns.
- *
- * Each is its own chunk, imported only once the address has chosen it. The
- * 1,600-odd tournament pages used to download the whole graph — the force
- * layout, the table, the player card — to draw a list of teams. The entry
- * chunk keeps only what choosing needs.
- *
- * The files a page's first screen shows are fetched alongside its chunk
- * (firstScreen.ts), and the page is drawn once both are in, so that its first
- * frame is the finished page. Drawn as soon as its code arrived, every page
- * first showed a frame of "Loading…", or on the graph an empty graph titled
- * "BRA men"; then the page. Not `React.lazy` for the same reason: a Suspense
- * fallback is that frame.
- *
- * The index and the records page are tested first because their paths are a
- * prefix of nothing and cannot be mistaken for a slug, whereas leaving either
- * to fall through would have `App` treat "tournaments" or "records" as a
- * country slice and quietly draw Brazil.
- *
- * The bar across the top is drawn here, once, above whichever page it is, and
- * told which section that page belongs to. It is in the entry chunk because
- * every page has it; it is small, and the prerendered copy already in #root
- * means a page that waits for it shows the same bar meanwhile.
- */
-const BASE = import.meta.env.BASE_URL;
-
-async function page(): Promise<[ReactElement, Section]> {
-  if (isIndexPath(location.pathname, BASE)) {
-    const [{ default: TournamentIndexRoute }] = await Promise.all([import('./TournamentIndexRoute'), indexPage()]);
-    return [<TournamentIndexRoute />, 'tournaments'];
-  }
-  if (isRecordsPath(location.pathname, BASE)) {
-    const [{ default: RecordsRoute }] = await Promise.all([import('./RecordsRoute'), recordsPage()]);
-    return [<RecordsRoute />, 'records'];
-  }
-  const slug = tournamentSlugFromPath(location.pathname, BASE);
-  if (slug) {
-    const [{ default: TournamentRoute }] = await Promise.all([
-      import('./TournamentRoute'),
-      tournamentPage(readFacts(slug)),
-    ]);
-    return [<TournamentRoute slug={slug} />, 'tournaments'];
-  }
-  const [{ default: App }] = await Promise.all([import('./App'), graphPage(location, BASE)]);
-  return [<App />, 'graph'];
-}
+const base = import.meta.env.BASE_URL;
 
 /*
  * Until then the page is blank below the bar. The static copy prerender.ts
@@ -125,12 +71,12 @@ const arriving = () =>
     .getAnimations()
     .some((a) => (a.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition') ?? false);
 
-void page().then(([element, section]) => {
+void page(base).then(([element, section]) => {
   const copy = root.querySelector('.prerendered');
   const fade = !prefersReducedMotion() && !(copy && getComputedStyle(copy).visibility === 'visible') && !arriving();
   createRoot(root).render(
     <StrictMode>
-      <SiteBar current={section} base={BASE} />
+      <SiteBar current={section} base={base} />
       {fade ? <FadeIn container={root}>{element}</FadeIn> : element}
     </StrictMode>,
   );

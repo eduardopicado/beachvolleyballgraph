@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Gender, Manifest, SearchIndex } from '../../../shared/schema';
 import { GENDER_LABEL, GENDERS, parseSliceKey } from '../../../shared/schema';
+import { MIN_TOGETHER_OPTIONS } from '../lib/params';
 import { fetchSearchIndex } from '../lib/api';
 import { flagEmoji, formatDate, plural } from '../lib/format';
 import { useStateFor } from '../lib/useStateFor';
@@ -457,9 +458,6 @@ function PlayerSearch({
     </div>
   );
 }
-
-/** Presets for the partnership-strength threshold. */
-export const MIN_TOGETHER_OPTIONS = [1, 2, 3, 5, 10] as const;
 
 interface Props {
   manifest: Manifest;

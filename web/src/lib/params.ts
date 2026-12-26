@@ -1,5 +1,8 @@
 /** Parsing for the URL query parameters, kept pure so it can be unit-tested. */
 
+/** Presets for the partnership-strength threshold. */
+export const MIN_TOGETHER_OPTIONS = [1, 2, 3, 5, 10] as const;
+
 /**
  * Read the `min` (partnership-strength threshold) parameter.
  *

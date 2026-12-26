@@ -34,7 +34,7 @@ import type {
   TournamentsFile,
 } from '../shared/schema.js';
 import { GENDER_LABEL, GENDERS, phaseOf, RECORD_KEYS, RECORD_LABEL, RECORD_TITLE, TOURNAMENT_FACTS_ID, type TournamentPhase } from '../shared/schema.js';
-import { nameCarriesSeason, playerPath, sliceSlug, TOURNAMENT_PREFIX } from '../shared/slug.js';
+import { nameCarriesSeason, playerPath, slicePath, sliceSlug, tournamentPath, TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { INDEX_PREFIX } from '../web/src/lib/indexRoute.js';
 import { RECORDS_PREFIX, recordsPagePath } from '../web/src/lib/recordsRoute.js';
 import { siteBarHtml, type Section } from '../web/src/lib/siteNav.js';
@@ -906,7 +906,7 @@ async function main() {
     for (const gender of GENDERS) {
       if (!country.genders[gender]) continue;
       const slug = sliceSlug(country.name, gender);
-      slices.push({ code: country.code, name: country.name, gender, slug, href: `${BASE}${slug}/` });
+      slices.push({ code: country.code, name: country.name, gender, slug, href: slicePath(BASE, country.name, gender) });
     }
   }
 
@@ -1087,7 +1087,7 @@ async function main() {
     }
     seenTournamentSlugs.add(slug);
 
-    const href = `${BASE}tournament/${slug}/`;
+    const href = tournamentPath(BASE, slug);
     const url = abs(href);
     const label = GENDER_LABEL[t.gender];
     // "Beijing 2008 2008" otherwise: the Olympics carry the year in the name.
@@ -1267,7 +1267,7 @@ ${rows ? (t.played ? `<ol>${rows}</ol>` : `<ul>${rows}</ul>`) : ''}
     .filter((t) => t.season === opensOn && t.gender === 'M')
     .map(
       (t) =>
-        `<li><a href="${esc(`${BASE}${TOURNAMENT_PREFIX}/${t.slug}/`)}">${esc(t.name)}</a>${
+        `<li><a href="${esc(tournamentPath(BASE, t.slug))}">${esc(t.name)}</a>${
           t.country ? ` — ${esc(t.country)}` : ''
         }${t.level ? ` (${esc(t.level)})` : ''}</li>`,
     )
