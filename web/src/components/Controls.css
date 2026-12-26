@@ -407,15 +407,14 @@
   }
 }
 
-.jump-graph,
-.back-filters {
+.controls .jump-graph {
   display: none;
 }
 
 @media (max-width: 700px) {
   /* Share the country row. With no graph (a failed load or an empty
      filter), leave the whole row to the country selector. */
-  .app:has(.graph-wrap) .controls {
+  .controls:has(~ * .graph-wrap) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 10px;
@@ -425,7 +424,7 @@
     grid-column: 1 / -1;
   }
 
-  .app:has(.graph-wrap) .jump-graph {
+  .controls:has(~ * .graph-wrap) .jump-graph {
     display: block;
     min-height: 44px;
     padding: 0 8px;
@@ -435,11 +434,5 @@
     color: var(--link);
     font-size: 13px;
     cursor: pointer;
-  }
-
-  .graph-wrap .graph-controls .back-filters {
-    display: block;
-    font-size: 13px;
-    color: var(--link);
   }
 }

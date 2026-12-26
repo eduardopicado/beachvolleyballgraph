@@ -65,6 +65,7 @@ test('on a phone the keyboard can jump to the graph and return to filters', asyn
   const graph = page.locator('.graph-wrap');
   await expect(graph).toBeFocused();
   await expect(graph).toBeInViewport({ ratio: 0.95 });
+  await expect(graph.locator('[data-node]').first()).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(graph.locator('[data-node][tabindex="0"]')).toBeFocused();
   const back = page.getByRole('button', { name: 'Back to filters' });
