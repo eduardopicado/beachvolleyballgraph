@@ -52,6 +52,7 @@ import { useMediaQuery } from '../lib/useMediaQuery';
 import { flagEmoji, plural } from '../lib/format';
 import { offsetLabel, readerZone, toZone } from '../lib/venueTime';
 import { KnockoutBracket } from './KnockoutBracket';
+import { CouldNotLoad } from './CouldNotLoad';
 import { PairSep } from './PairSep';
 import './LiveMatches.css';
 
@@ -320,6 +321,20 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
           </section>
         );
       });
+  }
+
+  if (tab === 'pools' && live.poolRetry) {
+    body = (
+      <>
+        <CouldNotLoad
+          className="note"
+          what="pool standings"
+          onRetry={live.poolRetry.retry}
+          pending={live.poolRetry.pending}
+        />
+        {body}
+      </>
+    );
   }
 
   const time = updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });

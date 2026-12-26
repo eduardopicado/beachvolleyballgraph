@@ -27,14 +27,21 @@
 import { useEffect } from 'react';
 import { useStateFor } from './useStateFor';
 import { liveRequest, liveUrl, parseLive, stageOf, type LiveData } from './live';
-import { keepAsking, nextPoll, startPoll, type Poll, type PollEvent } from './livePoll';
+import { ASKING, keepAsking, nextPoll, startPoll, type Poll, type PollEvent } from './livePoll';
 
 export type LiveState =
   | { status: 'off' }
   | { status: 'loading' }
   | { status: 'failed' }
   /** `stale` once a refresh has failed since `updated`. */
-  | { status: 'ready'; data: LiveData; updated: Date; stale: boolean };
+  | {
+      status: 'ready';
+      data: LiveData;
+      updated: Date;
+      stale: boolean;
+      /** Offered only after automatic requests for missing standings stop. */
+      poolRetry?: { retry: () => void; pending: boolean };
+    };
 
 export const REFRESH_MS = 60_000;
 
@@ -95,6 +102,16 @@ export function useLive(no: string | null, once = false): LiveState {
       if (next !== poll) enter(next);
     };
 
+    // Reuse the held pool numbers. Restarting the whole effect would hide
+    // the matches and send another discovery request before each retry.
+    const retryPools = () => {
+      if (abort.signal.aborted || poll.phase !== 'done') return;
+      setState((was) =>
+        was.status === 'ready' ? { ...was, poolRetry: { retry: retryPools, pending: true } } : was,
+      );
+      enter(ASKING);
+    };
+
     const refresh = async () => {
       const data = await ask(no, poolsOf(held), abort.signal);
       // A draw can legitimately start empty. Losing every match in an
@@ -124,9 +141,16 @@ export function useLive(no: string | null, once = false): LiveState {
       } catch {
         if (abort.signal.aborted) return;
         failed = true;
-        setState((was) => (was.status === 'ready' ? { ...was, stale: true } : { status: 'failed' }));
       }
       const keep = keepAsking(held, once, failed, extraChecks);
+      if (failed) {
+        setState((was) => {
+          if (was.status !== 'ready') return { status: 'failed' };
+          const missing = poolsOf(was.data).some((no) => !was.data.pools[no]?.length);
+          if (!keep && missing) return { ...was, stale: true, poolRetry: { retry: retryPools, pending: false } };
+          return { ...was, stale: true };
+        });
+      }
       if (held && (failed || !held.matches.length)) extraChecks++;
       send({ type: 'settled', keep });
     };
