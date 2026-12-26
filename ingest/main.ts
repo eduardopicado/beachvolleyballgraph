@@ -70,6 +70,7 @@ import {
   type RecordPair,
   type RecordPlayer,
 } from './records.js';
+import { reportChanges, snapshot, verifyReferences } from './staged.js';
 import { checkForRegression, type DatasetTotals } from './regression.js';
 import { SERIES, seriesFor, type SeriesEdition } from './series.js';
 import { tournamentSlugs } from '../shared/slug.js';
@@ -1082,7 +1083,7 @@ export async function writeTree(
   );
   await writeFile(path.join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
-  return { manifest, records: records.file, classificationFiles };
+  return { manifest, records: records.file, classificationFiles, entryFiles };
 }
 
 type Written = Awaited<ReturnType<typeof writeTree>>;
@@ -1225,6 +1226,9 @@ async function main() {
   }
   const aka = await formerNames(agg.slices);
   const written = await writeTree(TMP_DIR, archive, agg, aka, generatedAt);
+  const staged = await snapshot(TMP_DIR);
+  if (baseline) await reportChanges(OUT_DIR, staged);
+  await verifyReferences(TMP_DIR, staged, written.entryFiles);
   const { graphFiles, classified } = await verifyTree(TMP_DIR, agg, written, baseline);
   await crossCheck(agg);
   await publish(OUT_DIR);
