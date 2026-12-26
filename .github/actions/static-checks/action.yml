@@ -14,6 +14,9 @@ name: Static checks
 description: Lint, typecheck and unit tests.
 
 inputs:
+  coverage:
+    description: Collect scoped unit coverage in place of the ordinary unit run.
+    default: 'false'
   linted_sha:
     description: Revision already linted by a successful ingest in this run.
     default: ''
@@ -46,4 +49,22 @@ runs:
 
     - name: Unit tests
       shell: bash
+      if: inputs.coverage != 'true'
       run: npm test
+
+    - name: Unit tests with TypeScript coverage
+      if: inputs.coverage == 'true'
+      shell: bash
+      run: |
+        echo '### Unit coverage for TypeScript helpers and ingest' >> "$GITHUB_STEP_SUMMARY"
+        echo 'Includes shared, ingest and web/src .ts files. Excludes tests, TSX and browser execution.' >> "$GITHUB_STEP_SUMMARY"
+        npm run test:coverage
+        node --input-type=module <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+        import { readFileSync } from 'node:fs';
+        const { total } = JSON.parse(readFileSync('coverage/coverage-summary.json', 'utf8'));
+        console.log('');
+        for (const metric of ['lines', 'branches', 'functions', 'statements']) {
+          const { covered, total: count, pct } = total[metric];
+          console.log(`- ${metric}  ${covered}/${count} (${pct}%)`);
+        }
+        NODE

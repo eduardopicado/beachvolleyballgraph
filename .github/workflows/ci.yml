@@ -36,6 +36,16 @@ jobs:
       - run: npm ci
 
       - uses: ./.github/actions/static-checks
+        with:
+          coverage: 'true'
+
+      - name: Upload scoped unit coverage
+        if: always() && hashFiles('coverage/coverage-summary.json') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: typescript-unit-coverage
+          path: coverage/
+          retention-days: 7
 
       # Built with the same BASE_PATH and SITE_URL the deploy uses, so the
       # artifact the smoke suite exercises is the one that would ship. Built
