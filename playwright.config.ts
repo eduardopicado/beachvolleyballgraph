@@ -27,7 +27,10 @@ export default defineConfig({
   // single slow frame. A genuinely broken page fails both attempts.
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: process.env.CI ? [['github'], ['list']] : [['list']],
+  // The smoke-test action archives the HTML report and its trace attachments.
+  reporter: process.env.CI
+    ? [['github'], ['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]]
+    : [['list']],
   use: {
     baseURL: LOCAL_URL,
     trace: 'retain-on-failure',
