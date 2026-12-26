@@ -13,14 +13,34 @@
 name: Static checks
 description: Lint, typecheck and unit tests.
 
+inputs:
+  linted_sha:
+    description: Revision already linted by a successful ingest in this run.
+    default: ''
+  typecheck:
+    description: Run standalone TypeScript checks unless the caller builds this checkout.
+    default: 'true'
+
 runs:
   using: composite
   steps:
     - name: Lint
       shell: bash
-      run: npm run lint
+      env:
+        LINTED_SHA: ${{ inputs.linted_sha }}
+      run: |
+        # Compare the whole refresh, including any intervening merges. Missing
+        # history or a failed comparison falls back to running lint.
+        if [[ -n "$LINTED_SHA" ]] &&
+           git merge-base --is-ancestor "$LINTED_SHA" HEAD &&
+           git diff --quiet --no-renames "$LINTED_SHA" HEAD -- . ':(exclude,glob)web/public/v1/**/*.json'; then
+          echo "Reusing lint from $LINTED_SHA. Only generated JSON may have changed."
+        else
+          npm run lint
+        fi
 
     - name: Typecheck
+      if: inputs.typecheck != 'false'
       shell: bash
       run: npm run typecheck
 

@@ -305,6 +305,12 @@ jobs:
       # a concurrent merge and new data that the pre-ingest checks never saw.
       - name: Check the revision being published
         uses: ./.github/actions/static-checks
+        with:
+          # Ingest checks out the triggering SHA. Its data commit may have
+          # been rebased, so HEAD^ is not necessarily what passed lint.
+          linted_sha: ${{ needs.ingest.result == 'success' && github.sha || '' }}
+          # npm run build starts with tsc --noEmit in this same checkout.
+          typecheck: 'false'
 
       # Canonical URLs, Open Graph and sitemap.xml are baked in at build time,
       # as are asset URLs and every internal link. Both follow from the

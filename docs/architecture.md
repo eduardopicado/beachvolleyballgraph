@@ -283,8 +283,10 @@ Three jobs in a strict pipeline, the last one chosen by host, and an announcemen
 
 - **`build` validates the revision it publishes.** A refresh selects the
   commit produced by `ingest`. A code push skips ingest and selects the branch
-  tip at checkout so it picks up any intervening refresh. Both paths run the
-  shared static checks and build the site in that same checkout.
+  tip at checkout so it picks up any intervening refresh. Both paths run unit
+  tests and typecheck as part of the build job. A refresh reuses the ingest
+  lint result only when Git can verify that nothing outside the generated
+  JSON changed since the revision that passed lint. Code pushes always lint.
 - **`ingest` is a separate job** so that a failure downstream can be retried
   with "re-run failed jobs" without re-fetching from FIVB — GitHub preserves a
   successful job's outputs across a partial re-run.
