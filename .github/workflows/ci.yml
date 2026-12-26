@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Test concurrent data refreshes with local Git remotes
+        run: python3 -B -m unittest discover -s .github/scripts
+
       - uses: actions/setup-node@v7
         with:
           node-version: 24
