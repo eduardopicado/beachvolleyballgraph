@@ -85,27 +85,57 @@ function lonelySlashes(page: Page, cells: string) {
   }, cells);
 }
 
+/** A wrapped link's bounding box includes empty space beside short lines.
+ * Check the two facing fragments where one player gives way to the next. */
+async function checkPlayerTargets(page: Page, cells: string) {
+  const { checked, misses } = await page.locator(cells).evaluateAll((pairs) => {
+    const misses: string[] = [];
+    let checked = 0;
+    for (const pair of pairs) {
+      const [first, second] = pair.querySelectorAll('a');
+      if (!first || !second) continue;
+      pair.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const upper = [...first.getClientRects()].at(-1);
+      const lower = second.getClientRects()[0];
+      if (!upper || !lower) continue;
+      const left = Math.max(upper.left, lower.left);
+      const right = Math.min(upper.right, lower.right);
+      if (right <= left) continue; // side by side
+      checked++;
+      const hit = (y: number) => document.elementFromPoint((left + right) / 2, y)?.closest('a');
+      if (upper.bottom > lower.top || hit(upper.bottom - 1) !== first || hit(lower.top + 1) !== second) {
+        misses.push(pair.textContent ?? '');
+      }
+    }
+    return { checked, misses };
+  });
+  expect(checked, 'at least one pair has stacked links').toBeGreaterThan(0);
+  expect(misses, 'each player owns the edge of their touch target').toEqual([]);
+}
+
 test.describe('a pair on a phone', () => {
   test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
 
-  test('in a classification, keeps its slash beside a name', async ({ page }) => {
+  test('in a classification, keeps the slash beside a name and tap targets separate', async ({ page }) => {
     const slug = longestPairs('classifications', (team) => [team[1] as number, team[2] as number]);
     test.skip(!slug, 'no published classification has a pair of two long names');
     await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
     // Client-rendered: the prerendered page carries a summary, not the list.
     await expect(page.locator('.bands .pair .sep').first()).toBeVisible();
 
+    await checkPlayerTargets(page, '.bands .pair');
     const { pairs, lonely } = await lonelySlashes(page, '.bands .pair');
     expect(pairs).toBeGreaterThan(0);
     expect(lonely).toEqual([]);
   });
 
-  test('in an entry list, keeps its slash beside a name', async ({ page }) => {
+  test('in an entry list, keeps the slash beside a name and tap targets separate', async ({ page }) => {
     const slug = longestPairs('entries', (team) => [team[0] as number, team[1] as number]);
     test.skip(!slug, 'no published entry list has a pair of two long names');
     await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
     await expect(page.locator('.entries tbody .who .sep').first()).toBeVisible();
 
+    await checkPlayerTargets(page, '.entries .who');
     const { pairs, lonely } = await lonelySlashes(page, '.entries .who');
     expect(pairs).toBeGreaterThan(0);
     expect(lonely).toEqual([]);
