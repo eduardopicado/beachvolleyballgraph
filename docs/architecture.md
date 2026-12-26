@@ -287,6 +287,12 @@ Three jobs in a strict pipeline, the last one chosen by host, and an announcemen
   with "re-run failed jobs" without re-fetching from FIVB — GitHub preserves a
   successful job's outputs across a partial re-run.
 
+If a concurrent push wins the race, the refresh can replay its data commit
+over unrelated changes. A change to ingest code, the shared schema, build
+inputs, the refresh workflow or the previous archive stops the push, even
+when Git could merge the files cleanly. Start a new workflow run on the
+latest branch tip so the generator and its regression baseline agree.
+
 Failure semantics: if the ingest fails — including refusing to publish a
 suspicious rebuild — nothing downstream runs and the site keeps serving the previous
 day's data. Degraded to *slightly stale*, never to *down*.

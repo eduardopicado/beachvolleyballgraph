@@ -209,29 +209,7 @@ jobs:
             fi
             git add web/public/v1
             git commit -m "Refresh FIVB data ($(date -u +%Y-%m-%d))$suffix"
-            # A merge to this branch while the run fetched and built makes a
-            # plain push non-fast-forward, and it used to fail the job and lose
-            # the day's refresh. Rebase onto what landed and push again.
-            #
-            # The data was built by the code the run started from. That is no
-            # different from a merge landing ten minutes after the run, and the
-            # next refresh rebuilds it with whatever code is current. What the
-            # rebase must not do is merge two machine-written trees: if the
-            # branch itself changed web/public/v1, it stops instead (CLAUDE.md,
-            # "The published tree is regenerated, never merged").
-            for attempt in 1 2 3; do
-              if git push origin "HEAD:$GITHUB_REF_NAME"; then break; fi
-              if [ "$attempt" = 3 ]; then
-                echo "::error::Could not push the refreshed data after three attempts."
-                exit 1
-              fi
-              git fetch origin "$GITHUB_REF_NAME"
-              if ! git rebase "origin/$GITHUB_REF_NAME"; then
-                git rebase --abort
-                echo "::error::$GITHUB_REF_NAME changed web/public/v1 during this run. Not merging generated data: run the workflow again."
-                exit 1
-              fi
-            done
+            bash .github/scripts/push-refresh.sh
             echo "before=$(git rev-parse HEAD^)" >> "$GITHUB_OUTPUT"
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
