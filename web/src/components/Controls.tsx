@@ -505,6 +505,19 @@ export function Controls({
         </select>
       </label>
 
+      <button
+        type="button"
+        className="jump-graph"
+        id="jump-graph"
+        onClick={() => {
+          const graph = document.getElementById('partnership-graph');
+          graph?.focus({ preventScroll: true });
+          graph?.scrollIntoView({ block: 'center' });
+        }}
+      >
+        Jump to graph <span aria-hidden="true">↓</span>
+      </button>
+
       <div className="field">
         <span id="gender-label">Gender</span>
         <div className="segmented" role="group" aria-labelledby="gender-label">

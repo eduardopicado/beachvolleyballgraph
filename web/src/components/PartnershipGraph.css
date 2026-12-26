@@ -202,3 +202,15 @@
     height: 44px;
   }
 }
+
+.graph-wrap .back-filters {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .graph-wrap .graph-controls .back-filters {
+    display: block;
+    font-size: 13px;
+    color: var(--link);
+  }
+}

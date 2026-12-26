@@ -292,12 +292,14 @@
     font-size: 13.5px;
   }
 
-  /* What is left can still be wider than a narrow phone with wide fonts: one
-     long word in a name, or "Challenge" beside it. Either may break rather
-     than push the table off the screen; it failed at 360px in CI and not on
-     the machine it was written on, by the width of a typeface. */
-  .tournament-index td.what,
+  /* Keep the longest single level words (Challenge and Challenger)
+     intact. Multi-word levels can break at spaces. Give the remaining
+     width to the event, whose name can contain very long words. */
   .tournament-index td.level {
+    white-space: normal;
+  }
+
+  .tournament-index td.what {
     overflow-wrap: anywhere;
     white-space: normal;
   }
