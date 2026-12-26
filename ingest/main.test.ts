@@ -132,6 +132,23 @@ describe('aggregate and writeTree', () => {
     expect(Object.keys((await read('tournaments.json')).tournaments)).toEqual(['1', '2', '3']);
     expect(Object.keys((await read('search.json')).slices).sort()).toEqual(['BRA-M', 'USA-M']);
     expect((await read('records.json')).categories.tournaments.M.rows[0].value).toBe(2);
+    // Check the staged bytes, including a corruption that keeps both the
+    // file count and every aggregate unchanged.
+    const { snapshot, verifyReferences, changes } = await import('./staged');
+    const staged = await snapshot(dir);
+    await verifyReferences(dir, staged, 1);
+    await expect(verifyReferences(dir, staged, 2)).rejects.toThrow('entry file count');
+    const next = structuredClone(staged);
+    next.manifest.countries.pop();
+    delete next.tournaments['1'];
+    expect(changes(staged, next)).toContain('| USA-M | 2 → 0 (-2) | 1 → 0 (-1) |');
+    expect(changes(staged, next)).toContain('| 2025 | 2 → 1 (-1) |');
+    expect(changes(next, staged)).toContain('| USA-M | 0 → 2 (+2) | 0 → 1 (+1) |');
+    await expect(verifyReferences(dir, next, 1)).rejects.toThrow('event 1');
+    const { writeFile } = await import('node:fs/promises');
+    brazil.edges[0].b = 999;
+    await writeFile(path.join(dir, 'graphs/BRA-M.json'), JSON.stringify(brazil));
+    await expect(verifyReferences(dir, staged, 1)).rejects.toThrow(/BRA-M: edge .*999/);
     // Nothing above reached for the network.
     expect(fetch).not.toHaveBeenCalled();
   });
