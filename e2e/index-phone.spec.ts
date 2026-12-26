@@ -32,12 +32,18 @@ for (const width of [390, 360, 320]) {
             const doc = document.documentElement;
             const level = document.querySelector('.tournament-index thead th:last-child')!;
             return {
+              broken: [...document.querySelectorAll('td.level')].filter((cell) => {
+                const range = document.createRange();
+                range.selectNodeContents(cell);
+                return cell.textContent === 'Challenge' && range.getClientRects().length > 1;
+              }).length,
               season: document.querySelector<HTMLInputElement>('.tournament-index .year')?.value,
               sideways: doc.scrollWidth - doc.clientWidth,
               levelRight: Math.round(level.getBoundingClientRect().right),
               width: doc.clientWidth,
             };
           });
+          expect(m.broken, 'Challenge stays on one line').toBe(0);
           expect(m.sideways, `${draw} ${m.season} scrolls sideways`).toBeLessThanOrEqual(1);
           expect(m.levelRight, `Level is off the screen in ${draw} ${m.season}`).toBeLessThanOrEqual(m.width);
           await page.getByRole('button', { name: 'Previous season' }).click();

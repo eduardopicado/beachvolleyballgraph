@@ -56,3 +56,19 @@ test.describe('on a phone', () => {
     expect(g.top).toBeLessThan(g.screen * 1.5);
   });
 });
+
+test('on a phone the keyboard can jump to the graph and return to filters', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  const jump = page.getByRole('button', { name: 'Jump to graph' });
+  await jump.press('Enter', { timeout: 5000 });
+  const graph = page.locator('.graph-wrap');
+  await expect(graph).toBeFocused();
+  await expect(graph).toBeInViewport({ ratio: 0.95 });
+  await page.keyboard.press('Tab');
+  await expect(graph.locator('[data-node][tabindex="0"]')).toBeFocused();
+  const back = page.getByRole('button', { name: 'Back to filters' });
+  await back.press('Enter');
+  await expect(jump).toBeFocused();
+  await expect(page.locator('.controls')).toBeInViewport({ ratio: 0.95 });
+});

@@ -611,7 +611,7 @@ export function PartnershipGraph({
     (activeNeighbours?.has(node.id) ?? false);
 
   return (
-    <div className="graph-wrap" ref={wrapRef}>
+    <div className="graph-wrap" id="partnership-graph" tabIndex={-1} ref={wrapRef}>
       <svg
         ref={svgRef}
         className="graph"
@@ -757,6 +757,18 @@ export function PartnershipGraph({
           className="reset"
         >
           Fit
+        </button>
+        <button
+          type="button"
+          className="back-filters"
+          aria-label="Back to filters"
+          onClick={() => {
+            const jump = document.getElementById('jump-graph');
+            jump?.focus({ preventScroll: true });
+            jump?.closest('.controls')?.scrollIntoView({ block: 'center' });
+          }}
+        >
+          Filters ↑
         </button>
       </div>
 
