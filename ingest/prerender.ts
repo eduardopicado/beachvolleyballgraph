@@ -352,7 +352,7 @@ function sliceBody(graph: GraphFile, manifest: Manifest, others: { name: string;
   // Titled as the app titles it, "Brazil men": the site's name is in the bar.
   return `<main>
 <h1>${esc(graph.countryName)} ${gender}</h1>
-<p>${graph.nodes.length} ${gender}'s players from ${esc(graph.countryName)} have entered FIVB international beach volleyball, forming ${graph.edges.length} partnerships across ${manifest.totals.tournaments} tournaments since ${manifest.seasons.from}.</p>
+<p>${graph.nodes.length} ${gender}'s players from ${esc(graph.countryName)} have entered FIVB international beach volleyball, forming ${graph.edges.length} partnerships. The full archive covers ${manifest.totals.tournaments} VIS events since ${manifest.seasons.from}.</p>
 <table>
 <caption>${esc(graph.countryName)} ${esc(GENDER_LABEL[graph.gender])} — players, tournaments entered, distinct partners and seasons active</caption>
 <thead><tr><th scope="col">Player</th><th scope="col">Tournaments</th><th scope="col">Partners</th><th scope="col">Seasons</th><th scope="col">Most frequent partner</th></tr></thead>
@@ -471,7 +471,7 @@ export function llmsTxt(
 ): string {
   const tiers = Object.entries(manifest.tiers)
     .sort((a, b) => b[1] - a[1])
-    .map(([tier, n]) => `- ${tier}: ${n.toLocaleString('en-US')} tournaments`)
+    .map(([tier, n]) => `- ${tier}: ${n.toLocaleString('en-US')} VIS events`)
     .join('\n');
 
   const pages = slices
@@ -480,7 +480,7 @@ export function llmsTxt(
 
   return `# ${SITE_NAME}
 
-> Who has played with whom in FIVB international beach volleyball. ${manifest.totals.players.toLocaleString('en-US')} players and ${manifest.totals.partnerships.toLocaleString('en-US')} partnerships drawn from ${manifest.totals.tournaments.toLocaleString('en-US')} tournaments since ${manifest.seasons.from}, sliced by country and gender. Source data is the official FIVB VIS Web Service; the whole dataset is rebuilt daily.
+> Who has played with whom in FIVB international beach volleyball. ${manifest.totals.players.toLocaleString('en-US')} players and ${manifest.totals.partnerships.toLocaleString('en-US')} partnerships. The archive contains ${manifest.totals.tournaments.toLocaleString('en-US')} VIS events since ${manifest.seasons.from}, sliced by country and gender. Source data is the official FIVB VIS Web Service; the whole dataset is rebuilt daily.
 
 Data as of ${manifest.generatedAt}.
 
@@ -495,6 +495,7 @@ tours, snow volleyball, multi-sport games and King of the Court are excluded.
 
 ## How to read the numbers
 
+- VIS event counts include records without results, including administrative events. The partnership total includes cross-federation pairs that are absent from individual graphs.
 - A partnership edge is weighted by the number of distinct tournaments a pair entered together. A pair entering both the qualification and the main draw of one event counts once.
 - A player's tournament count is their own entries, not their partner count. Node size in the graph encodes this.
 - A player's country is their current FIVB federation. No federation history is kept.
@@ -531,7 +532,7 @@ export interface SeasonCount {
 }
 
 /**
- * Tournaments per season, over every row of `tournaments.json` — so the bars
+ * VIS events per season, over every row of `tournaments.json` — so the bars
  * add up to `manifest.totals.tournaments`, the figure printed above them, and
  * split the same way the tournament index does.
  *
@@ -620,7 +621,7 @@ export function aboutPage(
   const figures: [string, number][] = [
     ['Players', manifest.totals.players],
     ['Partnerships', manifest.totals.partnerships],
-    ['Tournaments', manifest.totals.tournaments],
+    ['VIS events', manifest.totals.tournaments],
     ['Federations', manifest.countries.length],
     // Seasons with a result, so a season that is only a calendar so far is
     // not counted as one the archive covers.
@@ -651,8 +652,8 @@ export function aboutPage(
     .map(({ s, i }) => `<span style="left:${(((i + 0.5) / seasons.length) * 100).toFixed(2)}%">${s.season}</span>`)
     .join('');
   const chartLabel = first && last
-    ? `Tournaments per season, ${first.season} to ${last.season}: ${first.played + first.without} in ${first.season}, peaking at ${peak} in ${and(peakSeasons)}.`
-    : 'Tournaments per season.';
+    ? `VIS events per season, ${first.season} to ${last.season}: ${first.played + first.without} in ${first.season}, peaking at ${peak} in ${and(peakSeasons)}.`
+    : 'VIS events per season.';
 
   // --- legend ---
   const names = new Map(legend.nodes.map((node) => [node.id, node.name]));
@@ -715,8 +716,8 @@ ${figures.map(([unit, value]) => `<div><dt>${unit}</dt><dd>${n(value)}</dd></div
 
 <section class="about-seasons" aria-labelledby="about-seasons">
 <div class="about-seasons-head">
-<h2 id="about-seasons">Tournaments per season</h2>
-<p>Peaking at ${peak} in ${and(peakSeasons)}. The lighter part of a bar has no result published: events still to come, and older ones FIVB lists without one.</p>
+<h2 id="about-seasons">VIS events per season</h2>
+<p>Peaking at ${peak} in ${and(peakSeasons)}. Lighter bars count records without results. FIVB’s VIS archive includes upcoming events and administrative records such as a presidency handover and a congress. Neither contributed teams or results.</p>
 </div>
 <div class="season-bars" role="img" aria-label="${esc(chartLabel)}">${bars}</div>
 <div class="season-ticks" aria-hidden="true">${ticks}</div>
@@ -730,7 +731,7 @@ ${figures.map(([unit, value]) => `<div><dt>${unit}</dt><dd>${n(value)}</dd></div
 <div><span class="legend-label">Partnership · events together</span><ul>${lines}</ul></div>
 </div>
 <p class="legend-picked"><span class="dot picked"></span>Picked: the player whose card is open</p>
-<p class="about-note">${legendNote}</p>
+<p class="about-note">${legendNote} The archive total includes pairs from different federations. They appear on player cards and do not add a line to either federation’s graph.</p>
 <ul>
 <li><strong>Pick a player</strong> for their card: every partner, their medals, a season-by-season timeline, and partners from other federations.</li>
 <li><strong>Ask how two players are connected</strong> for the shortest chain of partnerships between them.</li>
@@ -833,7 +834,7 @@ ${siteBarHtml(BASE, null)}
 </header>
 <div class="ways-back">
 ${way(BASE, n(manifest.totals.players), 'players', 'The partnership graph', 'Who has played with whom, one graph per federation.')}
-${way(`${BASE}tournaments/`, n(manifest.totals.tournaments), 'tournaments', 'Tournaments', `Every event since ${manifest.seasons.from}, season by season, with its full field.`)}
+${way(`${BASE}tournaments/`, n(manifest.totals.tournaments), 'VIS events', 'Tournaments', `Browse seasons since ${manifest.seasons.from}, with fields and results where available.`)}
 ${way(recordsPagePath(BASE), n(recordKinds), 'records', 'Records', 'Most partners, longest careers, the tallest world champion, for men and women.')}
 </div>
 <p class="lede">Or read <a href="${esc(`${BASE}about/`)}">about this project</a>, including how to report a wrong number.</p>
@@ -1373,7 +1374,7 @@ ${staticFooter()}
   // --- home page -----------------------------------------------------------
   const homeUrl = abs(BASE);
   const homeTitle = `${SITE_NAME} — who has played with whom on the FIVB tour`;
-  const homeDescription = `Explore ${manifest.totals.players.toLocaleString('en-US')} beach volleyball players and ${manifest.totals.partnerships.toLocaleString('en-US')} partnerships from ${manifest.totals.tournaments.toLocaleString('en-US')} FIVB international tournaments since ${manifest.seasons.from}. Pick a country and gender to see the partnership graph.`;
+  const homeDescription = `Explore ${manifest.totals.players.toLocaleString('en-US')} beach volleyball players and ${manifest.totals.partnerships.toLocaleString('en-US')} partnerships. The archive covers ${manifest.totals.tournaments.toLocaleString('en-US')} FIVB VIS events since ${manifest.seasons.from}. Pick a country and gender to see the partnership graph.`;
   /**
    * The "start here" strip, in static HTML.
    *

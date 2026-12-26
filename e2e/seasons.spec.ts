@@ -34,7 +34,7 @@ for (const path of pages) {
 
 test('the hydrated footer says since, too', async ({ page }) => {
   await page.goto('/');
-  const footer = page.locator('.controls').getByText(/tournaments? since/);
-  await expect(footer).toContainText(`since ${from}`);
+  const footer = page.locator('.controls .as-of');
+  await expect(footer).toContainText(`VIS events since ${from}`);
   for (const range of ranges) await expect(page.locator('body')).not.toContainText(range);
 });

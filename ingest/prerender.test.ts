@@ -148,7 +148,7 @@ describe('llmsTxt', () => {
     const txt = llmsTxt(manifest, slices, shape);
     expect(txt).toContain('15,628 players');
     expect(txt).toContain('18,900 partnerships');
-    expect(txt).toContain('FIVB World Tour: 1,517 tournaments');
+    expect(txt).toContain('FIVB World Tour: 1,517 VIS events');
   });
 
   it('links every published page and the raw JSON endpoints', () => {
@@ -292,10 +292,10 @@ describe('notFoundPage', () => {
     );
     expect(ways).toEqual([
       ['/', '15,628', 'players'],
-      ['/tournaments/', '2,163', 'tournaments'],
+      ['/tournaments/', '2,163', 'VIS events'],
       ['/records/', '13', 'records'],
     ]);
-    expect(html).toContain('Every event since 1987');
+    expect(html).toContain('Browse seasons since 1987');
     expect(html).toContain('<a href="/about/">about this project</a>');
   });
 
@@ -375,10 +375,12 @@ describe('aboutPage', () => {
 
   it('leads with the archive’s figures, counting only seasons that have a result', () => {
     const figures = [...html.matchAll(/<div><dt>([^<]*)<\/dt><dd>([^<]*)<\/dd><\/div>/g)].map((m) => [m[1], m[2]]);
+    expect(html).toContain('presidency handover');
+    expect(html).toContain('pairs from different federations');
     expect(figures).toEqual([
       ['Players', '15,628'],
       ['Partnerships', '18,900'],
-      ['Tournaments', '2,163'],
+      ['VIS events', '2,163'],
       ['Federations', '2'],
       // 1991 is only a calendar so far.
       ['Seasons', '2'],
@@ -394,7 +396,7 @@ describe('aboutPage', () => {
       ['1991: 0 with a result, 2 without', '<span class="without" style="height:50.00%">'],
     ]);
     expect(html).toContain('Peaking at 4 in 1990.');
-    expect(html).toContain('aria-label="Tournaments per season, 1989 to 1991: 2 in 1989, peaking at 4 in 1990."');
+    expect(html).toContain('aria-label="VIS events per season, 1989 to 1991: 2 in 1989, peaking at 4 in 1990."');
   });
 
   it('puts each decade’s label under the middle of its own bar', () => {

@@ -987,14 +987,12 @@ Tournament 18 is `FIVB Presidency Handover Ceremony` (2008) and 505 is
 allowlist, so both pass the filter in `tiers.ts` and are counted in
 `manifest.totals.tournaments`.
 
-Harmless in practice — neither has a single team row, so no player, edge or
-result comes from them — but they are 2 of the 1,688 in the published count,
-and now that `/v1/tournaments.json` publishes names they are visible. Left in
-rather than name-matched away: a substring blocklist for "ceremony" and
-"congress" is the kind of filter that quietly eats a real event later, and the
-cost of these two is two rows in an index nobody links to.
+Neither has a team row, so no player, edge or result comes from them.
+Keep both records by ID in the archive. Filtering by a word like “congress”
+could silently remove a real competition.
 
-**Handled in.** Nothing. Documented on purpose.
+**Handled in.** The graph and prerendered pages label the manifest count
+“VIS events”. About explains why some records have no teams or results.
 
 ---
 
