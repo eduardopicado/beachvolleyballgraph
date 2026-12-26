@@ -623,7 +623,7 @@ export default function App() {
   // the whole page. A slice that fails is shown below the filters instead.
   if (indexError) {
     return (
-      <div className="app">
+      <main className="app">
         <div className="error-panel" role="alert">
           <h1>Data unavailable</h1>
           <p>{indexError}</p>
@@ -638,7 +638,7 @@ export default function App() {
             Try again
           </button>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -647,194 +647,196 @@ export default function App() {
 
   return (
     <div className="app">
-      {/* The page is titled with what it shows. The site's name is in the bar
-          above, and printing it again here put it on screen twice; the
-          heading that used to sit over the graph ("Brazil · Men") said what
-          this one now says, so it went. The figures are the whole slice's,
-          not the slider's, so the title holds still while the reader filters. */}
-      <div className="masthead">
-        <h1>
-          {sliceName} {gender === 'M' ? 'men' : 'women'}
-        </h1>
-        {sliceCounts && manifest && (
-          <p>
-            Who has played with whom in FIVB international beach volleyball since{' '}
-            {manifest.seasons.from}: {sliceCounts.nodes.toLocaleString('en-US')}{' '}
-            {sliceCounts.nodes === 1 ? 'player' : 'players'} and{' '}
-            {sliceCounts.edges.toLocaleString('en-US')}{' '}
-            {sliceCounts.edges === 1 ? 'partnership' : 'partnerships'}.
-          </p>
+      <main>
+        {/* The page is titled with what it shows. The site's name is in the bar
+            above, and printing it again here put it on screen twice; the
+            heading that used to sit over the graph ("Brazil · Men") said what
+            this one now says, so it went. The figures are the whole slice's,
+            not the slider's, so the title holds still while the reader filters. */}
+        <div className="masthead">
+          <h1>
+            {sliceName} {gender === 'M' ? 'men' : 'women'}
+          </h1>
+          {sliceCounts && manifest && (
+            <p>
+              Who has played with whom in FIVB international beach volleyball since{' '}
+              {manifest.seasons.from}: {sliceCounts.nodes.toLocaleString('en-US')}{' '}
+              {sliceCounts.nodes === 1 ? 'player' : 'players'} and{' '}
+              {sliceCounts.edges.toLocaleString('en-US')}{' '}
+              {sliceCounts.edges === 1 ? 'partnership' : 'partnerships'}.
+            </p>
+          )}
+        </div>
+
+        {manifest && (
+          <Controls
+            manifest={manifest}
+            country={country}
+            gender={gender}
+            onCountry={(code) => {
+              setCountry(code);
+              send({ type: 'select', player: null });
+            }}
+            onGender={(g) => {
+              setGender(g);
+              send({ type: 'select', player: null });
+            }}
+            minTogether={minTogether}
+            onMinTogether={setMinTogether}
+            players={graph?.nodes ?? []}
+            onSelectPlayer={jumpToPlayer}
+          />
         )}
-      </div>
 
-      {manifest && (
-        <Controls
-          manifest={manifest}
-          country={country}
-          gender={gender}
-          onCountry={(code) => {
-            setCountry(code);
-            send({ type: 'select', player: null });
-          }}
-          onGender={(g) => {
-            setGender(g);
-            send({ type: 'select', player: null });
-          }}
-          minTogether={minTogether}
-          onMinTogether={setMinTogether}
-          players={graph?.nodes ?? []}
-          onSelectPlayer={jumpToPlayer}
-        />
-      )}
-
-      {/* Refetch keeps the frame: the previous render stays, dimmed. */}
-      <main className={loading ? 'is-loading' : ''}>
-        {/*
-          A slice that did not arrive, first or after another. The masthead and
-          filters stay so the reader can choose something else, but nothing
-          below them may: after a switch the graph, figures and table would
-          still hold the previous slice, under the new country's name. "Try
-          again" because choosing the same country again cannot work — the
-          select already holds it and fires no change.
-        */}
-        {phase === 'first-failed' || phase === 'switch-failed' ? (
-          <div className="error-panel" role="alert">
-            <h2>
-              Could not load {countryEntry?.name ?? country} {gender === 'M' ? 'men' : 'women'}
-            </h2>
-            <p>The data for this graph did not arrive.</p>
-            <button type="button" className="retry" onClick={() => setLoad(retry)}>
-              Try again
-            </button>
-          </div>
-        ) : (
-          <>
-            {/* The graph comes first, straight under the filters that shape it;
-                the figures and the "Start here" strip follow it. In the old
-                order the graph began 1,602px down a phone's page, two and a
-                half screens, and on a 1366x657 laptop not one pixel of it was
-                on the first screen. */}
-            <section className="graph-section">
-              <div className="section-head">
-                <div>
-                  <p className="legend">
-                    <span className="key">
-                      <svg width="30" height="12" aria-hidden="true">
-                        <circle cx="6" cy="6" r="3" className="key-dot" />
-                        <circle cx="21" cy="6" r="6" className="key-dot" />
-                      </svg>
-                      Circle size = tournaments entered
-                    </span>
-                    <span className="key">
-                      <svg width="22" height="12" aria-hidden="true">
-                        <line x1="2" y1="6" x2="20" y2="6" className="key-line" strokeWidth="1.5" />
-                      </svg>
-                      Line thickness = events played together
-                    </span>
-                    {hidden > 0 && (
-                      <span className="key filtered">
-                        Showing pairs with {minTogether}+ events together · {hidden.toLocaleString()}{' '}
-                        {hidden === 1 ? 'player' : 'players'} hidden
+        {/* Refetch keeps the frame: the previous render stays, dimmed. */}
+        <div className={loading ? 'slice-content is-loading' : 'slice-content'}>
+          {/*
+            A slice that did not arrive, first or after another. The masthead and
+            filters stay so the reader can choose something else, but nothing
+            below them may: after a switch the graph, figures and table would
+            still hold the previous slice, under the new country's name. "Try
+            again" because choosing the same country again cannot work — the
+            select already holds it and fires no change.
+          */}
+          {phase === 'first-failed' || phase === 'switch-failed' ? (
+            <div className="error-panel" role="alert">
+              <h2>
+                Could not load {countryEntry?.name ?? country} {gender === 'M' ? 'men' : 'women'}
+              </h2>
+              <p>The data for this graph did not arrive.</p>
+              <button type="button" className="retry" onClick={() => setLoad(retry)}>
+                Try again
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* The graph comes first, straight under the filters that shape it;
+                  the figures and the "Start here" strip follow it. In the old
+                  order the graph began 1,602px down a phone's page, two and a
+                  half screens, and on a 1366x657 laptop not one pixel of it was
+                  on the first screen. */}
+              <section className="graph-section">
+                <div className="section-head">
+                  <div>
+                    <p className="legend">
+                      <span className="key">
+                        <svg width="30" height="12" aria-hidden="true">
+                          <circle cx="6" cy="6" r="3" className="key-dot" />
+                          <circle cx="21" cy="6" r="6" className="key-dot" />
+                        </svg>
+                        Circle size = tournaments entered
                       </span>
-                    )}
-                  </p>
+                      <span className="key">
+                        <svg width="22" height="12" aria-hidden="true">
+                          <line x1="2" y1="6" x2="20" y2="6" className="key-line" strokeWidth="1.5" />
+                        </svg>
+                        Line thickness = events played together
+                      </span>
+                      {hidden > 0 && (
+                        <span className="key filtered">
+                          Showing pairs with {minTogether}+ events together · {hidden.toLocaleString()}{' '}
+                          {hidden === 1 ? 'player' : 'players'} hidden
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <button type="button" className="relayout" onClick={() => setLayoutKey((k) => k + 1)}>
+                    Re-tangle
+                  </button>
                 </div>
-                <button type="button" className="relayout" onClick={() => setLayoutKey((k) => k + 1)}>
-                  Re-tangle
-                </button>
-              </div>
 
-              {/* Shown only while it has focus. The graph is a single tab stop,
-                  but it is still a large thing to be dropped into, and the
-                  table says the same in a form a keyboard reads straight down. */}
-              <a className="skip" href="#all-players">
-                Skip to the player table
-              </a>
+                {/* Shown only while it has focus. The graph is a single tab stop,
+                    but it is still a large thing to be dropped into, and the
+                    table says the same in a form a keyboard reads straight down. */}
+                <a className="skip" href="#all-players">
+                  Skip to the player table
+                </a>
 
-              {visibleNodes.length > 0 ? (
-                <PartnershipGraph
-                  nodes={visibleNodes}
-                  edges={visibleEdges}
-                  selectedId={selectedId}
-                  onSelect={selectPlayer}
-                  layoutKey={layoutKey}
-                  onSize={onGraphSize}
-                  pathIds={litNodes}
-                  pathEdges={litEdges}
-                />
-              ) : (
-                <div className="graph-empty">
-                  {totalNodes > 0
-                    ? `No partnership here reaches ${minTogether} shared tournaments.`
-                    : 'No players for this selection.'}
-                </div>
-              )}
-
-              {selectedNode && pathOpen && (
-                <div className="card-slot" style={graphHeight ? { height: graphHeight } : undefined}>
-                  <PathPanel
-                    index={partnerships}
+                {visibleNodes.length > 0 ? (
+                  <PartnershipGraph
                     nodes={visibleNodes}
-                    from={selectedNode}
-                    toId={pathTo}
-                    onPick={(to) => send({ type: 'pick', to })}
-                    onSelectPlayer={(id) => send({ type: 'openCard', player: id })}
-                    onClose={() => send({ type: 'closePath' })}
-                    country={graph?.country ?? country}
-                    gender={graph?.gender ?? gender}
+                    edges={visibleEdges}
+                    selectedId={selectedId}
+                    onSelect={selectPlayer}
+                    layoutKey={layoutKey}
+                    onSize={onGraphSize}
+                    pathIds={litNodes}
+                    pathEdges={litEdges}
                   />
-                </div>
+                ) : (
+                  <div className="graph-empty">
+                    {totalNodes > 0
+                      ? `No partnership here reaches ${minTogether} shared tournaments.`
+                      : 'No players for this selection.'}
+                  </div>
+                )}
+
+                {selectedNode && pathOpen && (
+                  <div className="card-slot" style={graphHeight ? { height: graphHeight } : undefined}>
+                    <PathPanel
+                      index={partnerships}
+                      nodes={visibleNodes}
+                      from={selectedNode}
+                      toId={pathTo}
+                      onPick={(to) => send({ type: 'pick', to })}
+                      onSelectPlayer={(id) => send({ type: 'openCard', player: id })}
+                      onClose={() => send({ type: 'closePath' })}
+                      country={graph?.country ?? country}
+                      gender={graph?.gender ?? gender}
+                    />
+                  </div>
+                )}
+
+                {selectedNode && !pathOpen && (
+                  <div className="card-slot" style={graphHeight ? { height: graphHeight } : undefined}>
+                    <PlayerCard
+                      node={selectedNode}
+                      detail={detailsById.get(selectedNode.id)}
+                      partners={partnersByPlayer.get(selectedNode.id) ?? []}
+                      away={awayRows}
+                      iso2Of={iso2Of}
+                      // From the graph, not the selection: the two differ for a
+                      // render while an away partner's slice loads.
+                      country={graph?.country ?? country}
+                      gender={graph?.gender ?? gender}
+                      countryName={countryEntry?.name ?? country}
+                      flag={flag}
+                      names={namesById}
+                      onSelectPartner={selectPlayer}
+                      onSelectAway={selectAwayPartner}
+                      onSelectFieldPlayer={selectFieldPlayer}
+                      onFindPath={() => send({ type: 'findPath' })}
+                      onClose={closeCard}
+                      back={back}
+                    />
+                  </div>
+                )}
+              </section>
+
+              <StatTiles stats={stats} hero={hero} />
+
+              {atRoot && manifest?.highlights && manifest.highlights.length > 0 && (
+                <StartHere
+                  highlights={manifest.highlights}
+                  countries={manifest.countries}
+                  base={import.meta.env.BASE_URL}
+                  // The same move a name in a tournament field makes: the slice and the
+                  // selection travel together, because a card can name somebody from
+                  // any of the 264 pages and almost never names one from this one.
+                  onOpen={selectFieldPlayer}
+                />
               )}
 
-              {selectedNode && !pathOpen && (
-                <div className="card-slot" style={graphHeight ? { height: graphHeight } : undefined}>
-                  <PlayerCard
-                    node={selectedNode}
-                    detail={detailsById.get(selectedNode.id)}
-                    partners={partnersByPlayer.get(selectedNode.id) ?? []}
-                    away={awayRows}
-                    iso2Of={iso2Of}
-                    // From the graph, not the selection: the two differ for a
-                    // render while an away partner's slice loads.
-                    country={graph?.country ?? country}
-                    gender={graph?.gender ?? gender}
-                    countryName={countryEntry?.name ?? country}
-                    flag={flag}
-                    names={namesById}
-                    onSelectPartner={selectPlayer}
-                    onSelectAway={selectAwayPartner}
-                    onSelectFieldPlayer={selectFieldPlayer}
-                    onFindPath={() => send({ type: 'findPath' })}
-                    onClose={closeCard}
-                    back={back}
-                  />
+              <section className="table-section" id="all-players" tabIndex={-1}>
+                <div className="section-head">
+                  <h2>All players</h2>
+                  <p className="muted">{plural(tableRows.length, 'player')}</p>
                 </div>
-              )}
-            </section>
-
-            <StatTiles stats={stats} hero={hero} />
-
-            {atRoot && manifest?.highlights && manifest.highlights.length > 0 && (
-              <StartHere
-                highlights={manifest.highlights}
-                countries={manifest.countries}
-                base={import.meta.env.BASE_URL}
-                // The same move a name in a tournament field makes: the slice and the
-                // selection travel together, because a card can name somebody from
-                // any of the 264 pages and almost never names one from this one.
-                onOpen={selectFieldPlayer}
-              />
-            )}
-
-            <section className="table-section" id="all-players" tabIndex={-1}>
-              <div className="section-head">
-                <h2>All players</h2>
-                <p className="muted">{plural(tableRows.length, 'player')}</p>
-              </div>
-              <TableView rows={tableRows} selectedId={selectedId} onSelect={selectPlayer} />
-            </section>
-          </>
-        )}
+                <TableView rows={tableRows} selectedId={selectedId} onSelect={selectPlayer} />
+              </section>
+            </>
+          )}
+        </div>
       </main>
 
       <footer>
