@@ -589,23 +589,13 @@
     vertical-align: middle;
   }
 
-  /* Names in a field of fifty teams: the list floor, with the names left as
-     inline text so that a pair wraps as words do (PairSep.tsx). A box of
-     their own — a button, an inline-block — cannot break, and a long name
-     in one took a line to itself. Instead the padding makes the target,
-     and it reaches past the line: text drawn about 1.2em tall, padded to a
-     fraction over 32px so that no font size rounds it under the floor.
-
-     The line itself is 24px. At 32px every line of a wrapped name was a
-     whole target, and the name came apart, a word to a line; at the 21px
-     of body text the targets of two stacked names overlapped by 12px. At
-     24px a name still reads as one, and the band two stacked names share
-     is 9px, a tap in it going to the lower one. The owner's pick, from a
-     mockup of the three, 16 December 2026. */
+  /* Keep both names inline so the slash stays with the first name and
+     surnames can wrap. Each line needs room for the padded link fragment.
+     At 24px the next player's link could intercept the bottom of this one. */
   .tournament-page .pair a,
   .tournament-page .entries .who a {
-    line-height: 24px;
-    padding-block: calc(16px - 0.55em);
+    line-height: max(38px, 1.5em);
+    padding-block: max(0px, 16px - 0.55em);
   }
 
   /* The fifty editions under them. */
