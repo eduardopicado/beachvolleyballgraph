@@ -180,8 +180,13 @@ tested**, not tested through the DOM: `filter.ts` (the strength threshold) and
 component keeps the state and the markup; the rule it applies becomes a pure
 function with a name.
 
-**Browser — around 200 tests in 25 files, `npm run test:e2e`.** Playwright
-against `vite preview` of the real `dist/`, one file per concern:
+**Browser tests (`npm run test:e2e`).** Build first with `npm run build`.
+Playwright runs against `vite preview` of the real `dist/`. Archive tests
+use `publishedFields()` in `e2e/fixtures.ts` to find tournament pages and
+print the reasons for conditional skips in CI. The fixed tournament cases
+supply their own page facts, clock, entry lists and recorded VIS response in
+the browser. They still exercise the production JS and CSS even in a season
+with no current entry lists. No sample pages are written to the site.
 
 | | |
 |---|---|
@@ -195,6 +200,7 @@ against `vite preview` of the real `dist/`, one file per concern:
 | `pointer.spec.ts` | a tap near a node opens it, at the zoom a real slice picks |
 | `classification.spec.ts` | a tournament's field agrees with the timeline that opened it |
 | `entry-links.spec.ts` | each entrant links where the entries file says, here or to FIVB |
+| `tournament-states.spec.ts` | fixed ranked, unranked, withdrawn, live and empty entry states |
 | `withdrawn.spec.ts` | the withdrawn block at phone width: each reason on its own team's row |
 | `portrait.spec.ts` | the card's portrait in its three states: shown, missing, not yet loaded |
 | `prefetch.spec.ts` | hover warms the portrait the card then asks for, once per player |

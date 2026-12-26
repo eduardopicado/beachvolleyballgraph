@@ -31,9 +31,11 @@
  */
 
 import { test as base, expect } from '@playwright/test';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { buildIndex, type IndexRow } from '../web/src/lib/tournamentIndex.js';
 import type {
+  EntriesFile,
   GraphFile,
   Manifest,
   PlayersFile,
@@ -57,6 +59,32 @@ export const results = (code: string, gender: string) =>
   read<ResultsFile>('results', `${code}-${gender}.json`);
 export const tournamentIndex = () => read<TournamentsFile>('tournaments.json').tournaments;
 export const searchIndex = () => read<SearchIndex>('search.json').slices;
+
+/** Resolve collisions over the entire index before selecting a field. Keep
+ * the expected files independent of the app's manifest and the rendered DOM. */
+function scanFields() {
+  const codes = (kind: 'entries' | 'classifications') => {
+    const dir = path.join(DATA, kind);
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => f.slice(0, -5));
+  };
+  const classified = new Set(codes('classifications'));
+  const rows = buildIndex(tournamentIndex(), (code) => classified.has(code));
+  const byCode = new Map(rows.map((row) => [row.code, row]));
+  const pages = (files: Iterable<string>): IndexRow[] =>
+    Array.from(files, (code) => byCode.get(code)).filter((row) => row !== undefined);
+  return {
+    classifications: pages(classified),
+    entries: pages(codes('entries')).map((row) => ({
+      ...row,
+      entries: read<EntriesFile>('entries', `${row.code}.json`),
+    })),
+  };
+}
+
+// A worker sees one immutable build. Only specs that need a field pay for the scan.
+let archive: ReturnType<typeof scanFields> | undefined;
+export const publishedFields = () => (archive ??= scanFields());
 
 /** One tournament's published final classification, by FIVB's own code. */
 export const classification = (code: string) =>

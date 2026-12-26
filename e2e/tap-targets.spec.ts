@@ -18,12 +18,9 @@
  * by their own boxes (see `hitTest` in PartnershipGraph.tsx).
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, graph, tournamentIndex } from './fixtures.js';
-import { sliceSlug, tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
-import type { Gender } from '../shared/schema.js';
+import { test, expect, publishedFields, graph } from './fixtures.js';
+import { sliceSlug, TOURNAMENT_PREFIX } from '../shared/slug.js';
 
 const CONTROL = 44;
 const LIST = 32;
@@ -109,25 +106,8 @@ const top = () => [...graph('BRA', 'W').nodes].sort((a, b) => b.tournaments - a.
 
 /** The page of the first published entry list with a team on it. */
 function entryList(): string | null {
-  const dir = path.resolve(import.meta.dirname, '../web/public/v1/entries');
-  if (!existsSync(dir)) return null;
-  const all = Object.values(tournamentIndex()).filter((row): row is NonNullable<typeof row> => row !== null);
-  // Over every tournament, as the prerenderer does: a slug computed over a
-  // subset can name an address that was never written.
-  const slugs = tournamentSlugs(all, (t) => ({
-    name: t[0] as string,
-    season: t[1] as number,
-    gender: t[8] as Gender,
-    code: t[4] as string,
-  }));
-  const byCode = new Map<string, string>();
-  for (const [t, slug] of slugs) byCode.set(t[4] as string, slug);
-  for (const file of readdirSync(dir).sort()) {
-    const slug = byCode.get(file.replace(/\.json$/, ''));
-    const { teams } = JSON.parse(readFileSync(path.join(dir, file), 'utf8')) as { teams: unknown[] };
-    if (slug && teams.length > 0) return `./${TOURNAMENT_PREFIX}/${slug}/`;
-  }
-  return null;
+  const row = publishedFields().entries.find(({ entries }) => entries.teams.length > 0);
+  return row ? `./${TOURNAMENT_PREFIX}/${row.slug}/` : null;
 }
 const slice = () => sliceSlug('Brazil', 'W');
 
