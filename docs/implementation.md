@@ -61,17 +61,21 @@ flowchart TD
 | `series.ts` | Which tournaments are the same recurring event, for each tournament page's other editions. |
 | `aliases.ts` | Former names from Wikidata, joined by FIVB player id, for search only. |
 | `teammates.ts` | The one independent check: a 300-player sample against FIVB's own teammate lists, in three requests. A partnership we publish that FIVB does not list stops the publish. |
-| `main.ts` | Orchestration and I/O: fetch, call `build.ts`, write, check, swap. |
+| `main.ts` | Orchestration and I/O: fetch, call `build.ts`, write and check the staging tree. |
+| `publish.ts` | Restore interrupted swaps, read the regression baseline and publish the checked tree. |
 | `photos.ts` | Build step, off unless `TOURNAMENT_PHOTOS=1`: FIVB's event photographs for the tournament pages. |
 | `prerender.ts` | Post-build: a page per slice and per tournament, the tournament index, records and home (1,893 on 8 November 2026), the standalone `/about/` and `404.html`, sitemap, robots, llms.txt. |
 | `announce.ts` | Run by the deploy workflow after a refresh: the tournaments it added, as a comment for the `new-tournaments` issue. |
 
-**Publishing is atomic.** Everything is written to `v1.tmp/`, checked, then
-swapped: the previous tree is renamed *aside* before the new one is renamed
-*in*, never deleted first. `rm` then `rename` leaves a window where there is no
-data at all; interrupt there and you have nothing. `recoverInterruptedSwap()`
-handles a process killed inside the rename window on the *next* run, because a
-SIGKILL leaves no handler to do it.
+**Publishing uses two renames.** After checking `v1.tmp/`, the ingest moves
+`v1/` to `v1.old/` and then `v1.tmp/` to `v1/`. If the second rename fails it
+tries to restore the previous tree. If that fails too, the error names the
+backup. Keep it in place. The next run restores it before reading the previous
+manifest, just as it does after an interruption between renames.
+
+Only a missing tree with no backup starts without a regression baseline.
+If an existing manifest is missing, unreadable or malformed, restore the
+last known good tree from version control before retrying.
 
 ## Shared by both halves
 

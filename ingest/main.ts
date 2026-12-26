@@ -22,14 +22,14 @@
  * field (stable diffs), and `regression.ts` (refusing to commit a fetch that
  * came back broken).
  *
- * Publishing is atomic. Everything is written to a temp directory and only
+ * Publishing is staged. Everything is written to a temp directory and only
  * swapped into place once every file has been generated and passed the checks
  * below, so a failed run leaves yesterday's data being served rather than a
  * half-published state.
  */
 
-import { mkdir, rm, writeFile, rename, readdir, readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { mkdir, rm, writeFile, readdir } from 'node:fs/promises';
+import { previousTotals, publish } from './publish.js';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -94,9 +94,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(HERE, '../web/public');
 const OUT_DIR = path.join(PUBLIC_DIR, DATA_VERSION);
 const TMP_DIR = path.join(PUBLIC_DIR, `${DATA_VERSION}.tmp`);
-/** Where the previous tree is parked during the swap. See the publish step. */
-const OLD_DIR = path.join(PUBLIC_DIR, `${DATA_VERSION}.old`);
-
 /** Slices smaller than this have no graph worth drawing. */
 const MIN_NODES = 2;
 
@@ -156,21 +153,6 @@ function jsonByKey(record: Record<string, unknown>, indent: string): string {
   if (entries.length === 0) return '{}';
   const lines = entries.map(([key, value]) => `${indent}  ${JSON.stringify(key)}: ${JSON.stringify(value)}`);
   return `{\n${lines.join(',\n')}\n${indent}}`;
-}
-
-/**
- * Recover from a run that was killed mid-swap.
- *
- * The publish step parks the previous tree at `OLD_DIR` for the instant it
- * takes to rename the new one into place. A SIGKILL in that window (a
- * cancelled CI job, an OOM) leaves no `OUT_DIR` and a complete `OLD_DIR`, and
- * the process is gone before any handler can put it back — so the next run has
- * to, before its own swap reaches for `OLD_DIR` and deletes the only copy.
- */
-async function recoverInterruptedSwap() {
-  if (existsSync(OUT_DIR) || !existsSync(OLD_DIR)) return;
-  await rename(OLD_DIR, OUT_DIR);
-  console.warn('  ! restored data left behind by an interrupted publish');
 }
 
 // --- the stages -------------------------------------------------------------
@@ -1229,48 +1211,11 @@ async function crossCheck(agg: Aggregate) {
 /** A tournament's last day as a date, or null when VIS gave none. */
 const endsOnDate = (t: { endsOn: string | null }) => (t.endsOn === null ? null : new Date(`${t.endsOn}T00:00:00Z`));
 
-/** Swap the new tree in for the live one. */
-async function publish() {
-  // Swap the new tree in, then delete the old one — never the other way round.
-  // `rm` the live directory first and the window between the two calls is a
-  // window with no data at all: interrupt the process there (CI cancelled, disk
-  // full, Ctrl-C) and what is left is not "yesterday's data", it is nothing,
-  // with the freshly built replacement still sitting under a name nothing
-  // serves. Renaming the old tree aside keeps a complete directory at OUT_DIR
-  // at every instant except the moment of the rename itself, which is atomic
-  // within a filesystem.
-  await rm(OLD_DIR, { recursive: true, force: true });
-  const hadPrevious = existsSync(OUT_DIR);
-  if (hadPrevious) await rename(OUT_DIR, OLD_DIR);
-  try {
-    await rename(TMP_DIR, OUT_DIR);
-  } catch (err) {
-    // Put the previous data back rather than leaving the site with none.
-    if (hadPrevious) await rename(OLD_DIR, OUT_DIR).catch(() => {});
-    throw err;
-  }
-  await rm(OLD_DIR, { recursive: true, force: true });
-}
-
 async function main() {
   const startedAt = Date.now();
   const generatedAt = new Date().toISOString();
 
-  await recoverInterruptedSwap();
-
-  // Read before anything below touches OUT_DIR, so this is genuinely the
-  // previous run's data — not a `null` because we deleted it ourselves in the
-  // meantime. Missing or unreadable (the very first run, or a corrupt file)
-  // both mean "nothing to compare against"; the absolute floor check further
-  // down is what protects that cold-start case instead.
-  let previousTotals: DatasetTotals | null = null;
-  try {
-    const previous = JSON.parse(await readFile(path.join(OUT_DIR, 'manifest.json'), 'utf8'));
-    previousTotals = previous.totals;
-  } catch {
-    /* no previous manifest to compare against */
-  }
-
+  const baseline = await previousTotals(OUT_DIR);
   const archive = await fetchArchive();
   const agg = aggregate(archive, generatedAt);
   // A collapse in matched entries means the upstream shape changed. Better to
@@ -1280,9 +1225,9 @@ async function main() {
   }
   const aka = await formerNames(agg.slices);
   const written = await writeTree(TMP_DIR, archive, agg, aka, generatedAt);
-  const { graphFiles, classified } = await verifyTree(TMP_DIR, agg, written, previousTotals);
+  const { graphFiles, classified } = await verifyTree(TMP_DIR, agg, written, baseline);
   await crossCheck(agg);
-  await publish();
+  await publish(OUT_DIR);
 
   // graphs + players + results, one classification per tournament with a
   // played field, plus the manifest, the tournament index, the search index
@@ -1300,14 +1245,9 @@ async function main() {
 // swap of the published tree. The same guard prerender.ts has always had.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch(async (err) => {
-    // Leave whatever is already published untouched. If the failure landed
-    // mid-swap, the previous tree is parked at OLD_DIR — put it back rather
-    // than discarding it, so a failed run still leaves the site with data to
-    // serve.
+    // Only the staging tree is disposable. publish.ts owns recovery.
     await rm(TMP_DIR, { recursive: true, force: true }).catch(() => {});
-    await recoverInterruptedSwap().catch(() => {});
-    await rm(OLD_DIR, { recursive: true, force: true }).catch(() => {});
-    console.error('\nIngest failed — existing data left in place.');
+    console.error('\nIngest failed.');
     console.error(err);
     process.exit(1);
   });
