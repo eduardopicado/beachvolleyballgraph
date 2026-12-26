@@ -252,6 +252,11 @@ over the graph `/` opens on, which is why `DEFAULT_COUNTRY` lives in
 
 ## Deployment
 
+The diagram shows the default direct push. In [protected main mode](refresh-pr.md),
+ingest pushes a new data branch and a separate job opens its PR using a GitHub
+App. That run stops there. The merge triggers the normal push path. The build
+job computes the announcement from the previous tournament list in either mode.
+
 ```mermaid
 flowchart TD
   CRON["Daily cron, 09:17 UTC<br/>(GitHub starts it hours later)"] --> ING
@@ -266,7 +271,7 @@ flowchart TD
     ING -->|data_sha| BUILD
     BUILD --> DEP
     BUILD -.-> DEPCF
-    ING -.->|announcement| ANN
+    BUILD -.->|announcement| ANN
     DEP -.-> ANN
     DEPCF -.-> ANN
   end
@@ -291,7 +296,7 @@ Failure semantics: if the ingest fails — including refusing to publish a
 suspicious rebuild — nothing downstream runs and the site keeps serving the previous
 day's data. Degraded to *slightly stale*, never to *down*.
 
-**New tournaments are announced on an issue.** After committing, `ingest` diffs
+**New tournaments are announced on an issue.** After committing, `build` diffs
 the `tournaments.json` it replaced against the one it built, keyed by FIVB's
 tournament number (`ingest/announce.ts`). When FIVB has added events, the
 `announce` job comments the list, with links to their pages, on the one open
