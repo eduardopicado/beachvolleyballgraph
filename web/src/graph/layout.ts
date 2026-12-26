@@ -133,12 +133,14 @@ export function buildLayout(graphNodes: GraphNode[], graphEdges: GraphEdge[]): B
     .force('y', forceY<LayoutNode>(centre).strength(0.1))
     .alpha(1)
     .alphaDecay(0.022)
-    .velocityDecay(0.4);
+    .velocityDecay(0.4)
+    // No automatic ticks during render or between warm-up batches.
+    .stop();
 
   return { nodes, links, simulation, neighbours };
 }
 
-/** Run the simulation to rest without painting — used for reduced motion. */
+/** Run the simulation to rest without painting — used by layout tests. */
 export function settle(simulation: Simulation<LayoutNode, LayoutLink>, ticks = 320): void {
   simulation.stop();
   for (let i = 0; i < ticks; i++) simulation.tick();

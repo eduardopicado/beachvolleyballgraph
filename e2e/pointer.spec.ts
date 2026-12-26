@@ -74,7 +74,7 @@ async function nodeCentre(page: import('@playwright/test').Page, id: number) {
  * testing.
  */
 async function loneliestNode(page: import('@playwright/test').Page) {
-  const found = await page.evaluate(() => {
+  const found = await page.evaluate((offset) => {
     const centres = [...document.querySelectorAll('.node')].map((n) => {
       const dot = n.querySelector('.dot')!.getBoundingClientRect();
       return {
@@ -98,12 +98,18 @@ async function loneliestNode(page: import('@playwright/test').Page) {
           toward = { x: (b.x - a.x) / (d || 1), y: (b.y - a.y) / (d || 1) };
         }
       }
+      // Moving away from the nearest neighbour can move directly toward
+      // the second nearest after zooming out. Require the intended player
+      // to win at the actual tap, with room for pixel rounding.
+      const x = a.x - toward.x * offset;
+      const y = a.y - toward.y * offset;
+      if (centres.some((b) => b !== a && Math.hypot(b.x - x, b.y - y) <= offset + 2)) continue;
       if (!best || nearest > best.clearance) {
         best = { ...a, clearance: nearest, away: { x: -toward.x, y: -toward.y }, radius: a.radius };
       }
     }
     return best;
-  });
+  }, MIN_TAP_RADIUS - 6);
   if (!found) throw new Error('no nodes rendered');
   return found;
 }
