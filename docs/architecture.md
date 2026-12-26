@@ -473,8 +473,13 @@ Deliberately not used:
   kind, behind a memoising map.
 - **No charting library.** The graph is bespoke SVG; a general library would be
   larger than the whole app.
-- **No XML parser.** VIS responses are flat, attribute-only elements; a general
+- **No XML parser dependency.** VIS responses are flat, attribute-only elements; a general
   parser builds a multi-hundred-thousand-node tree for a 25 MB response and
   trips entity-expansion limits on a document this full of accented names.
   `vis.ts` scans attributes directly — correct for this shape and an order of
-  magnitude cheaper.
+  magnitude cheaper. For the much smaller live scores batch, the browser's
+  built-in DOMParser checks the envelope and list structure before accepting
+  an update. A fault can arrive with HTTP 200. The page keeps its last good
+  scores and marks them stale until a valid refresh. An active draw that is
+  legitimately empty gets three more checks a minute apart, as does a failed
+  rankings request after the last match. A finished empty draw stops immediately.
