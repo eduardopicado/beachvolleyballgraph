@@ -14,11 +14,18 @@
 
 import './CouldNotLoad.css';
 
-export function CouldNotLoad({ what, onRetry, className }: { what: string; onRetry: () => void; className: string }) {
+interface Props {
+  what: string;
+  onRetry: () => void;
+  className: string;
+  pending?: boolean;
+}
+
+export function CouldNotLoad({ what, onRetry, className, pending }: Props) {
   return (
     <p className={`${className} could-not-load`} role="alert">
-      <span>Could not load {what}.</span>
-      <button type="button" className="retry" onClick={onRetry}>
+      <span>{pending ? `Loading ${what}…` : `Could not load ${what}.`}</span>
+      <button type="button" className="retry" aria-disabled={pending} onClick={pending ? undefined : onRetry}>
         Try again
       </button>
     </p>

@@ -103,6 +103,65 @@ test.describe('a finished event’s matches', () => {
     await expect(results.locator('.slot .match')).toHaveCount(recorded.filter((m) => m.round === 'I').length);
   });
 
+  for (const phone of [false, true]) {
+    test.describe(phone ? 'on a phone' : 'with a keyboard', () => {
+      if (phone) test.use({ viewport: { width: 360, height: 800 }, hasTouch: true, isMobile: true });
+
+      test('retry missing standings without losing matches or leaving Pools', async ({ page }) => {
+        await page.clock.install();
+        let attempts = 0;
+        let release!: () => void;
+        const pending = new Promise<void>((resolve) => {
+          release = resolve;
+        });
+        await page.route(`**://${VIS_HOST}/Vis2009/**`, async (route) => {
+          const request = new URL(route.request().url()).searchParams.get('Request')!;
+          if (request.includes('GetBeachRoundRanking')) {
+            attempts++;
+            if (attempts <= 5) return route.fulfill({ status: 503, body: '' });
+            await pending;
+          }
+          return route.fulfill({ status: 200, contentType: 'application/xml', body: RECORDING });
+        });
+        await page.goto(`./${TOURNAMENT_PREFIX}/${hamburg}/`);
+        const results = page.locator('.live-matches.results');
+        const pools = results.getByRole('button', { name: 'Pools', exact: true });
+        const retry = results.getByRole('button', { name: 'Try again' });
+        await pools.click();
+        await expect(results.locator('.pool .match').first()).toBeVisible();
+        await expect.poll(() => attempts).toBe(1);
+        for (let i = 2; i <= 4; i++) {
+          await expect(retry).toHaveCount(0);
+          await page.clock.runFor(60_000);
+          await expect.poll(() => attempts).toBe(i);
+        }
+        await expect(retry).toBeVisible();
+        await expect(results.locator('.pool table')).toHaveCount(0);
+        await expect(results.getByRole('alert')).toContainText('Could not load pool standings.');
+        if (phone) {
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+          expect((await retry.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        }
+        const tryAgain = () => (phone ? retry.tap() : retry.press('Enter'));
+        // A failed manual attempt must leave the control usable.
+        await tryAgain();
+        await expect.poll(() => attempts).toBe(5);
+        await expect(retry).toBeEnabled();
+        await tryAgain();
+        await expect.poll(() => attempts).toBe(6);
+        await expect(retry).toBeDisabled();
+        await expect(results.getByRole('alert')).toContainText('Loading pool standings');
+        await expect(results.locator('.pool .match').first()).toBeVisible();
+        release();
+        await expect(results.locator('.pool table')).toHaveCount(6);
+        await expect(pools).toHaveAttribute('aria-pressed', 'true');
+        await expect(retry).toHaveCount(0);
+        await page.clock.runFor(2 * 60_000);
+        expect(attempts).toBe(6);
+      });
+    });
+  }
+
   test('ask once, and never again, even for a match VIS never marked over', async ({ page }) => {
     await page.clock.install();
     // A quarterfinal left at "set 2" and an empty slot of the draw, as VIS
