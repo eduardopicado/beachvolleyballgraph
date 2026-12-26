@@ -266,35 +266,46 @@ roughly 60% smaller.
 
 ## Running it
 
+Use **Node.js 24**. A fresh clone includes the published archive.
+
 ```bash
-npm install
-npm run ingest     # ~11s: fetches FIVB data into web/public/v1/
+npm ci
 npm run dev        # http://localhost:5173
 ```
 
-Other scripts:
+Only run `npm run ingest` when you want to refresh the archive. It contacts
+external services and rewrites tracked files under `web/public/v1/`. Review
+the data diff separately from code changes.
+
+### Testing locally
 
 ```bash
-npm test              # unit tests
-npm run test:e2e      # browser smoke tests against the built site
-npm run test:coverage # unit tests with a coverage report
+npm test
+npm run test:coverage
 npm run typecheck
 npm run lint
-npm run build         # production build + prerender into dist/
 ```
 
-`test:e2e` needs a browser and a build to point at, once per machine:
+Install the browser once per machine and again when Playwright changes.
+On a Linux host missing system libraries, add `--with-deps`.
 
 ```bash
-npx playwright install chromium
-BASE_PATH=/beachvolleyballgraph/ npm run build
-BASE_PATH=/beachvolleyballgraph/ npm run test:e2e
+npx playwright install --only-shell chromium
 ```
 
-`BASE_PATH` has to match between the two — `vite preview` serves at the base the
-site was built with, so a mismatch just 404s.
+Rebuild **after each source or data change** before running browser tests.
+Playwright starts a preview of `dist/`. It cannot see edits made since the
+last build. Use the same base path and site URL for both commands. For example,
+to test a GitHub Pages deployment under the repository path, run
 
-**Around 850 unit tests** cover the pure logic — tier filtering, pair aggregation and
+```bash
+export BASE_PATH=/beachvolleyballgraph/
+export SITE_URL=https://eduardopicado.github.io
+npm run build
+npm run test:e2e
+```
+
+**Unit tests** cover the pure logic — tier filtering, pair aggregation and
 dedupe, medal counting, country-name resolution, the VIS attribute scanner and
 unit conversions, graph layout maths (fit-to-view, label collision, radius
 scaling), slug round-trips and HTML escaping. Logic that starts inside a
@@ -302,8 +313,7 @@ component gets lifted into `web/src/lib/` to be tested there rather than through
 the DOM: the strength threshold and the table's sort comparator were both
 `useMemo` bodies first.
 
-`npm run test:e2e` is the other half: **around 200 Playwright tests in 25 files**
-against the *built* site served by `vite preview`, at the same `BASE_PATH` the
+`npm run test:e2e` runs Playwright against the *built* site served by `vite preview`, at the same `BASE_PATH` the
 deploy uses, so what it exercises is what ships — prerendered HTML and asset
 URLs included. They cover rendering and the no-JavaScript path (`smoke`), five
 viewport widths (`layout`), the focus contract and search combobox
@@ -312,11 +322,9 @@ links with the canonical tag (`routing`), tap targets surviving the zoom
 the graph actually chooses (`pointer`), the tournament pages and index, the
 records page, the About and not-found pages, and that a tournament page asks
 only for the data files its event has. [docs/implementation.md](docs/implementation.md#testing)
-lists every file.
+describes the suites.
 
-Every assertion is cross-checked against the JSON the page was built from
-rather than a number written into the test, so the suite survives the daily
-rebuild and fails exactly when the page and its data disagree. Any uncaught
+Archive tests compare the rendered page with the JSON used to build it. Any uncaught
 exception or `console.error` fails the test at teardown. It runs on every pull
 request and again before the deploy uploads anything.
 
@@ -445,12 +453,18 @@ path. If the project name is not `beachvolleyballgraph`, set it in the
 
 ### Being a good citizen of the API
 
-VIS is free and unmetered. This project sends seven requests a day: the three
-bulk lists, the federation list, and three batches checking a 300-player
-sample against FIVB's own teammate lists (`ingest/teammates.ts`). It also sends
-one query a day to Wikidata, for former names. If you fork
-it, set a real contact address in `VIS_USER_AGENT` and request an application
-identifier from `vis.sdk@fivb.org`.
+- **Scheduled refresh.** Ingest fetches tournaments, players, teams and
+  federations from VIS. It checks a sample against FIVB’s teammate lists
+  and queries Wikidata for former names. Retries can increase request counts.
+- **Build.** A normal build reads committed JSON locally. The optional photo
+  build (`TOURNAMENT_PHOTOS=1`) can fetch photo metadata from VIS. Leave it
+  disabled pending permission to publish those images.
+- **Visitors.** Tournament pages can request live rounds, matches and pool
+  standings directly from VIS. Player portraits also load from FIVB. These
+  requests depend on what visitors open and are additional to refresh traffic.
+
+If you fork it, set a real contact address in `VIS_USER_AGENT` and request an
+application identifier from `vis.sdk@fivb.org`.
 
 ## Upstream data quirks
 

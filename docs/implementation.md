@@ -148,10 +148,8 @@ rows share a rank" — and is a dated observation that stays as written, unless
 re-measuring shows the finding itself no longer holds. Say which you mean when
 the population is the sort that grows.
 
-A third kind is not worth keeping exact at all: a count that a command prints
-and that moves every session, such as how many tests there are. Write it
-rounded ("around 700") and touch it only when the leading digit changes;
-refreshing 683 to 688 is a diff nobody needed.
+Let the test runners report suite sizes. The useful information here is which
+behaviour a suite exercises and how to run it.
 
 **Tuples where volume justifies them.** `SeasonTally`, `ResultEntry`,
 `TournamentMeta` and `SearchEntry` are positional arrays, with named tuple
@@ -164,12 +162,12 @@ who have none, which is most of them.
 
 ## Testing
 
-Two layers. The counts below are rounded on purpose: both suites grow most
-weeks, an exact figure is stale within days, and `npm test` and
-`npm run test:e2e` print the real one. Update them only when the leading digit
-changes.
+For [local setup and browser installation](../README.md#running-it), use
+Node.js 24 and `npm ci`. Run `npm run build` again after changing code or data
+before starting `npm run test:e2e`. Both commands need the same `BASE_PATH`
+and `SITE_URL`. The browser suite exercises the last build on disk.
 
-**Unit — around 850 tests, `npm test`.** Vitest, sibling `.test.ts` files. Everything
+**Unit tests (`npm test`).** Vitest, sibling `.test.ts` files. Everything
 in `build.ts` and `web/src/lib/` is pure, so this is where the logic lives.
 Fixtures include real, awkward rows: the 1997 World Championships with two
 bronzes, the Olympic qualifier with two winners.
