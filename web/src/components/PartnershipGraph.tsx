@@ -17,10 +17,10 @@ import {
   fitToView,
   nodeAtPoint,
   pickLabels,
-  settle,
   type LayoutLink,
   type LayoutNode,
 } from '../graph/layout';
+import { warmup } from '../graph/warmup';
 import { pairKey } from '../lib/path';
 import { seasonSpan, plural } from '../lib/format';
 import { prefersReducedMotion } from '../lib/motion';
@@ -229,6 +229,7 @@ export function PartnershipGraph({
   // commit took the view at once: it centred a selected player where the
   // warm-up left them and, by claiming the view, skipped the new layout's fit.
   // A re-tangle with a player selected ended with them off-centre.
+  const [ready, setReady] = useStateFor(layout, notSettled);
   const [settled, setSettled] = useStateFor(layout, notSettled);
 
   // --- run the simulation --------------------------------------------------
@@ -292,22 +293,20 @@ export function PartnershipGraph({
       setSettled(true);
     };
 
-    // Warm the layout up off-screen so the first painted frame is already
-    // structured, rather than an exploding ball of nodes at the centre.
-    simulation.stop();
-    for (let i = 0; i < 130; i++) simulation.tick();
-    paint();
-
-    if (prefersReducedMotion()) {
-      settle(simulation, 200);
+    const reduced = prefersReducedMotion();
+    const cancel = warmup(() => simulation.tick(), reduced ? 330 : 130, () => {
       paint();
-      finish();
-      return () => simulation.stop();
-    }
-    simulation.on('tick', paint);
-    simulation.on('end', finish);
-    simulation.alpha(0.6).restart();
+      setReady(true);
+      if (reduced) {
+        finish();
+        return;
+      }
+      simulation.on('tick', paint);
+      simulation.on('end', finish);
+      simulation.alpha(0.6).restart();
+    });
     return () => {
+      cancel();
       simulation.on('tick', null);
       simulation.on('end', null);
       simulation.stop();
@@ -315,7 +314,7 @@ export function PartnershipGraph({
     // `size` is deliberately absent, and needs no suppression to be: it is read
     // through `sizeRef` rather than as a dependency, so re-fitting on resize is
     // handled separately and a drag of the window doesn't restart the layout.
-  }, [layout, setSettled, sendCamera]);
+  }, [layout, setReady, setSettled, sendCamera]);
 
   // Pan to keep a newly selected player in view — otherwise "select" (from
   // search, a table row, or a partner link in the card) leaves the reader
@@ -615,6 +614,7 @@ export function PartnershipGraph({
       <svg
         ref={svgRef}
         className="graph"
+        visibility={ready ? undefined : 'hidden'}
         width={size.width}
         height={size.height}
         onPointerDown={onPointerDown}
@@ -738,7 +738,7 @@ export function PartnershipGraph({
         </g>
       </svg>
 
-      <div className="graph-controls">
+      <div className="graph-controls" style={{ visibility: ready ? undefined : 'hidden' }}>
         <button type="button" onClick={() => zoomBy(1.35)} aria-label="Zoom in">
           +
         </button>
