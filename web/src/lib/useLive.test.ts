@@ -118,12 +118,34 @@ describe('an event being played', () => {
     await open(false);
     await wait(REFRESH_MS);
     expect(asks()).toBe(2);
-    // Away for over a minute while VIS sits on the request, then back.
+    // Return before the request deadline, while the second ask is still in flight.
     await look('hidden');
-    await wait(REFRESH_MS + 1_000);
+    await wait(5_000);
     await look('visible');
     await wait(0);
     expect(asks()).toBe(2);
+  });
+
+  it('times out a held refresh, keeps the last scores and asks with a fresh signal', async () => {
+    replies = [PLAYING, 'hold', OVER];
+    await open(false);
+    const first = seen.at(-1);
+    await wait(REFRESH_MS + 10_000);
+    expect(fetchMock.mock.calls[1]![1]?.signal?.aborted).toBe(true);
+    expect(seen.at(-1)).toEqual({ ...first, stale: true });
+    await wait(REFRESH_MS);
+    expect(asks()).toBe(3);
+    expect(seen.at(-1)).toMatchObject({ stale: false, data: { matches: [{ status: 15 }] } });
+  });
+
+  it('cancels a held request on unmount without scheduling another', async () => {
+    replies = ['hold'];
+    await open(false);
+    await act(async () => root!.unmount());
+    root = null;
+    expect(fetchMock.mock.calls[0]![1]?.signal?.aborted).toBe(true);
+    await wait(2 * REFRESH_MS);
+    expect(asks()).toBe(1);
   });
 
   it('asks nothing while nobody is looking, and at once when somebody is', async () => {

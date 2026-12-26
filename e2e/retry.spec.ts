@@ -194,3 +194,43 @@ test('a tournament opened from the timeline', async ({ page, jsErrors }) => {
   await expect(page.locator('.tournament-panel .team').first()).toBeVisible();
   forgive(jsErrors);
 });
+
+test('a stalled classification times out and Try again makes a fresh request', async ({ page }) => {
+  await page.clock.install();
+  let requests = 0;
+  await page.route('**/v1/classifications/*.json', (route) => {
+    // The first screen preload and the page's own attempt both hang.
+    if (++requests > 2) return route.continue();
+  });
+  await page.goto(PARIS);
+  await expect.poll(() => requests).toBe(1);
+  await page.clock.fastForward(10_000);
+  await expect.poll(() => requests).toBe(2);
+  await page.clock.fastForward(10_000);
+  const retry = page.getByRole('button', { name: 'Try again' });
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(page.locator('.tournament-page .band').first()).toBeVisible();
+  expect(requests).toBe(3);
+});
+
+test('a cached page can show its classification while the series index is stalled', async ({ page }) => {
+  // Older builds have tournament facts without the editions.
+  await page.route('**/tournament/paris-2024-men/', async (route) => {
+    const response = await route.fetch();
+    const html = (await response.text()).replace(
+      /(<script type="application\/json" id="tournament-facts">)([^<]+)/,
+      (_, start, json) => {
+        const facts = JSON.parse(json);
+        delete facts.series;
+        return start + JSON.stringify(facts);
+      },
+    );
+    await route.fulfill({ response, body: html });
+  });
+  let asked = false;
+  await page.route('**/v1/series/index.json', () => { asked = true; });
+  await page.goto(PARIS);
+  await expect.poll(() => asked).toBe(true);
+  await expect(page.locator('.tournament-page .band').first()).toBeVisible();
+});

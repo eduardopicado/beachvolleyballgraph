@@ -25,6 +25,7 @@
  */
 
 import { useEffect } from 'react';
+import { withDeadline } from './request';
 import { useStateFor } from './useStateFor';
 import { liveRequest, liveUrl, parseLive, stageOf, type LiveData } from './live';
 import { keepAsking, nextPoll, startPoll, type Poll, type PollEvent } from './livePoll';
@@ -41,7 +42,11 @@ export const REFRESH_MS = 60_000;
 const poolsOf = (data: LiveData | null) =>
   data ? data.rounds.filter((r) => stageOf(r) === 'pools').map((r) => r.no) : [];
 
-async function ask(no: string, pools: string[], signal: AbortSignal): Promise<LiveData> {
+function ask(no: string, pools: string[], owner: AbortSignal): Promise<LiveData> {
+  return withDeadline((signal) => readScores(no, pools, signal), owner);
+}
+
+async function readScores(no: string, pools: string[], signal: AbortSignal): Promise<LiveData> {
   const response = await fetch(liveUrl(liveRequest(no, pools)), { signal, cache: 'no-store' });
   if (!response.ok) throw new Error(`VIS answered ${response.status}`);
   return parseLive(await response.text(), pools);

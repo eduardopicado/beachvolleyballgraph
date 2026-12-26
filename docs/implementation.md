@@ -95,8 +95,14 @@ its own chunk. `App.tsx` owns the graph page's state — country, gender,
 selection, threshold — and passes it down. There is no store and no router
 library.
 
+The prerenderer includes the tournament's own series in its page facts.
+This keeps the edition list on the first frame without making interaction
+wait for the series index or another file. Older pages and the dev server
+load editions in the background after the field mounts.
+
 | File | Responsibility |
 |---|---|
+| `lib/request.ts` | Each data or score request has ten seconds to receive headers and read the body. Timing out one attempt leaves the live poll free to retry. |
 | `lib/api.ts` | Eleven fetches, one per published file kind, behind a memoising map. A failed fetch is not cached, or a blip would be permanent. |
 | `lib/load.ts` | `useLoad`: one fetch for one key, as loading, ready, or failed with a `retry`. The lazy hooks below and the pages' own loads are all this. |
 | `lib/search.ts` | Match and rank. Prefix-before-substring, on-screen-before-elsewhere. |

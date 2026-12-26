@@ -19,8 +19,6 @@ import {
   fetchManifest,
   fetchPlayers,
   fetchRecords,
-  fetchSeries,
-  fetchSeriesIndex,
   fetchTournaments,
 } from './api';
 import { resolveSlice, sliceAddress } from './sliceAddress';
@@ -45,10 +43,7 @@ export function graphPage(where: Pick<Location, 'pathname' | 'search'>, base: st
  */
 export function tournamentPage(facts: TournamentPageFacts | null): Promise<void> {
   if (!facts) return all(fetchTournaments(), fetchManifest());
-  return all(
-    facts.played ? fetchClassification(facts.code) : fetchEntries(facts.code),
-    fetchSeriesIndex().then((index) => all(...(index.of[facts.code] ?? []).map(fetchSeries))),
-  );
+  return all(facts.played ? fetchClassification(facts.code) : fetchEntries(facts.code));
 }
 
 export const indexPage = () => all(fetchTournaments(), fetchManifest());
