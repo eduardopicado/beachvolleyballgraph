@@ -10,25 +10,20 @@
  * that stub.
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, VIS_HOST } from './fixtures.js';
-import { tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
+import { test, expect, publishedFields, VIS_HOST } from './fixtures.js';
+import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { FIRST_MATCH_SEASON, parseLive } from '../web/src/lib/live.js';
-import type { ClassificationFile, Gender, TournamentsFile } from '../shared/schema.js';
+import type { ClassificationFile } from '../shared/schema.js';
 
 const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
 const RECORDING = readFileSync(path.resolve(import.meta.dirname, '../web/src/lib/finished.fixture.xml'), 'utf8');
 
-const all = Object.values((JSON.parse(readFileSync(path.join(DATA, 'tournaments.json'), 'utf8')) as TournamentsFile).tournaments);
-const slugs = tournamentSlugs(all, (t) => ({ name: t[0] as string, season: t[1] as number, gender: t[8] as Gender, code: t[4] as string }));
-const classified = (code: unknown) => typeof code === 'string' && existsSync(path.join(DATA, 'classifications', `${code}.json`));
-
-/** The recorded event's page, if the archive still has its classification. */
-const hamburg = [...slugs].find(([t]) => t[4] === 'MHAM2025' && classified(t[4]))?.[1] ?? null;
-/** A finished event from before VIS holds any match. */
-const older = [...slugs].find(([t]) => (t[1] as number) < FIRST_MATCH_SEASON && classified(t[4]))?.[1] ?? null;
+const { classifications } = publishedFields();
+const hamburg = classifications.find((row) => row.code === 'MHAM2025')?.slug;
+const older = classifications.find((row) => row.season < FIRST_MATCH_SEASON)?.slug;
 
 /** The matches the page should count: every one with a team on it. */
 const recorded = parseLive(RECORDING).matches.filter((m) => m.a || m.b);
