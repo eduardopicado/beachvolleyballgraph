@@ -29,8 +29,6 @@ import {
   fetchSeries,
   fetchSeriesIndex,
   peekIndexAndManifest,
-  peekSeries,
-  peekSeriesIndex,
 } from './lib/api';
 import { useLoad } from './lib/load';
 import { nameCarriesSeason, sliceSlug, tournamentPath } from '../../shared/slug';
@@ -127,24 +125,12 @@ export default function TournamentRoute({ slug }: { slug: string }) {
   const classification = useClassification(found?.played ? found.code : null);
   const entries = useEntries(found && !found.played ? found.code : null);
 
-  /*
-   * The series this edition belongs to, in two steps: the small index says
-   * which, and only then is a series file fetched. Most tournaments are in
-   * none and stop after the index — and a failure at either step leaves the
-   * page without its edition list rather than without its classification,
-   * which is the half that matters.
-   */
-  // The editions already fetched by main.tsx, so the list is on the first frame
-  // rather than appearing under it a moment later.
-  const [series, setSeries] = useState<SeriesFile[]>(() => {
-    const index = facts ? peekSeriesIndex() : null;
-    if (!facts || !index) return [];
-    const files = (index.of[facts.code] ?? []).map(peekSeries);
-    return files.every((f): f is SeriesFile => f !== null) ? files : [];
-  });
+  // Prerendered editions are ready on the first frame. On older pages
+  // and in development, fetch them after mounting the interactive field.
+  const [series, setSeries] = useState<SeriesFile[]>(facts?.series ?? []);
   useEffect(() => {
     const code = found?.code;
-    if (!code) return;
+    if (!code || facts?.series) return;
     let cancelled = false;
     fetchSeriesIndex()
       .then((index) => {
@@ -156,7 +142,7 @@ export default function TournamentRoute({ slug }: { slug: string }) {
     return () => {
       cancelled = true;
     };
-  }, [found?.code]);
+  }, [found?.code, facts?.series]);
 
   useEffect(() => {
     if (found) document.title = `${found.name} ${found.season} — ${SITE_NAME}`;

@@ -17,7 +17,10 @@ beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 describe('the api memo', () => {
   it('fetches a URL once, however many callers ask', async () => {
@@ -46,6 +49,29 @@ describe('the api memo', () => {
     await expect(fetchManifest()).rejects.toThrow('503 Service Unavailable for /v1/manifest.json');
     await expect(fetchManifest()).resolves.toEqual({ ok: 2 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['headers', 'body'])('aborts a shared request stuck on %s and permits a fresh fetch', async (stage) => {
+    vi.useFakeTimers();
+    fetchMock
+      .mockImplementationOnce((_url, init) => {
+        const held = new Promise((_, reject) => {
+          init?.signal.addEventListener('abort', () => reject(new Error('timed out')));
+        });
+        return stage === 'headers' ? held : Promise.resolve({ ok: true, json: () => held });
+      })
+      .mockResolvedValueOnce(json({ ok: 2 }));
+    const { fetchManifest, peekManifest } = await import('./api');
+    const pending = fetchManifest();
+    expect(fetchManifest()).toBe(pending);
+    const failure = expect(pending).rejects.toThrow('timed out');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(fetchMock.mock.calls[0]![1]?.signal.aborted).toBe(true);
+    await failure;
+    expect(peekManifest()).toBeNull();
+    await expect(fetchManifest()).resolves.toEqual({ ok: 2 });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('forgets a network failure the same way', async () => {

@@ -6,6 +6,7 @@
  * memoised because switching country back and forth is the common interaction.
  */
 
+import { withDeadline } from './request';
 import type {
   GraphFile,
   Manifest,
@@ -54,7 +55,8 @@ const arrived = new Map<string, unknown>();
 function load<T>(url: string): Promise<T> {
   let hit = cache.get(url) as Promise<T> | undefined;
   if (!hit) {
-    hit = fetch(url).then(async (res) => {
+    hit = withDeadline(async (signal) => {
+      const res = await fetch(url, { signal });
       if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
       const data = (await res.json()) as T;
       arrived.set(url, data);
@@ -121,11 +123,9 @@ export const peekRecords = () => peek<RecordsFile>(recordsPath(BASE));
 
 /** Which series each tournament belongs to. Small; most pages stop here. */
 export const fetchSeriesIndex = () => load<SeriesIndexFile>(seriesIndexPath(BASE));
-export const peekSeriesIndex = () => peek<SeriesIndexFile>(seriesIndexPath(BASE));
 
 /** One series and all its editions, fetched only when a page is in one. */
 export const fetchSeries = (slug: string) => load<SeriesFile>(seriesPath(BASE, slug));
-export const peekSeries = (slug: string) => peek<SeriesFile>(seriesPath(BASE, slug));
 
 /**
  * The two files behind an expanded season, fetched together because neither is

@@ -26,6 +26,8 @@ import type {
   GraphNode,
   Manifest,
   RecordsFile,
+  SeriesFile,
+  SeriesIndexFile,
   TournamentMeta,
   TournamentPageFacts,
   TournamentPhotosFile,
@@ -1065,6 +1067,14 @@ async function main() {
     }
   }
 
+  // Only the events in a series carry its editions. Resolve the index at
+  // build time so neither request can delay the field on a slow connection.
+  const seriesIndex: SeriesIndexFile = JSON.parse(await readFile(path.join(DATA, 'series/index.json'), 'utf8'));
+  const series = new Map<string, SeriesFile>();
+  for (const slug of new Set(Object.values(seriesIndex.of).flat())) {
+    series.set(slug, JSON.parse(await readFile(path.join(DATA, 'series', slug + '.json'), 'utf8')));
+  }
+
   const seenTournamentSlugs = new Set<string>();
   for (const t of addressable) {
     const { slug } = t;
@@ -1158,6 +1168,7 @@ async function main() {
         .join('');
     }
 
+    const seriesSlugs = seriesIndex.of[t.code] ?? [];
     const pageTitle = `${title} — ${SITE_NAME}`;
     pages.push({
       slug: `tournament/${slug}`,
@@ -1173,9 +1184,10 @@ async function main() {
       // page body.
       head:
         headFor(url, pageTitle, description) +
-        factsScript(
-          tournamentFacts(t, drawCounterpart(addressable, t), field, manifest.countries, await photoCount(t.code)),
-        ) +
+        factsScript({
+          ...tournamentFacts(t, drawCounterpart(addressable, t), field, manifest.countries, await photoCount(t.code)),
+          series: seriesSlugs.map((slug) => series.get(slug)!),
+        }) +
         jsonLd({
         '@context': 'https://schema.org',
         '@type': 'SportsEvent',
@@ -1193,8 +1205,10 @@ ${rows ? (t.played ? `<ol>${rows}</ol>` : `<ul>${rows}</ul>`) : ''}
         `${BASE}${INDEX_PREFIX}/?${t.gender === 'M' ? '' : 'gender=W&'}season=${t.season}`,
       )}">${t.season} ${esc(GENDER_LABEL[t.gender])}</a></p>
 </main>`,
-      // The file the page is prerendered from, and the one it fetches.
-      modified: changedAt(t.played ? `classifications/${t.code}.json` : `entries/${t.code}.json`),
+      modified: changedAt(
+        t.played ? `classifications/${t.code}.json` : `entries/${t.code}.json`,
+        ...seriesSlugs.map((slug) => `series/${slug}.json`),
+      ),
     });
   }
 

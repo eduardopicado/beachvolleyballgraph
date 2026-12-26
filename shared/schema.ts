@@ -479,9 +479,8 @@ export interface SeriesFile {
 /**
  * Which series each tournament belongs to: `/v1/series/index.json`.
  *
- * Only the ~112 tournaments in one at all appear. A page fetches this first,
- * learns it is a Gstaad, and fetches only that series — the 87% in none stop
- * here.
+ * Only tournaments in a series appear. The prerenderer uses this to
+ * include the relevant editions in each page's facts.
  */
 export interface SeriesIndexFile {
   of: Record<string, string[]>;
@@ -841,6 +840,8 @@ export interface TournamentPageFacts {
    * for a tournament that has some; absent, the page asks for no photo file.
    */
   photos?: number;
+  /** Empty for events outside a series. Older pages omit this key. */
+  series?: SeriesFile[];
 }
 
 /** The id of the element carrying `TournamentPageFacts`. */
