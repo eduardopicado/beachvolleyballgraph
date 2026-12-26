@@ -22,7 +22,7 @@ test('leads with the figures the data has', async ({ page }) => {
       .map((row) => row[1]),
   );
   const tiles = page.locator('.about-figures > div');
-  await expect(tiles.locator('dt')).toHaveText(['Players', 'Partnerships', 'Tournaments', 'Federations', 'Seasons']);
+  await expect(tiles.locator('dt')).toHaveText(['Players', 'Partnerships', 'VIS events', 'Federations', 'Seasons']);
   await expect(tiles.locator('dd')).toHaveText([
     n(m.totals.players),
     n(m.totals.partnerships),

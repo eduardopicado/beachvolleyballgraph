@@ -564,7 +564,7 @@ export function Controls({
             and the Pacific. */}
         <time dateTime={manifest.generatedAt}>{formatDate(manifest.generatedAt.slice(0, 10))}</time>
         <span className="sep">·</span>
-        {plural(manifest.totals.tournaments, 'tournament')} since {manifest.seasons.from}
+        {plural(manifest.totals.tournaments, 'VIS event')} since {manifest.seasons.from}
       </p>
     </div>
   );
