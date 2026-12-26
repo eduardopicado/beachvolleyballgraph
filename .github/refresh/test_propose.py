@@ -35,7 +35,8 @@ class ProposalTest(unittest.TestCase):
         for base, head, error in [('changed', 'data', 'main moved'),
                                   ('base', 'changed', 'refresh branch changed')]:
             with patch.object(propose, 'api', side_effect=[
-                RULES, {'object': {'sha': base}}, {'object': {'sha': head}}
+                RULES, {'object': {'sha': base}}, {'object': {'sha': head}},
+                AssertionError('A stale proposal must never reach PR creation'),
             ]), self.assertRaisesRegex(ValueError, error):
                 propose.propose('owner/site', 'base', 'branch', 'data')
 
