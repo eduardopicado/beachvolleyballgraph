@@ -49,6 +49,11 @@ jobs:
           BASE_PATH: ${{ steps.origin.outputs.base_path }}
           SITE_URL: ${{ steps.origin.outputs.site_url }}
 
+      - name: Test deployment verification and fingerprint the real build
+        run: |
+          python3 -B -m unittest discover -s .github/actions/verify-live
+          python3 .github/actions/verify-live/release.py stamp
+
       - uses: ./.github/actions/smoke-test
         with:
           base_path: ${{ steps.origin.outputs.base_path }}

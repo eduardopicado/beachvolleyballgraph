@@ -314,7 +314,12 @@ the same action, so a pull request builds at the same base as the deploy.
 suite is the same either way, and exactly one publish job runs, so the two
 hosts cannot both publish. Both end with the same check
 (`.github/actions/verify-live`): the address that was published serves this
-build's data and bundle, or the run fails.
+build's release marker, home page, data manifest, entry script and stylesheet.
+The marker fingerprints the paths and contents of the site, including deep
+prerenders. Its own digest travels separately as a build output. The verifier
+checks the marker first, then checks the bytes and MIME types of the four
+files to catch partial propagation. It samples the CDN at the published URL.
+It does not fetch every tournament page.
 
 **A deploy deletes the previous build's scripts.** Each build names its files
 anew and the host keeps only the latest, so a copy of a page kept from before
