@@ -259,7 +259,7 @@ flowchart TD
 
   subgraph gha["GitHub Actions — deploy.yml"]
     ING["ingest job<br/>fetch FIVB, commit data"]
-    BUILD["build job<br/>checks out ingest's commit"]
+    BUILD["build job<br/>lint, typecheck, unit tests,<br/>build and browser tests"]
     DEP["deploy job<br/>PAGES_HOST unset"]
     DEPCF["deploy-cloudflare job<br/>PAGES_HOST = cloudflare"]
     ANN["announce job<br/>only when FIVB added events"]
@@ -281,8 +281,12 @@ flowchart TD
 
 Three jobs in a strict pipeline, the last one chosen by host, and an announcement after them when there is one. Two details matter:
 
-- **`build` checks out the exact commit `ingest` produced**, not the ref the run
-  started on, because the ingest's push landed after that.
+- **`build` validates the revision it publishes.** A refresh selects the
+  commit produced by `ingest`. A code push skips ingest and selects the branch
+  tip at checkout so it picks up any intervening refresh. Both paths run unit
+  tests and typecheck as part of the build job. A refresh reuses the ingest
+  lint result only when Git can verify that nothing outside the generated
+  JSON changed since the revision that passed lint. Code pushes always lint.
 - **`ingest` is a separate job** so that a failure downstream can be retried
   with "re-run failed jobs" without re-fetching from FIVB — GitHub preserves a
   successful job's outputs across a partial re-run.

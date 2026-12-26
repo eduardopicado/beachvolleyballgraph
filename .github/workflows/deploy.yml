@@ -301,6 +301,17 @@ jobs:
 
       - run: npm ci
 
+      # Pushes skip ingest. Even after a refresh, this checkout can include
+      # a concurrent merge and new data that the pre-ingest checks never saw.
+      - name: Check the revision being published
+        uses: ./.github/actions/static-checks
+        with:
+          # Ingest checks out the triggering SHA. Its data commit may have
+          # been rebased, so HEAD^ is not necessarily what passed lint.
+          linted_sha: ${{ needs.ingest.result == 'success' && github.sha || '' }}
+          # npm run build starts with tsc --noEmit in this same checkout.
+          typecheck: 'false'
+
       # Canonical URLs, Open Graph and sitemap.xml are baked in at build time,
       # as are asset URLs and every internal link. Both follow from the
       # SITE_URL repository variable — see .github/actions/site-origin for why
@@ -357,11 +368,9 @@ jobs:
       # the same "degraded to slightly stale, never down" stance as the ingest
       # failure path above.
       #
-      # This is the only check that sees the freshly fetched data. CI covers
-      # code changes on a pull request, but the scheduled ingest rewrites every
-      # graph file with no pull request and no review: a shape change there
-      # can break rendering with nothing else in the pipeline looking. The
-      # regression guard counts rows; this one loads the page.
+      # This is the check that renders the freshly built pages in a browser.
+      # A change to the data can still break rendering after the unit tests
+      # and the ingest regression guard pass.
       - uses: ./.github/actions/smoke-test
         with:
           base_path: ${{ steps.origin.outputs.base_path }}
