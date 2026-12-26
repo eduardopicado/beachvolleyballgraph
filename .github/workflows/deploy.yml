@@ -272,8 +272,7 @@ jobs:
     # minutes when healthy (3m42s on 8 Nov 2026, 1,893 pages).
     timeout-minutes: 20
     outputs:
-      generated_at: ${{ steps.stamp.outputs.generated_at }}
-      bundle: ${{ steps.stamp.outputs.bundle }}
+      release: ${{ steps.stamp.outputs.release }}
       site_url: ${{ steps.origin.outputs.site_url }}
       sha: ${{ steps.head.outputs.sha }}
     steps:
@@ -368,32 +367,9 @@ jobs:
           base_path: ${{ steps.origin.outputs.base_path }}
           site_url: ${{ steps.origin.outputs.site_url }}
 
-      # Hand the deploy job two fingerprints of what it is about to publish.
-      #
-      # Two, because neither alone is enough. `generatedAt` only moves when the
-      # data does, so on a code-only push (ingest skipped) it already matches
-      # what is live — a deploy that shipped nothing would still pass, which is
-      # exactly the failure this check exists to catch. The hashed bundle name
-      # is the complement: it moves whenever the code does, and not at all when
-      # only the data changes. Between them every real deploy changes at least
-      # one, and the check below requires both to match.
-      #
-      # The bundle name is a *content* hash, so a change that minifies away —
-      # a comment, reformatting — leaves it identical. That is not a gap: the
-      # published artifact really is byte-for-byte the same, so there is no
-      # no-op deploy to distinguish from a correct one.
-      - name: Record what this build should publish
+      - name: Fingerprint the built site
         id: stamp
-        run: |
-          python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json, re, pathlib
-          print("generated_at=" + json.load(open('web/public/v1/manifest.json'))['generatedAt'])
-          html = pathlib.Path('dist/index.html').read_text(encoding='utf-8')
-          m = re.search(r'src="[^"]*/(assets/index-[^"]+\.js)"', html)
-          if not m:
-              raise SystemExit('no hashed bundle found in dist/index.html')
-          print("bundle=" + m.group(1))
-          PY
+        run: python3 .github/actions/verify-live/release.py stamp >> "$GITHUB_OUTPUT"
 
       # `enablement` switches Pages on through the API when it is not already
       # enabled, so a fresh clone or fork deploys without anyone having to visit
@@ -485,8 +461,7 @@ jobs:
       - uses: ./.github/actions/verify-live
         with:
           url: ${{ steps.deployment.outputs.page_url }}
-          generated_at: ${{ needs.build.outputs.generated_at }}
-          bundle: ${{ needs.build.outputs.bundle }}
+          release: ${{ needs.build.outputs.release }}
 
   deploy-cloudflare:
     needs: build
@@ -548,8 +523,7 @@ jobs:
         uses: ./.github/actions/verify-live
         with:
           url: ${{ steps.production.outputs.url }}
-          generated_at: ${{ needs.build.outputs.generated_at }}
-          bundle: ${{ needs.build.outputs.bundle }}
+          release: ${{ needs.build.outputs.release }}
 
       # Then the public domain, unless GitHub Pages still answers for it. That
       # is the cutover in progress (publish here first, attach the domain in
@@ -572,8 +546,7 @@ jobs:
         uses: ./.github/actions/verify-live
         with:
           url: ${{ needs.build.outputs.site_url }}
-          generated_at: ${{ needs.build.outputs.generated_at }}
-          bundle: ${{ needs.build.outputs.bundle }}
+          release: ${{ needs.build.outputs.release }}
 
   # One open issue, labelled `new-tournaments`, collects a comment per refresh
   # that found new events. It is created on the first such refresh and
