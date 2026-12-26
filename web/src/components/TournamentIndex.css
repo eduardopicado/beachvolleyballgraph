@@ -292,7 +292,7 @@
     font-size: 13.5px;
   }
 
-  /* Keep the longest single level words (Challenge and Challenger)
+  /* Keep single level words like Challenge and Challenger
      intact. Multi-word levels can break at spaces. Give the remaining
      width to the event, whose name can contain very long words. */
   .tournament-index td.level {
@@ -314,6 +314,16 @@
 
   .tournament-index .key {
     min-width: 0;
+  }
+}
+
+/* Wide system fonts can push the level beyond the viewport at 320px.
+   Reclaim space from cell padding before squeezing the tournament name. */
+@media (max-width: 360px) {
+  .tournament-index thead th,
+  .tournament-index tbody td {
+    padding-left: 3px;
+    padding-right: 3px;
   }
 }
 
