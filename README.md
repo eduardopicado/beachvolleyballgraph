@@ -385,6 +385,11 @@ to GitHub Pages (or Cloudflare Pages, below). On a plain code push the ingest
 job is skipped entirely, so shipping a CSS fix does not require FIVB to be
 reachable.
 
+For protected branches, [set up the GitHub App refresh workflow](docs/refresh-pr.md).
+It proposes the generated JSON in a pull request, requests GitHub auto-merge
+after CI, and publishes through the merged push. Direct refreshes remain the
+default until you opt in.
+
 When a refresh finds tournaments FIVB had not listed the day before, a last
 job comments them, with links to their pages, on the one open issue labelled
 `new-tournaments`. The first such refresh creates it and assigns the repository
