@@ -12,20 +12,10 @@
  * how they were answered.
  */
 
-import { readdirSync } from 'node:fs';
-import path from 'node:path';
-import { test, expect, tournamentIndex } from './fixtures.js';
-import { buildIndex } from '../web/src/lib/tournamentIndex.js';
+import { test, expect, publishedFields } from './fixtures.js';
 import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 
-const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
-const files = (dir: string) => new Set(readdirSync(path.join(DATA, dir)).map((f) => f.replace(/\.json$/, '')));
-const CLASSIFIED = files('classifications');
-const ENTRIES = files('entries');
-
-const rows = buildIndex(tournamentIndex(), (code) => CLASSIFIED.has(code));
-const upcoming = rows.find((r) => !r.played && ENTRIES.has(r.code));
-const played = rows.find((r) => r.played && CLASSIFIED.has(r.code));
+const { classifications: [played], entries: [upcoming] } = publishedFields();
 
 /** Every `/v1/` data file the page asked for, as `dir/name`. */
 async function requested(page: import('@playwright/test').Page, url: string): Promise<string[]> {

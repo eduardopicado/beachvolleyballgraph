@@ -15,12 +15,12 @@
  */
 
 import type { Page } from '@playwright/test';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { test, expect, graph, manifest, players, results, tournamentIndex } from './fixtures.js';
-import { sliceSlug, tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
+import { test, expect, publishedFields, graph, manifest, players, results, tournamentIndex } from './fixtures.js';
+import { sliceSlug, TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { boardsFor } from '../web/src/lib/records.js';
-import type { Gender, RecordsFile, TimelineFilter, TournamentsFile } from '../shared/schema.js';
+import type { Gender, RecordsFile, TimelineFilter } from '../shared/schema.js';
 
 const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
 
@@ -80,31 +80,8 @@ test('a played tournament’s classification', async ({ page, jsErrors }) => {
   forgive(jsErrors);
 });
 
-/** Any published entry list that has a page. */
-function entryListPage(): { code: string; slug: string } | null {
-  const dir = path.join(DATA, 'entries');
-  if (!existsSync(dir)) return null;
-  const rows = Object.values(
-    (JSON.parse(readFileSync(path.join(DATA, 'tournaments.json'), 'utf8')) as TournamentsFile).tournaments,
-  ).filter((row): row is NonNullable<typeof row> => row !== null);
-  // Over every tournament, as the prerenderer does: a clash suffix depends on the whole set.
-  const slugs = tournamentSlugs(rows, (t) => ({
-    name: t[0] as string,
-    season: t[1] as number,
-    gender: t[8] as Gender,
-    code: t[4] as string,
-  }));
-  const byCode = new Map([...slugs].map(([t, slug]) => [t[4] as string, slug]));
-  for (const file of readdirSync(dir).sort()) {
-    const code = file.replace(/\.json$/, '');
-    const slug = byCode.get(code);
-    if (slug) return { code, slug };
-  }
-  return null;
-}
-
 test('an unplayed tournament’s entry list', async ({ page, jsErrors }) => {
-  const found = entryListPage();
+  const found = publishedFields().entries[0];
   test.skip(!found, 'no published entry list has a page');
   const recover = await failUntilRecovered(page, `**/v1/entries/${found!.code}.json`);
   await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);

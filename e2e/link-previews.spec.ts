@@ -14,18 +14,10 @@
  * kind is listed so the next one written without them fails here by name.
  */
 
-import { readdirSync } from 'node:fs';
-import path from 'node:path';
-import { test, expect, tournamentIndex } from './fixtures.js';
-import { buildIndex } from '../web/src/lib/tournamentIndex.js';
+import { test, expect, publishedFields } from './fixtures.js';
 import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 
-const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
-const CLASSIFIED = new Set(readdirSync(path.join(DATA, 'classifications')).map((f) => f.replace(/\.json$/, '')));
-const ENTRIES = new Set(readdirSync(path.join(DATA, 'entries')).map((f) => f.replace(/\.json$/, '')));
-const rows = buildIndex(tournamentIndex(), (code) => CLASSIFIED.has(code));
-const played = rows.find((r) => r.played && CLASSIFIED.has(r.code));
-const upcoming = rows.find((r) => !r.played && ENTRIES.has(r.code));
+const { classifications: [played], entries: [upcoming] } = publishedFields();
 
 const PAGES: [string, string | undefined][] = [
   ['home', '/'],

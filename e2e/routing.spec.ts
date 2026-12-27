@@ -14,13 +14,8 @@
  * to it afterwards, which is the half that no static check can see.
  */
 
-import { test, expect, graph, manifest, singleGenderCountry } from './fixtures.js';
-import { readFileSync, readdirSync } from 'node:fs';
-import path from 'node:path';
-import { sliceSlug, tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
-import type { Gender, TournamentsFile } from '../shared/schema.js';
-
-const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
+import { test, expect, publishedFields, graph, manifest, singleGenderCountry } from './fixtures.js';
+import { sliceSlug, TOURNAMENT_PREFIX } from '../shared/slug.js';
 
 const COUNTRY = 'BRA';
 const GENDER = 'M' as const;
@@ -231,30 +226,8 @@ test.describe('a country published for one gender only', () => {
  * unlinkable — measured archive-wide at 5 slots in 128,222 — so the first
  * played tournament with a slug is enough to find a linked pair on.
  */
-function tournamentWithClassification(): { slug: string } | null {
-  const tournaments = Object.values(
-    (JSON.parse(readFileSync(path.join(DATA, 'tournaments.json'), 'utf8')) as TournamentsFile)
-      .tournaments,
-  ).filter((row): row is NonNullable<typeof row> => row !== null);
-
-  // Built over every tournament, exactly as the prerenderer does it — see
-  // withdrawn.spec.ts and entry-links.spec.ts for why a slug computed over a
-  // subset can name an address that was never written.
-  const slugs = tournamentSlugs(tournaments, (t) => ({
-    name: t[0] as string,
-    season: t[1] as number,
-    gender: t[8] as Gender,
-    code: t[4] as string,
-  }));
-  const byCode = new Map<string, string>();
-  for (const [t, slug] of slugs) byCode.set(t[4] as string, slug);
-
-  for (const file of readdirSync(path.join(DATA, 'classifications'))) {
-    const code = /^(.+)\.json$/.exec(file)?.[1];
-    const slug = code && byCode.get(code);
-    if (slug) return { slug };
-  }
-  return null;
+function tournamentWithClassification() {
+  return publishedFields().classifications[0];
 }
 
 /**

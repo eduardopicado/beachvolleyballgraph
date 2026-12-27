@@ -11,12 +11,11 @@
  * names are both long, which is where it happened.
  */
 
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect } from './fixtures.js';
-import { tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
-import type { Gender, TournamentsFile } from '../shared/schema.js';
+import { test, expect, publishedFields } from './fixtures.js';
+import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 
 const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
 
@@ -28,27 +27,10 @@ const LONG = 26;
  * `pairOf` reads a team's two player ids, which sit at different places in a
  * classification and an entry list.
  */
-function longestPairs(dir: string, pairOf: (team: unknown[]) => [number, number]): string | null {
-  if (!existsSync(path.join(DATA, dir))) return null;
-  const tournaments = Object.values(
-    (JSON.parse(readFileSync(path.join(DATA, 'tournaments.json'), 'utf8')) as TournamentsFile).tournaments,
-  ).filter((row): row is NonNullable<typeof row> => row !== null);
-  // Over every tournament, as the prerenderer does: a slug computed over a
-  // subset can name an address that was never written.
-  const slugs = tournamentSlugs(tournaments, (t) => ({
-    name: t[0] as string,
-    season: t[1] as number,
-    gender: t[8] as Gender,
-    code: t[4] as string,
-  }));
-  const byCode = new Map<string, string>();
-  for (const [t, slug] of slugs) byCode.set(t[4] as string, slug);
-
+function longestPairs(dir: 'entries' | 'classifications', pairOf: (team: unknown[]) => [number, number]): string | null {
   let best: { slug: string; long: number } | null = null;
-  for (const file of readdirSync(path.join(DATA, dir)).sort()) {
-    const slug = byCode.get(file.replace(/\.json$/, ''));
-    if (!slug) continue;
-    const { teams, players } = JSON.parse(readFileSync(path.join(DATA, dir, file), 'utf8')) as {
+  for (const { code, slug } of publishedFields()[dir]) {
+    const { teams, players } = JSON.parse(readFileSync(path.join(DATA, dir, `${code}.json`), 'utf8')) as {
       teams: unknown[][];
       players: Record<string, string>;
     };
