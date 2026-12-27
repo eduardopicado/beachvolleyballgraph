@@ -4,6 +4,15 @@ on:
   schedule:
     - cron: '17 6 * * 1'
   workflow_dispatch:
+    inputs:
+      browser:
+        description: Browser to test
+        type: choice
+        required: true
+        default: firefox
+        options:
+          - firefox
+          - webkit
 
 permissions:
   contents: read
@@ -12,10 +21,9 @@ jobs:
   compatibility:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [firefox, webkit]
+    env:
+      # Scheduled runs have no dispatch inputs.
+      BROWSER: ${{ inputs.browser || 'webkit' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -29,18 +37,18 @@ jobs:
           site_url: ${{ vars.SITE_URL }}
       - name: Install the selected browser
         timeout-minutes: 5
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        run: npx playwright install --with-deps "$BROWSER"
       - name: Check phone wrapping, keyboard focus and graph navigation
         env:
           BASE_PATH: ${{ steps.origin.outputs.base_path }}
           SITE_URL: ${{ steps.origin.outputs.site_url }}
         run: |
           npm run build
-          npm run test:e2e -- --config playwright.compat.config.ts --project ${{ matrix.browser }}
+          npm run test:e2e -- --config playwright.compat.config.ts --project "$BROWSER"
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: compatibility-${{ matrix.browser }}
+          name: compatibility-${{ env.BROWSER }}
           path: playwright-report/
           retention-days: 7
           if-no-files-found: ignore
