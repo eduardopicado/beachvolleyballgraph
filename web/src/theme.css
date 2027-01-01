@@ -203,6 +203,17 @@ body {
 }
 
 /*
+ * A country's table in that copy, five columns of it, scrolls inside itself as
+ * the app's does. It made the whole page wider than a phone, on 195 of the 264
+ * at 390 px, and not only to a reader left with the copy: hidden, it still
+ * has its width. A page that arrives wider than the one before it is a window
+ * that changed size, and the browser drops the fade between the two for that.
+ */
+.prerendered .wide {
+  overflow-x: auto;
+}
+
+/*
  * Touch. A finger needs about 44px to land on a control, and almost nothing
  * here gave it: the draw switch was 28px tall, the card's close button 30px,
  * a player's name in a classification 22px. Measured on a phone, 56 of the 60

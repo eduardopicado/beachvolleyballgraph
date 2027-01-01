@@ -168,6 +168,18 @@ test.describe('the static copy', () => {
       await expect(copy(page)).toBeVisible();
       await expect(copy(page).getByRole('heading', { level: 1 })).toBeVisible();
     });
+
+    test('scrolls a country’s table, not the page, on a phone', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto(`./${sliceSlug(country.name, 'W')}/`);
+      const beyond = (at: Locator) => at.evaluate((el) => el.scrollWidth - el.clientWidth);
+      const box = copy(page).locator('div:has(> table)');
+      expect(await beyond(box)).toBeGreaterThan(0);
+      expect(await beyond(page.locator('html'))).toBe(0);
+      // All of it within reach: the last column comes into view.
+      await box.evaluate((el) => el.scrollTo(el.scrollWidth, 0));
+      await expect(copy(page).getByRole('columnheader', { name: 'Most frequent partner' })).toBeInViewport({ ratio: 1 });
+    });
   });
 });
 
@@ -256,6 +268,24 @@ test.describe('fades', () => {
     await page.goto('./');
     await expect(page.getByRole('heading', { level: 1, name: 'Brazil men' })).toBeVisible();
     expect(await fadedOf(page)).toEqual([]);
+  });
+
+  test('into a country on a phone, whose static copy is no wider than the screen', async ({ browser, baseURL }) => {
+    // Its table made the page wider than the one being left, which to a phone
+    // is a window that changed size, and the browser drops the fade for that.
+    const phone = await browser.newContext({ baseURL: baseURL!, viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true });
+    const page = await phone.newPage();
+    await page.addInitScript(recordArrival);
+    const dropped: string[] = [];
+    page.on('pageerror', (e) => dropped.push(e.message));
+    await page.goto('./records/');
+    await expect(page.locator('#root > main')).toBeAttached();
+    await page.evaluate((href) => location.assign(href), `../${sliceSlug(country.name, 'W')}/`);
+    await page.waitForURL(`**/${sliceSlug(country.name, 'W')}/`);
+    expect(await arrivedFading(page)).toBe(true);
+    await expect(page.locator('#root > :not(.site-bar, .prerendered)')).toBeAttached();
+    expect(dropped).toEqual([]);
+    await phone.close();
   });
 
   test('between pages, asked for inline in every document', async ({ request }) => {
