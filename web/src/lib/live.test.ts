@@ -133,8 +133,9 @@ describe('parseLive, on a match’s own figures', () => {
     ['a set missing', 'DurationSet1="1140" DurationSet2=""', null],
     ['a set more than were played', 'DurationSet1="1140" DurationSet2="1020" DurationSet3="900"', null],
     ['none at all', '', null],
-    ['a set of an hour', 'DurationSet1="3600" DurationSet2="1200"', 80],
-    ['a set over an hour', 'DurationSet1="3601" DurationSet2="1200"', null],
+    ['play stopped for two hours', 'DurationSet1="8160" DurationSet2="1080"', 154],
+    ['five hours', 'DurationSet1="9000" DurationSet2="9000"', 300],
+    ['over five hours', 'DurationSet1="9000" DurationSet2="9001"', null],
     ['a set of a minute', 'DurationSet1="60" DurationSet2="1200"', 21],
     ['a set under a minute', 'DurationSet1="59" DurationSet2="1200"', null],
   ])('a match’s length, with %s', (_, lengths, minutes) => {

@@ -72,7 +72,7 @@ export interface LiveMatch {
   status: number;
   /** Each team's seed in the draw this match is part of; null where VIS has none. */
   seeds: [number | null, number | null];
-  /** How long the match took, or null where play was stopped or VIS has no length for a set; see `minutesOf`. */
+  /** How long the match took, stops included, or null where VIS does not say or cannot be right; see `minutesOf`. */
   minutes: number | null;
   referees: LiveReferee[];
 }
@@ -199,28 +199,31 @@ function team(row: Record<string, string>, side: 'A' | 'B'): LiveTeam | null {
   return { players: [p1, p2], federation: row[`Team${side}FederationCode`] ?? '', visName: row[`Team${side}Name`] ?? '' };
 }
 
-/** A set's length when nothing stopped it, in seconds: a minute to an hour. */
-const SET_LENGTH = [60, 3600] as const;
+/** The shortest a set can have taken, and the longest a match can, in seconds: a minute and five hours. */
+const SHORTEST_SET = 60;
+const LONGEST_MATCH = 5 * 3600;
 
 /**
- * A match's length in minutes, from its sets', or null unless every set played
- * has one between a minute and an hour: 73,969 of the 74,623 matches played
- * since 2005. Of the rest, 371 have a set with no length, 215 are walkovers
- * with no set, and 5 have a set of under a minute.
+ * A match's length in minutes, from its sets', by VIS's clock. That clock runs
+ * on while play is stopped: the third set of Cruz/Brasher v Xue/Xia at Paris
+ * 2024 is 80 minutes in VIS, and 13 of play in FIVB's own report of the match.
  *
- * The other 57 have a set of over an hour, and most look real: VIS's clock runs
- * on while play is stopped. On 39 of them another court at the venue stopped
- * the same day, as at Sveti Vlas in 2026: two matches begun at 17:10 have
- * second sets of 125 and 122 minutes. But how much of that was play VIS does
- * not say, and a few are slips: 482, 6 and 3 minutes for 12-21 21-15 15-8
- * (Doha, under 18, 2025).
+ * Null unless every set played has a length, of a minute or more, and together
+ * they come to five hours or less: 74,019 of the 74,623 matches played since
+ * 2005. Of the rest, 377 have a set with no length, 215 are walkovers with no
+ * set, and 5 have a set of under a minute.
+ *
+ * The other 7 are over five hours, where the longest stop that looks real
+ * makes 249 minutes (St. Petersburg 2015, a second court stopped too). Five of
+ * them are a length written ten times over: 150 and 184 minutes for 21-12
+ * 21-17 (Xiamen 2026), with no other court stopped that day.
  * Counted on 1 January 2027.
  */
 function minutesOf(row: Record<string, string>, played: number): number | null {
   const lengths = [1, 2, 3].map((i) => int(row[`DurationSet${i}`]) ?? 0).filter((s) => s > 0);
-  const [least, most] = SET_LENGTH;
-  if (played === 0 || lengths.length !== played || lengths.some((s) => s < least || s > most)) return null;
-  return Math.round(lengths.reduce((a, b) => a + b, 0) / 60);
+  const total = lengths.reduce((a, b) => a + b, 0);
+  if (played === 0 || lengths.length !== played || Math.min(...lengths) < SHORTEST_SET || total > LONGEST_MATCH) return null;
+  return Math.round(total / 60);
 }
 
 /**
