@@ -39,7 +39,7 @@ reach me directly if it ever causes you trouble:
 beachvolleyballgraph/1.0 (+https://beachvolleyball.com.br/about/; beachgraph@picado.com.br)
 ```
 
-I have four questions, one offer and one request for permission, and I have
+I have five questions, one offer and one request for permission, and I have
 tried to keep all of them small.
 
 **1. May I have an application identifier?** The documentation asks that every
@@ -286,6 +286,14 @@ has 80 minutes for its third set, while your own match report gives 13 of
 playing time. Is that the right reading of `DurationSet1` to `DurationSet3`,
 and is the playing time held anywhere I could read it?
 
+At the Olympics of Tokyo and Paris, every player's attacks are counted twice
+over. In match `439326` Kristen Cruz has `SpikeTotal` 42, where your match
+report gives 25: 14 points, 3 errors and 8 others. `SpikeContinue` holds all 25
+there and not the 8, and the total then adds the points and the errors to it
+again. It is the same for every player of all four draws, and of no other event
+I can find. Separately, 23 matches elsewhere have statistics for only their
+first points, and I can send the list.
+
 Two small things in the tournament records themselves. Eight events carry the
 literal string `01` where a country code belongs, in both `CountryCode` and
 `CountryName`: `MU212008` and `WU212008` (Brighton), `MU212009` and `WU212009`
@@ -366,7 +374,15 @@ withdrawn team, so the text is evidently there. Access to those would let an
 entry list say when a team pulled out and why, in your words rather than my
 paraphrase of a number.
 
-**6. May I show your photographs?** This one is a permission request rather
+**6. Where are the newer match reports?** `BeachMatch.NoDocumentReport` leads to
+your own PDF of a match, and they are excellent: playing time by set, and at the
+Olympics the weather and the crowd. I link to them from the match on my
+site. I find them on 2,593 matches, from 2019, 2021, 2022 and the Paris Olympics,
+and on none since August 2024. Are reports still made, and is there somewhere
+else I should look for them? If they are only waiting to be attached, I would be
+very glad to see them come back.
+
+**7. May I show your photographs?** This one is a permission request rather
 than a question about the data.
 
 `GetImageList`, filtered by `NoTournament`, returns the tournament photography
@@ -392,6 +408,14 @@ I will do it your way or leave them out; I would rather ask than assume that
 The same records carry `NoPerson`, `TeamCode` and `NoMatch`, so the answer
 would also decide whether a player's page can show a photograph of them
 playing. I am asking about the whole set once rather than coming back per use.
+
+The same question for the match galleries on volleyballworld.com. VIS holds no
+photograph of either Tokyo or Paris, while your page for the Paris quarterfinal
+above has a gallery of its own:
+https://www.volleyballworld.com/beachvolleyball/competitions/beach-volleyball-olympic-games/matches/439326
+May I show those as well, each on its own match and credited as you wish? That
+site does not let programs read it, and I have not tried to get round that, so if
+the answer is yes I would also need to know where a match's pictures are listed.
 
 I have not sent anyone an unsolicited bug report and I do not intend to start.
 But if a list would be useful to whoever looks after VIS, I would be glad to
@@ -556,11 +580,14 @@ first name), §23 (the gender letter in a tournament code), §24 (team rows
 crediting one sister for the other's results), §25 (the `01` country codes
 and Ostende's reversed dates), §28 (Talita Antunes's results under a
 number with no record), §29 (cleanup notes in `TeamName`, and the one on
-the record holding Saaga Malosa's result) and §30 (the same team entered twice,
-identically, on the Dubai 2027 lists). That is the whole reporting list at the end of
+the record holding Saaga Malosa's result), §30 (the same team entered twice,
+identically, on the Dubai 2027 lists), §31 (match lengths ten times too long)
+and §32 (attacks counted twice at the Olympics). That is the whole reporting list at the end of
 that document. If a new one is found, add it here too.
 
-**Request 6 is not on that list and never will be**, because it is not a
-defect: the photographs are FIVB's to license and the ask is for permission.
-It sits last deliberately — everything above it costs them nothing and offers
+**Requests 6 and 7 are not on that list and never will be.** Neither is a
+defect. The reports are a question, and the link to them goes live with #307:
+check that it has before sending, because the mail says it is there. The
+photographs are FIVB's to license and the ask is for permission.
+That one sits last deliberately — everything above it costs them nothing and offers
 them something, which is the wrong footing to spoil by leading with a favour.

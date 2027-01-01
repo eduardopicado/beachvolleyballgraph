@@ -2155,6 +2155,47 @@ that another court confirms. Reported in the email.
 
 ---
 
+## 32. An Olympics' attacks are counted twice
+
+**What.** `GetBeachStatisticList` gives each player's attacks as `SpikeTotal`,
+the sum of `SpikePoint`, `SpikeFault` and `SpikeContinue`: a point, an error, or
+the rally went on. At the Olympics the third is filed with every attack in it,
+so the sum counts the first two twice. Cruz in the Paris quarterfinal 439326:
+
+| | Points | Errors | Went on | Total |
+|---|---|---|---|---|
+| VIS | 14 | 3 | 25 | 42 |
+| FIVB's own match report | 14 | 3 | 8 | 25 |
+
+Left alone it turns her 56% into 33%.
+
+**How widespread.** All 212 matches with statistics in the four draws of Tokyo
+and Paris, for every player, and no other of the 213 events that have any
+(1 January 2027). Against the printed reports of 34 matches, 2019 to 2024, the
+corrected figures give every player's points and attacks exactly in 32, and
+differ by one point for one player in the other two.
+
+**What else is missing, and looks like a zero.**
+
+- **Digs.** 2,516 matches up to 2022, all there are but Tokyo's, and 89 since have
+  none for any player.
+- **Errors.** Tokyo has none in attack; neither Olympics has any in reception.
+- **Most of the match.** 23 matches account for under two thirds of the points
+  played, the least of them for one attack in 78 points. A 24th, 334430 (Warsaw
+  2021), has its serves and no kill.
+
+The 23: 202767, 216933, 217366, 217370, 218345, 218393, 273540, 273588, 274523,
+274533, 321368, 345197, 359370, 372361, 372372, 378498, 462394, 493520, 505394,
+525683, 525684, 525725, 543651.
+
+**Handled in.** `web/src/lib/matchStats.ts` takes the third figure as the total
+where it is at least the other two together for every player of an event, and
+shows nothing for a match under two thirds. `MatchDetails.tsx` leaves the digs
+out where there are none and names only the errors there are. Reported in the
+email.
+
+---
+
 ## Reporting these upstream
 
 Most of the above is ours to work around. These are the ones worth raising with
@@ -2265,12 +2306,15 @@ FIVB if a channel opens up (see the contact address in `shared/site.ts`):
   in the section), 209 such rows on 122 tournaments across the archive. The
   fix FIVB already uses elsewhere would do it: `Status` 1 on one row of each.
 
-Everything in this list is worked around already. Raising them is about the
-archive being better for everyone reading it, not about unblocking this site.
-
 - **§31**, six match lengths ten times too long, ids in the section, and one
   with sets of 482, 6 and 3 minutes. With a question: whether the clock runs on
   through a stop, and whether playing time is held anywhere.
+
+- **§32**, every attack at the Tokyo and Paris Olympics counted twice in
+  `SpikeTotal`, and 23 matches with statistics for only their first points.
+
+Everything in this list is worked around already. Raising them is about the
+archive being better for everyone reading it, not about unblocking this site.
 
 **The draft introduction email now covers all of them.** `docs/fivb-email.md`
 (task #12) carries every entry on this list in its "would a list of data issues
