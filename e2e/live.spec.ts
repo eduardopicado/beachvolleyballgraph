@@ -16,6 +16,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, publishedFields, VIS_HOST } from './fixtures.js';
 import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { placeOf, toZone, venueZone } from '../web/src/lib/venueTime.js';
+import { allAnswered } from './allAnswered.js';
 
 const RECORDING = readFileSync(path.resolve(import.meta.dirname, '../web/src/lib/live.fixture.xml'), 'utf8');
 
@@ -141,6 +142,7 @@ test.describe('live scores', () => {
 
   test('ask again every minute, and add the pool rankings from the second answer on', async ({ page }) => {
     await page.clock.install({ time: midday(found!.opens) });
+    const answered = await allAnswered(page);
     const asked = await serve(page, RECORDING);
     await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
     await expect(page.locator('.live-matches .match').first()).toBeVisible();
@@ -148,6 +150,7 @@ test.describe('live scores', () => {
     await expect.poll(() => asked.length).toBe(2);
     expect(asked[0]).not.toContain('GetBeachRoundRanking');
     expect(asked[1]!.match(/GetBeachRoundRanking/g)).toHaveLength(8);
+    await answered();
     await page.clock.runFor(60_000);
     await expect.poll(() => asked.length).toBe(3);
     expect(asked[2]).toContain('GetBeachRoundRanking');
