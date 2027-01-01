@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, publishedFields, VIS_HOST } from './fixtures.js';
+import { test, expect, publishedFields, visRequest, VIS_HOST } from './fixtures.js';
 import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { FIRST_MATCH_SEASON, parseLive } from '../web/src/lib/live.js';
 import type { ClassificationFile } from '../shared/schema.js';
@@ -33,7 +33,7 @@ const KNOCKOUT = ['R18', 'R12', 'QF', 'SF', 'F3', 'F1'];
 async function serve(page: Page, body: string) {
   const asked: string[] = [];
   await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) => {
-    asked.push(decodeURIComponent(new URL(route.request().url()).searchParams.get('Request') ?? ''));
+    asked.push(visRequest(route));
     return route.fulfill({ status: 200, contentType: 'application/xml', body });
   });
   return asked;
@@ -110,7 +110,7 @@ test.describe('a finished event’s matches', () => {
           release = resolve;
         });
         await page.route(`**://${VIS_HOST}/Vis2009/**`, async (route) => {
-          const request = new URL(route.request().url()).searchParams.get('Request')!;
+          const request = visRequest(route);
           if (request.includes('GetBeachRoundRanking')) {
             attempts++;
             if (attempts <= 5) return route.fulfill({ status: 503, body: '' });
@@ -156,6 +156,28 @@ test.describe('a finished event’s matches', () => {
       });
     });
   }
+
+  test('show a pool FIVB will not rank as its matches, with nothing to try again', async ({ page }) => {
+    // As VIS answers for every pool of seven draws, Olsztyn 2017 among them.
+    const refused = RECORDING.replace(
+      /<BeachRoundRanking\b[^>]*>[\s\S]*?<\/BeachRoundRanking>/g,
+      '<InternalServerError>NotARankingRound</InternalServerError>',
+    );
+    expect(refused.match(/NotARankingRound/g), 'the recording changed shape: no rankings to refuse').toHaveLength(6);
+    await page.clock.install();
+    const asked = await serve(page, refused);
+    await page.goto(`./${TOURNAMENT_PREFIX}/${hamburg}/`);
+    const results = page.locator('.live-matches.results');
+    await results.getByRole('button', { name: 'Pools', exact: true }).click();
+    await expect(results.locator('.pool')).toHaveCount(6);
+    await expect.poll(() => asked.length).toBe(2);
+    await page.clock.runFor(5 * 60_000);
+    await page.waitForTimeout(1_000);
+    expect(asked).toHaveLength(2);
+    await expect(results.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await expect(results.locator('.pool table')).toHaveCount(0);
+    await expect(results.locator('.pool .match')).toHaveCount(recorded.filter((m) => m.round.startsWith('P')).length);
+  });
 
   test('ask once, and never again, even for a match VIS never marked over', async ({ page }) => {
     await page.clock.install();

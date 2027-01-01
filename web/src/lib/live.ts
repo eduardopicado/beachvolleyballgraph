@@ -122,7 +122,18 @@ export function liveRequest(tournament: string, poolRounds: readonly string[] = 
   );
 }
 
-export const liveUrl = (request: string) => `${VIS_URL}?Request=${encodeURIComponent(request)}`;
+/**
+ * Sent as a form, not in the address. VIS answers 404 to an address past
+ * about 2,048 characters, and a World Championship's twelve pools make one of
+ * 2,193 to 2,231: 20 draws, 2007 to 2025, whose pool tables never loaded, and
+ * whose scores would have stopped refreshing while being played. Eight pools,
+ * the most of any other event, came to 1,703 (1,528 events, 1 January 2027).
+ * A form is also a request the browser sends without asking VIS first.
+ */
+export const livePost = (request: string): RequestInit => ({
+  method: 'POST',
+  body: new URLSearchParams({ Request: request }),
+});
 
 const ENTITY: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
@@ -164,7 +175,10 @@ function team(row: Record<string, string>, side: 'A' | 'B'): LiveTeam | null {
 /**
  * One answer to `liveRequest`, parsed. The pool rankings come back in the
  * order they were asked for and carry no round number of their own, so
- * `poolRounds` must be the list the request was built with.
+ * `poolRounds` must be the list the request was built with. A pool VIS will
+ * not rank is answered in its place, with an `InternalServerError` or an empty
+ * ranking, and has to be counted there or the next pool's table is filed
+ * under it.
  */
 export function parseLive(xml: string, poolRounds: readonly string[] = []): LiveData {
   const rounds = elements(xml, 'BeachRound').map((r) => ({
@@ -194,11 +208,11 @@ export function parseLive(xml: string, poolRounds: readonly string[] = []): Live
     };
   });
   const pools: Record<string, PoolLine[]> = {};
-  const blocks = [...xml.matchAll(/<BeachRoundRanking\b[^>]*>([\s\S]*?)<\/BeachRoundRanking>/g)];
+  const blocks = [...xml.matchAll(/<(BeachRoundRanking|InternalServerError)\b[^>]*?(?:\/>|>([\s\S]*?)<\/\1>)/g)];
   blocks.forEach((block, i) => {
     const no = poolRounds[i];
     if (!no) return;
-    pools[no] = elements(block[1]!, 'BeachRoundRankingEntry').map((e) => {
+    pools[no] = elements(block[2] ?? '', 'BeachRoundRankingEntry').map((e) => {
       const rank = int(e.Rank);
       return { rank: rank !== null && rank > 0 ? rank : null, visName: e.TeamName ?? '', won: int(e.MatchesWon) ?? 0, lost: int(e.MatchesLost) ?? 0 };
     });

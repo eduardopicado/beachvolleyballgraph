@@ -27,7 +27,7 @@
 import { useEffect } from 'react';
 import { withDeadline } from './request';
 import { useStateFor } from './useStateFor';
-import { liveRequest, liveUrl, parseLive, stageOf, type LiveData } from './live';
+import { livePost, liveRequest, parseLive, stageOf, VIS_URL, type LiveData } from './live';
 import { ASKING, keepAsking, nextPoll, startPoll, type Poll, type PollEvent } from './livePoll';
 
 export type LiveState =
@@ -46,6 +46,14 @@ export type LiveState =
 
 export const REFRESH_MS = 60_000;
 
+/**
+ * What VIS answers for one pool. An `InternalServerError` here is that pool's
+ * alone: `NotARankingRound`, every pool of seven draws from 2017 to 2019
+ * (1,528 events asked, 1 January 2027). The rounds and matches beside it are
+ * good, and refusing the whole answer over it left the scores frozen.
+ */
+const POOL_ANSWERS = ['BeachRoundRanking', 'InternalServerError'];
+
 const poolsOf = (data: LiveData | null) =>
   data ? data.rounds.filter((r) => stageOf(r) === 'pools').map((r) => r.no) : [];
 
@@ -54,7 +62,7 @@ function ask(no: string, pools: string[], owner: AbortSignal): Promise<LiveData>
 }
 
 async function readScores(no: string, pools: string[], signal: AbortSignal): Promise<LiveData> {
-  const response = await fetch(liveUrl(liveRequest(no, pools)), { signal, cache: 'no-store' });
+  const response = await fetch(VIS_URL, { ...livePost(liveRequest(no, pools)), signal, cache: 'no-store' });
   if (!response.ok) throw new Error(`VIS answered ${response.status}`);
   // VIS can return a fault with HTTP 200. The attribute reader in parseLive
   // also works on fragments, so validate the complete batch here first.
@@ -67,7 +75,7 @@ async function readScores(no: string, pools: string[], signal: AbortSignal): Pro
     rounds?.tagName !== 'BeachRounds' ||
     matches?.tagName !== 'BeachMatches' ||
     rankings.length < pools.length ||
-    rankings.some((block) => block.tagName !== 'BeachRoundRanking') ||
+    rankings.some((block) => !POOL_ANSWERS.includes(block.tagName)) ||
     doc.querySelector('parsererror, Error, BadParameter, ParameterMissing, faultstring')
   ) {
     throw new Error('Invalid VIS score response');

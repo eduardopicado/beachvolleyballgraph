@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, publishedFields, VIS_HOST } from './fixtures.js';
+import { test, expect, publishedFields, visRequest, VIS_HOST } from './fixtures.js';
 import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { placeOf, toZone, venueZone } from '../web/src/lib/venueTime.js';
 
@@ -49,7 +49,7 @@ const midday = (d: Date) => new Date(d.getTime() + 12 * 3_600_000);
 async function serve(page: Page, body: string | (() => string)) {
   const asked: string[] = [];
   await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) => {
-    asked.push(decodeURIComponent(new URL(route.request().url()).searchParams.get('Request') ?? ''));
+    asked.push(visRequest(route));
     return route.fulfill({ status: 200, contentType: 'application/xml', body: typeof body === 'string' ? body : body() });
   });
   return asked;
@@ -162,7 +162,7 @@ test.describe('live scores', () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route(`**://${VIS_HOST}/Vis2009/**`, async (route) => {
-      const request = decodeURIComponent(new URL(route.request().url()).searchParams.get('Request') ?? '');
+      const request = visRequest(route);
       if (request.includes('GetBeachRoundRanking')) await held;
       return route.fulfill({ status: 200, contentType: 'application/xml', body: request.includes('GetBeachRoundRanking') ? RECORDING : first });
     });

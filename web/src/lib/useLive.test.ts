@@ -181,6 +181,43 @@ describe('an event being played', () => {
   });
 });
 
+/**
+ * VIS as it answers a draw of `pools` pools being played: one more point each
+ * time it is asked, 404 to an address past 2,048 characters, and for each pool
+ * asked about, `ranking`.
+ */
+function visWith(pools: number, ranking: string) {
+  const rounds = Array.from({ length: pools }, (_, i) => `<BeachRound No="${330_001 + i}" Code="P${String.fromCharCode(65 + i)}" Name="Pool" Phase="4" />`).join('');
+  let point = 0;
+  return async (url: string, init?: RequestInit) => {
+    if (url.length > 2048) return { ok: false, status: 404, text: async () => '' };
+    const asked = new URLSearchParams(init?.body as URLSearchParams).get('Request')!.match(/GetBeachRoundRanking/g)?.length ?? 0;
+    const match = `<BeachMatch NoInTournament="1" NoRound="330001" PointsTeamASet1="${++point}" PointsTeamBSet1="0" Status="3" />`;
+    const text = `<Responses><BeachRounds>${rounds}</BeachRounds><BeachMatches>${match}</BeachMatches>${ranking.repeat(asked)}</Responses>`;
+    return { ok: true, status: 200, text: async () => text };
+  };
+}
+
+describe('a draw with pools being played', () => {
+  const RANKED = '<BeachRoundRanking><BeachRoundRankingEntry Rank="1" TeamName="A"/></BeachRoundRanking>';
+
+  it.each([
+    ['twelve pools, a World Championship', 12, RANKED, 1],
+    ['pools VIS will not rank', 8, '<InternalServerError>NotARankingRound</InternalServerError>', 0],
+  ])('keeps its scores moving with %s', async (_, count, ranking, lines) => {
+    vi.stubGlobal('fetch', vi.fn(visWith(count, ranking)));
+    await open(false);
+    await wait(REFRESH_MS);
+    await wait(REFRESH_MS);
+    // Two asks to open, for the pools' numbers and then their rankings, and
+    // one a minute: the point of the fourth.
+    const last = seen.at(-1)!;
+    expect(last).toMatchObject({ status: 'ready', stale: false, data: { matches: [{ sets: [[4, 0]] }] } });
+    const pools = last.status === 'ready' ? Object.values(last.data.pools) : [];
+    expect(pools.map((p) => p.length)).toEqual(Array(count).fill(lines));
+  });
+});
+
 const EMPTY = '<Responses><BeachRounds/><BeachMatches NbItems="0"/></Responses>';
 
 describe('VIS responses over HTTP 200', () => {
@@ -202,8 +239,12 @@ describe('VIS responses over HTTP 200', () => {
     expect(seen.at(-1)).toMatchObject({ status: 'ready', stale: false, data: { matches: [{ status: 15 }] } });
   });
 
-  it('retries an initial VIS fault even on a finished event', async () => {
-    replies = ['<Responses><Error>Unavailable</Error></Responses>', OVER];
+  it.each([
+    ['a VIS fault', '<Responses><Error>Unavailable</Error></Responses>'],
+    // Only a pool may be refused: this one is the match list.
+    ['its matches refused', '<Responses><BeachRounds/><InternalServerError>Timeout</InternalServerError></Responses>'],
+  ])('retries a first answer with %s, even on a finished event', async (_, body) => {
+    replies = [body, OVER];
     await open(true);
     expect(seen.at(-1)?.status).toBe('failed');
     await wait(REFRESH_MS);

@@ -80,6 +80,15 @@ describe('parseLive, on what VIS writes around the values', () => {
     expect(parseLive(xml, []).pools).toEqual({});
     expect(parseLive(xml, ['5']).pools['5']).toEqual([{ rank: 1, visName: 'X', won: 1, lost: 0 }]);
   });
+
+  it.each([
+    ['refuses to rank', '<InternalServerError>NotARankingRound</InternalServerError>'],
+    ['has no ranking of', '<BeachRoundRanking />'],
+  ])('leaves a pool VIS %s empty, and the next one’s table its own', (_, none) => {
+    const ranked = (name: string) => `<BeachRoundRanking Version="1"><BeachRoundRankingEntry Rank="1" TeamName="${name}" MatchesWon="2" MatchesLost="0"/></BeachRoundRanking>`;
+    const { pools } = parseLive(ranked('X') + none + ranked('Z'), ['5', '6', '7']);
+    expect(Object.entries(pools).map(([no, lines]) => [no, lines.map((l) => l.visName)])).toEqual([['5', ['X']], ['6', []], ['7', ['Z']]]);
+  });
 });
 
 describe('stateOf, on every value BeachMatchStatus documents', () => {
