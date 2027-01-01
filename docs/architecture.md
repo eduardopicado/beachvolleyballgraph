@@ -60,7 +60,9 @@ while the tab is visible and a match is still to be decided (`web/src/lib/live.t
 `useLive.ts`; when it asks is `livePoll.ts`). While VIS is asked, the scores' heading holds their place; the
 entry list becomes the last of their tabs. Nothing
 it fetches is stored or published; if VIS does not answer, the page is what it
-was before, the entry list. The tests never reach
+was before, the entry list. The request is posted as a form, because VIS
+answers 404 to an address as long as twelve pools make it; and a pool VIS will
+not rank is shown as its matches alone, and holds up nothing else. The tests never reach
 VIS: `e2e/fixtures.ts` stubs it, and the live tests serve a recorded answer.
 
 A finished event's page asks the same question until VIS answers once — a

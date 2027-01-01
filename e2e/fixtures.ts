@@ -30,7 +30,7 @@
  *    status alone cannot see it.
  */
 
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Route } from '@playwright/test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { buildIndex, type IndexRow } from '../web/src/lib/tournamentIndex.js';
@@ -176,6 +176,9 @@ const STUB_PNG = Buffer.from(
 
 /** VIS, which a page of an event being played asks for live scores — stubbed, see below. */
 export const VIS_HOST = 'www.fivb.org';
+
+/** What a page asked VIS: the `<Requests>` it posted (web/src/lib/live.ts). */
+export const visRequest = (route: Route) => new URLSearchParams(route.request().postData() ?? '').get('Request') ?? '';
 
 export const test = base.extend<{ jsErrors: string[] }>({
   jsErrors: [
