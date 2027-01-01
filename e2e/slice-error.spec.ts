@@ -105,10 +105,12 @@ test('the next country loads as loading, not as the last one’s failure', async
   await page.locator('.controls select').selectOption(third.code);
   // Held at the network: the third country is loading for as long as this
   // test likes, and nothing has failed for it.
-  await expect(page.locator('main.is-loading')).toBeVisible();
+  await expect(page.locator('main .slice-content.is-loading')).toBeVisible();
+  await expect(page.locator('main .controls select')).toBeEnabled();
+  await expect(page.locator('main .is-loading .controls')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
   release();
-  await expect(page.locator('main.is-loading')).toHaveCount(0);
+  await expect(page.locator('main .slice-content.is-loading')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${third.name} ${DRAW}`);
   forgive(jsErrors);
 });

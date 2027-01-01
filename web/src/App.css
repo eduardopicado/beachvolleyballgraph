@@ -44,12 +44,18 @@
 .app main {
   display: flex;
   flex-direction: column;
+  gap: inherit;
+}
+
+.app .slice-content {
+  display: flex;
+  flex-direction: column;
   gap: 22px;
   transition: opacity 0.18s ease;
 }
 
 /* Hold the previous render while refetching — no skeleton, no layout jump. */
-.app main.is-loading {
+.app .slice-content.is-loading {
   opacity: 0.55;
 }
 
