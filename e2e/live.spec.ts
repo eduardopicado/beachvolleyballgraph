@@ -37,7 +37,7 @@ function subject(placed = true): Subject | null {
     if (!row.start || !row.end || !row.entries.teams.length) continue;
     const zone = venueZone(row.country, row.name);
     if ((zone !== null) !== placed) continue;
-    return { slug: row.slug, opens: row.start, ends: row.end, zone, place: placeOf(row.name) };
+    return { slug: row.slug, opens: row.start, ends: row.end, zone, place: placeOf(row.name) ?? row.name };
   }
   return null;
 }
