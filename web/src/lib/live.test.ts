@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { byClock, currentDay, liveRequest, matchName, parseLive, setsWon, stageOf, stateOf, unfinished, type LiveMatch } from './live';
+import { byClock, currentDay, liveRequest, matchName, parseLive, reportUrl, setsWon, stageOf, stateOf, unfinished, type LiveMatch } from './live';
 
 /**
  * A real answer from VIS: Beach Elite Itapema 2026, women (tournament 9583),
@@ -11,7 +11,7 @@ const FIXTURE = readFileSync(new URL('./live.fixture.xml', import.meta.url), 'ut
 const POOLS = ['349620', '349621', '349622', '349623', '349624', '349625', '349626', '349627'];
 
 /** What a match carries that ordering and days have no use for. */
-const NOTHING_MORE: Pick<LiveMatch, 'no' | 'seeds' | 'minutes' | 'referees'> = { no: '', seeds: [null, null], minutes: null, referees: [] };
+const NOTHING_MORE: Pick<LiveMatch, 'no' | 'seeds' | 'minutes' | 'referees' | 'report'> = { no: '', seeds: [null, null], minutes: null, referees: [], report: null };
 
 describe('liveRequest', () => {
   it('asks for the rounds, every match and each pool, in one request', () => {
@@ -110,7 +110,15 @@ describe('parseLive, on a match’s own figures', () => {
 
   it('has nothing where VIS says nothing, as in an answer without the fields', () => {
     const match = parseLive(FIXTURE).matches[0]!;
-    expect([match.seeds, match.minutes, match.referees]).toEqual([[null, null], null, []]);
+    expect([match.seeds, match.minutes, match.referees, match.report]).toEqual([[null, null], null, [], null]);
+  });
+
+  it('has FIVB’s report where VIS has a number for one, and not for none or a zero', () => {
+    expect(one('NoDocumentReport="256692321"').report).toBe(256692321);
+    expect(one('NoDocumentReport=""').report).toBeNull();
+    expect(one('NoDocumentReport="0"').report).toBeNull();
+    expect(reportUrl(256692321)).toBe('https://www.fivb.org/Vis2009/GetDocument.asmx?No=256692321');
+    expect(liveRequest('7642')).toContain('NoDocumentReport');
   });
 
   /** One match, its round in `phase`, with `fields` besides. */

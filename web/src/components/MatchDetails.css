@@ -198,3 +198,18 @@
   text-transform: uppercase;
   color: var(--text-muted);
 }
+
+.match-details .report {
+  align-self: flex-start;
+}
+
+@media (pointer: coarse) {
+  /* A control and not a line of text: see theme.css for the floor. */
+  .match-details .report {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    /* The room is the finger's, not the eye's. */
+    margin-block: -10px -8px;
+  }
+}

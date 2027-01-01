@@ -75,6 +75,8 @@ export interface LiveMatch {
   /** How long the match took, stops included, or null where VIS does not say or cannot be right; see `minutesOf`. */
   minutes: number | null;
   referees: LiveReferee[];
+  /** VIS's number for FIVB's report on the match, where it has one; see `reportUrl`. */
+  report: number | null;
 }
 
 /** One team's line in a pool's ranking. */
@@ -126,6 +128,7 @@ const MATCH_FIELDS = [
   'Referee1FederationCode',
   'Referee2Name',
   'Referee2FederationCode',
+  'NoDocumentReport',
 ].join(' ');
 
 /** `value` as it goes into a request's attribute. */
@@ -270,6 +273,7 @@ export function parseLive(xml: string, poolRounds: readonly string[] = []): Live
         const name = m[`Referee${i}Name`]?.trim();
         return name ? [{ name, federation: m[`Referee${i}FederationCode`] ?? '' }] : [];
       }),
+      report: int(m.NoDocumentReport) || null,
     };
   });
   const pools: Record<string, PoolLine[]> = {};
@@ -290,6 +294,14 @@ export function shortNames(t: LiveTeam): [string, string] {
   const [first, second] = t.visName.split('/').map((name) => name.trim());
   return [first || `Player ${t.players[0]}`, second || `Player ${t.players[1]}`];
 }
+
+/**
+ * FIVB's own report on a match, a PDF: each set's playing time, which VIS's
+ * lengths are not (`minutesOf`), and at the Olympics the weather and the
+ * crowd. This address, and not the one it sends a browser on to, which is
+ * signed and stops working after five minutes.
+ */
+export const reportUrl = (document: number) => `https://www.fivb.org/Vis2009/GetDocument.asmx?No=${document}`;
 
 /** A match by its teams, "Thamela/Victoria v Nijeboer/Schoon", to tell one card's button from the next one's. */
 export const matchName = (m: Pick<LiveMatch, 'a' | 'b'>) =>

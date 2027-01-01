@@ -147,13 +147,14 @@ test.describe('on a touch screen', () => {
     await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) =>
       route.fulfill({
         contentType: 'application/xml',
-        body: recorded(asksStatistics(visRequest(route)) ? 'finished.stats' : 'finished'),
+        // With FIVB's report on every match, for its link in the card.
+        body: recorded(asksStatistics(visRequest(route)) ? 'finished.stats' : 'finished').replaceAll('NoDocumentReport=""', 'NoDocumentReport="256692321"'),
       }),
     );
     await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
     await page.locator('.live-matches .tabs button', { hasText: 'Knockout' }).click();
     await page.locator('.match .more').last().tap();
-    await expect(page.locator('.match-details')).toBeVisible();
+    await expect(page.locator('.match-details .report')).toBeVisible();
     expect(await tooSmall(page)).toEqual([]);
   });
 

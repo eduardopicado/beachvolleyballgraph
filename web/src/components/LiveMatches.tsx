@@ -30,7 +30,7 @@
  * record, not a session being followed, so its times are the venue's own.
  *
  * **A match's own figures.** Its length and the two seeds are on every card; a
- * card VIS has the players' statistics for opens to them in place
+ * card VIS has the players' statistics for, or FIVB's report, opens in place
  * (MatchDetails.tsx), several at a time if the reader likes.
  *
  * Matches from `useLive`. The statistics are asked for here (useMatchStats.ts):
@@ -235,7 +235,8 @@ export function LiveMatches({ live, statsNo, nameOf, iso2Of, venue, reader = rea
     const final = state.kind === 'final';
     const status = stateLabel(state);
     const figures = final ? statsOf(m, stats) : null;
-    const expanded = figures !== null && (popped || open.has(m.no));
+    const more = figures !== null || (final && m.a !== null && m.b !== null && m.report !== null);
+    const expanded = more && (popped || open.has(m.no));
     const detailsId = `match-${m.no}-details`;
     const side = (t: LiveTeam | null, me: 0 | 1) => {
       const won = final && (me === 0 ? wonA > wonB : wonB > wonA);
@@ -266,19 +267,19 @@ export function LiveMatches({ live, statsNo, nameOf, iso2Of, venue, reader = rea
       );
     };
     return (
-      <li key={m.n} className={`match${state.kind === 'live' ? ' is-live' : ''}${figures && !popped ? ' opens' : ''}`}>
+      <li key={m.n} className={`match${state.kind === 'live' ? ' is-live' : ''}${more && !popped ? ' opens' : ''}`}>
         <p className="match-head">
           <span>{label}</span>
           <span className="match-facts">
             {final && m.minutes !== null && <span className="length">{m.minutes} min</span>}
             {status && <span className={`state ${state.kind}`}>{status}</span>}
-            {figures && !popped && (
+            {more && !popped && (
               <button
                 type="button"
                 className="more"
                 aria-expanded={expanded}
                 aria-controls={expanded ? detailsId : undefined}
-                aria-label={`Statistics, ${matchName(m)}`}
+                aria-label={`${figures ? 'Statistics' : 'Match report'}, ${matchName(m)}`}
                 onClick={() => toggle(m.no)}
               >
                 <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">

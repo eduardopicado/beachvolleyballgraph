@@ -171,7 +171,7 @@ describe('bracketOf', () => {
 });
 
 function match(n: number, round: string): LiveMatch {
-  return { n, no: '', round, date: null, time: null, court: null, a: null, b: null, sets: [], status: 1, seeds: [null, null], minutes: null, referees: [] };
+  return { n, no: '', round, date: null, time: null, court: null, a: null, b: null, sets: [], status: 1, seeds: [null, null], minutes: null, referees: [], report: null };
 }
 
 function team(first: number): LiveTeam {

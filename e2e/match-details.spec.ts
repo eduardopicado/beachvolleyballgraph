@@ -95,6 +95,63 @@ test.describe('a match’s figures in the list', () => {
     await expect(page.locator('.match-details')).toHaveCount(0);
   });
 
+  /** Hamburg's scores, with FIVB's report on the one match. VIS has none for an event this late. */
+  const reported = (no: string) => {
+    const scores = recorded('finished');
+    const row = scores.match(new RegExp(`<BeachMatch [^>]* No="${no}"[^>]*>`))![0];
+    return scores.replace(row, row.replace('NoDocumentReport=""', 'NoDocumentReport="256692321"'));
+  };
+  const REPORT = 'https://www.fivb.org/Vis2009/GetDocument.asmx?No=256692321';
+
+  test('FIVB’s report on a match, under its figures, and under no other’s', async ({ page }) => {
+    await open(page, hamburg!, reported('495298'), recorded('finished.stats'));
+    const final = card(page, 'Final 1st Place');
+    await final.locator('.more').tap();
+    const report = final.getByRole('link', { name: 'Match report (PDF) — FIVB’s, opens in a new tab' });
+    await expect(report).toHaveAttribute('href', REPORT);
+    await expect(report).toHaveAttribute('target', '_blank');
+    await expect(final.locator('.match-details > :last-child')).toHaveClass('report');
+
+    const bronze = card(page, 'Final 3rd Place');
+    await bronze.locator('.more').tap();
+    await expect(bronze.locator('.referees')).toBeVisible();
+    await expect(bronze.locator('.report')).toHaveCount(0);
+  });
+
+  test('a match with FIVB’s report and no statistics opens to the report', async ({ page }) => {
+    const no = recorded('finished').match(/<BeachMatch NoInTournament="1" [^>]* No="(\d+)"/)![1]!;
+    await open(page, hamburg!, reported(no), recorded('finished.stats'), 'Pools');
+    const more = page.locator('.match .more');
+    await expect(more).toHaveCount(1);
+    await expect(more).toHaveAccessibleName('Match report, Mol, A./Sørum, C. v Horst/Pristauz');
+    await more.tap();
+    const details = page.locator('.match-details');
+    await expect(details.locator('.referees')).toBeVisible();
+    await expect(details.locator('.report')).toHaveAttribute('href', REPORT);
+    await expect(details.locator('table, .versus, .legend')).toHaveCount(0);
+  });
+
+  test('no digs where VIS has none, rather than nought for every player', async ({ page }) => {
+    await open(page, hamburg!, recorded('finished'), recorded('finished.stats').replace(/DigTotal="\d+"/g, 'DigTotal="0"'));
+    const final = card(page, 'Final 1st Place');
+    await final.locator('.more').tap();
+    await expect(final.locator('.versus .k')).toHaveText(['Kills', 'Attack %', 'Aces', 'Blocks', 'Errors']);
+    await expect(final.locator('thead th')).toHaveText(['Player', 'Pts', 'Kills', 'Aces', 'Blk', 'Err']);
+    await expect(final.locator('tbody tr').first()).toHaveText('Mol, A.2012/13082');
+  });
+
+  test('the legend names the errors there are, and attacks for what they are without theirs', async ({ page }) => {
+    // As VIS has the Olympics in Tokyo: no error in attack, nor in reception.
+    const tokyo = recorded('finished.stats').replace(/(SpikeFault|ReceptionFault)="\d+"/g, '$1="0"');
+    await open(page, hamburg!, recorded('finished'), tokyo);
+    await card(page, 'Final 1st Place').locator('.more').tap();
+    await expect(page.locator('.legend')).toHaveText('Kills of attacks in play · Err: serve errors');
+
+    await open(page, hamburg!, recorded('finished'), recorded('finished.stats'));
+    await card(page, 'Final 1st Place').locator('.more').tap();
+    await expect(page.locator('.legend')).toHaveText('Kills of attacks · Err: attack, serve and reception errors');
+  });
+
   test('a match opened opens no other with its number: the main draw starts again at 1', async ({ page }) => {
     // The third-place match, moved to the qualification under the final's number.
     const scores = recorded('finished');
