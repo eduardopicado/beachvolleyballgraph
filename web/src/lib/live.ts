@@ -47,9 +47,17 @@ export interface LiveTeam {
   visName: string;
 }
 
+export interface LiveReferee {
+  /** As VIS writes it, surname first. The names apart are in no list shorter than all 16,054 referees. */
+  name: string;
+  federation: string;
+}
+
 export interface LiveMatch {
   /** Match number within the tournament. */
   n: number;
+  /** VIS's own number for the match, which its statistics are filed under (lib/matchStats.ts). */
+  no: string;
   round: string;
   /** The venue's own calendar day and clock, as VIS gives them. */
   date: string | null;
@@ -62,6 +70,11 @@ export interface LiveMatch {
   sets: [number, number][];
   /** VIS's `BeachMatchStatus`, 1 to 15; see `stateOf`. */
   status: number;
+  /** Each team's seed in the draw this match is part of; null where VIS has none. */
+  seeds: [number | null, number | null];
+  /** How long the match took, or null where VIS's lengths cannot be believed; see `minutesOf`. */
+  minutes: number | null;
+  referees: LiveReferee[];
 }
 
 /** One team's line in a pool's ranking. */
@@ -101,9 +114,22 @@ const MATCH_FIELDS = [
   'PointsTeamASet3',
   'PointsTeamBSet3',
   'Status',
+  'No',
+  'DurationSet1',
+  'DurationSet2',
+  'DurationSet3',
+  'TeamAPositionInMainDraw',
+  'TeamBPositionInMainDraw',
+  'TeamAPositionInQualification',
+  'TeamBPositionInQualification',
+  'Referee1Name',
+  'Referee1FederationCode',
+  'Referee2Name',
+  'Referee2FederationCode',
 ].join(' ');
 
-const attr = (value: string) => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+/** `value` as it goes into a request's attribute. */
+export const attr = (value: string) => value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
 /**
  * The request for one refresh: rounds and matches, and the ranking of each
@@ -148,7 +174,7 @@ function decode(value: string): string {
 }
 
 /** Every `<Tag a="1" …/>` in `xml`, as its attributes. */
-function elements(xml: string, tag: string): Record<string, string>[] {
+export function elements(xml: string, tag: string): Record<string, string>[] {
   const out: Record<string, string>[] = [];
   for (const m of xml.matchAll(new RegExp(`<${tag}\\s([^>]*?)/?>`, 'g'))) {
     const row: Record<string, string> = {};
@@ -158,7 +184,8 @@ function elements(xml: string, tag: string): Record<string, string>[] {
   return out;
 }
 
-const int = (v: string | undefined): number | null => {
+/** VIS's whole numbers, which it writes as nothing when it has none. */
+export const int = (v: string | undefined): number | null => {
   if (v === undefined || v.trim() === '') return null;
   const n = Number(v);
   return Number.isInteger(n) ? n : null;
@@ -170,6 +197,24 @@ function team(row: Record<string, string>, side: 'A' | 'B'): LiveTeam | null {
   // VIS writes 0, or nothing, for a team not decided yet.
   if (!p1 || !p2) return null;
   return { players: [p1, p2], federation: row[`Team${side}FederationCode`] ?? '', visName: row[`Team${side}Name`] ?? '' };
+}
+
+/** A set's believable length, in seconds: a minute to an hour. */
+const SET_LENGTH = [60, 3600] as const;
+
+/**
+ * A match's length in minutes, from its sets', or null unless every set played
+ * has one a set can take: 73,969 of the 74,623 matches played since 2005. Of
+ * the rest, 371 have a set with no length, 215 are walkovers with no set, and
+ * 57 have one over an hour: two of 150 and 184 minutes in a match of 2026,
+ * which is a stop for rain or a slip in typing and not how long anyone played.
+ * Counted on 1 January 2027.
+ */
+function minutesOf(row: Record<string, string>, played: number): number | null {
+  const lengths = [1, 2, 3].map((i) => int(row[`DurationSet${i}`]) ?? 0).filter((s) => s > 0);
+  const [least, most] = SET_LENGTH;
+  if (played === 0 || lengths.length !== played || lengths.some((s) => s < least || s > most)) return null;
+  return Math.round(lengths.reduce((a, b) => a + b, 0) / 60);
 }
 
 /**
@@ -187,7 +232,7 @@ export function parseLive(xml: string, poolRounds: readonly string[] = []): Live
     name: r.Name ?? r.Code ?? '',
     phase: int(r.Phase) ?? 0,
   }));
-  const codeOf = new Map(rounds.map((r) => [r.no, r.code]));
+  const roundOf = new Map(rounds.map((r) => [r.no, r]));
   const matches = elements(xml, 'BeachMatch').map((m) => {
     const sets: [number, number][] = [];
     for (const i of [1, 2, 3]) {
@@ -195,9 +240,14 @@ export function parseLive(xml: string, poolRounds: readonly string[] = []): Live
       const b = int(m[`PointsTeamBSet${i}`]) ?? 0;
       if (a > 0 || b > 0) sets.push([a, b]);
     }
+    const round = roundOf.get(m.NoRound ?? '');
+    // A team that came through the qualification has a place in each draw.
+    const draw = round?.phase === 3 ? 'Qualification' : 'MainDraw';
+    const seed = (side: 'A' | 'B') => int(m[`Team${side}PositionIn${draw}`]) || null;
     return {
       n: int(m.NoInTournament) ?? 0,
-      round: codeOf.get(m.NoRound ?? '') ?? '',
+      no: m.No ?? '',
+      round: round?.code ?? '',
       date: m.LocalDate || null,
       time: m.LocalTime ? m.LocalTime.slice(0, 5) : null,
       court: m.Court || null,
@@ -205,6 +255,12 @@ export function parseLive(xml: string, poolRounds: readonly string[] = []): Live
       b: team(m, 'B'),
       sets,
       status: int(m.Status) ?? 1,
+      seeds: [seed('A'), seed('B')] as [number | null, number | null],
+      minutes: minutesOf(m, sets.length),
+      referees: [1, 2].flatMap((i) => {
+        const name = m[`Referee${i}Name`]?.trim();
+        return name ? [{ name, federation: m[`Referee${i}FederationCode`] ?? '' }] : [];
+      }),
     };
   });
   const pools: Record<string, PoolLine[]> = {};
@@ -219,6 +275,16 @@ export function parseLive(xml: string, poolRounds: readonly string[] = []): Live
   });
   return { rounds, matches, pools };
 }
+
+/** VIS's short names for a pair, one a player. */
+export function shortNames(t: LiveTeam): [string, string] {
+  const [first, second] = t.visName.split('/').map((name) => name.trim());
+  return [first || `Player ${t.players[0]}`, second || `Player ${t.players[1]}`];
+}
+
+/** A match by its teams, "Thamela/Victoria v Nijeboer/Schoon", to tell one card's button from the next one's. */
+export const matchName = (m: Pick<LiveMatch, 'a' | 'b'>) =>
+  [m.a, m.b].map((t) => (t ? shortNames(t).join('/') : 'to be decided')).join(' v ');
 
 /** Where a match stands, from VIS's `BeachMatchStatus` (documented 1 to 15). */
 export type MatchState =

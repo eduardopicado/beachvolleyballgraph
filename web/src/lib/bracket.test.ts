@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bracketOf } from './bracket';
 import { parseLive, type LiveData, type LiveMatch, type LiveTeam } from './live';
 
-/** Itapema 2026, women, recorded from VIS on 18 December 2026: every match over. */
+/** Itapema 2026, women, recorded from VIS on 1 January 2027: every match over. */
 const ITAPEMA = parseLive(readFileSync(new URL('./bracket.fixture.xml', import.meta.url), 'utf8'));
 /** BPT Elite16 Hamburg 2025, men: a round of 12 that sends two losers on. */
 const HAMBURG = parseLive(readFileSync(new URL('./finished.fixture.xml', import.meta.url), 'utf8'));
@@ -171,7 +171,7 @@ describe('bracketOf', () => {
 });
 
 function match(n: number, round: string): LiveMatch {
-  return { n, round, date: null, time: null, court: null, a: null, b: null, sets: [], status: 1 };
+  return { n, no: '', round, date: null, time: null, court: null, a: null, b: null, sets: [], status: 1, seeds: [null, null], minutes: null, referees: [] };
 }
 
 function team(first: number): LiveTeam {

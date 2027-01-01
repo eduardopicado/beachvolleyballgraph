@@ -34,6 +34,7 @@ import { bodyOf, type Field } from '../lib/pageBody';
 import type { EntriesState } from '../lib/useEntries';
 import { useStateFor } from '../lib/useStateFor';
 import { CouldNotLoad } from './CouldNotLoad';
+import { FIRST_STATS_SEASON } from '../lib/matchStats';
 import { LiveMatches, LiveMatchesWaiting } from './LiveMatches';
 import { PairSep } from './PairSep';
 import { placeOf, venueZone } from '../lib/venueTime';
@@ -427,6 +428,7 @@ export function TournamentPage({
   const { name, season, tier, level, gender, country, start, end } = tournament;
   // A finished event's matches will not change, so they are asked for once.
   const live = useLive(scoresNo, field.played);
+  const statsNo = season >= FIRST_STATS_SEASON ? scoresNo : null;
   const body = bodyOf(field, live);
   const venue = useMemo(() => {
     const zone = venueZone(country, name);
@@ -563,6 +565,7 @@ export function TournamentPage({
       {body.screen === 'live' && (
         <LiveMatches
           live={body.live}
+          statsNo={statsNo}
           iso2Of={iso2Of}
           venue={venue}
           entries={<EntryList entries={body.entries} iso2Of={iso2Of} links={links} inTab />}
@@ -586,6 +589,7 @@ export function TournamentPage({
       {body.screen === 'finished' && (
         <LiveMatches
           live={body.live}
+          statsNo={statsNo}
           iso2Of={iso2Of}
           venue={venue}
           // The venue's times: a record of when it was played, not a session to follow.

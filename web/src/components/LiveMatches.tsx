@@ -29,14 +29,21 @@
  * nothing at the top saying they were there. No "Today": the event is a
  * record, not a session being followed, so its times are the venue's own.
  *
- * Data from `useLive`; nothing here fetches.
+ * **A match's own figures.** Its length and the two seeds are on every card; a
+ * card VIS has the players' statistics for opens to them in place
+ * (MatchDetails.tsx), several at a time if the reader likes.
+ *
+ * Matches from `useLive`. The statistics are asked for here (useMatchStats.ts):
+ * nothing but these cards has a use for them.
  */
 
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   byClock,
   currentDay,
+  matchName,
   setsWon,
+  shortNames,
   stageOf,
   stateLabel,
   stateOf,
@@ -47,17 +54,22 @@ import {
   type Stage,
 } from '../lib/live';
 import type { LiveState } from '../lib/useLive';
+import { statsOf } from '../lib/matchStats';
+import { useMatchStats } from '../lib/useMatchStats';
 import { bracketOf } from '../lib/bracket';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { flagEmoji, plural } from '../lib/format';
 import { offsetLabel, readerZone, toZone } from '../lib/venueTime';
 import { KnockoutBracket } from './KnockoutBracket';
 import { CouldNotLoad } from './CouldNotLoad';
+import { MatchDetails } from './MatchDetails';
 import { PairSep } from './PairSep';
 import './LiveMatches.css';
 
 interface Props {
   live: Extract<LiveState, { status: 'ready' }>;
+  /** VIS's number for the tournament, to ask for its matches' statistics, or null where VIS has none. */
+  statsNo: string | null;
   /** One player's name as the entry list draws it: a link to their page or to FIVB's. Null when the entry list cannot name them. */
   nameOf: (id: number, federation: string) => ReactNode | null;
   iso2Of: (federation: string) => string | null;
@@ -134,12 +146,20 @@ export function LiveMatchesWaiting() {
 }
 
 
-export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone(), entries, finished }: Props) {
+export function LiveMatches({ live, statsNo, nameOf, iso2Of, venue, reader = readerZone(), entries, finished }: Props) {
   const { updated, stale } = live;
   const isFinished = finished !== undefined;
   const data = useMemo(() => (isFinished ? asFinished(live.data) : live.data), [isFinished, live.data]);
   const bracket = useMemo(() => bracketOf(data), [data]);
   const wide = useMediaQuery(WIDE);
+  const stats = useMatchStats(statsNo, data.matches);
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+  const toggle = (n: number) =>
+    setOpen((was) => {
+      const now = new Set(was);
+      if (!now.delete(n)) now.add(n);
+      return now;
+    });
   // Both ends known, or the venue's own clock as VIS gives it.
   const zones = venue && reader ? { venue, reader } : null;
 
@@ -186,8 +206,8 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
     if (!t) return <span className="tbd">To be decided</span>;
     const iso = iso2Of(t.federation);
     // VIS's own short name, halved, for a player the entry list cannot name.
-    const short = t.visName.split('/');
-    const name = (i: 0 | 1) => nameOf(t.players[i], t.federation) ?? <span>{short[i]?.trim() || `Player ${t.players[i]}`}</span>;
+    const short = shortNames(t);
+    const name = (i: 0 | 1) => nameOf(t.players[i], t.federation) ?? <span>{short[i]}</span>;
     return (
       <>
         {iso && (
@@ -202,18 +222,33 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
     );
   };
 
-  /** A match's card; `pending`, for a side with no team yet, what it waits for (the bracket knows). */
-  const card = (m: LiveMatch, label: ReactNode, pending: Partial<Record<'a' | 'b', string>> = {}) => {
+  /**
+   * A match's card; `pending`, for a side with no team yet, what it waits for
+   * (the bracket knows). `popped` for the bracket's: the tap that opened it was
+   * for the match, so it comes with its figures and no button to open them.
+   */
+  const card = (m: LiveMatch, label: ReactNode, pending: Partial<Record<'a' | 'b', string>> = {}, popped = false) => {
     const state = stateOf(m.status);
     const [wonA, wonB] = setsWon(m);
     const final = state.kind === 'final';
     const status = stateLabel(state);
+    const figures = final ? statsOf(m, stats) : null;
+    const expanded = figures !== null && (popped || open.has(m.n));
+    const detailsId = `match-${m.n}-details`;
     const side = (t: LiveTeam | null, me: 0 | 1) => {
       const won = final && (me === 0 ? wonA > wonB : wonB > wonA);
       const waits = pending[me === 0 ? 'a' : 'b'];
       return (
         <div className={`side${final ? (won ? ' won' : ' lost') : ''}`}>
-          <span className="who">{!t && waits ? <span className="tbd">{waits}</span> : team(t)}</span>
+          <span className="who">
+            {t && m.seeds[me] !== null && (
+              <span className="seed" title="Seed">
+                <span className="sr-only">Seed </span>
+                {m.seeds[me]}
+              </span>
+            )}
+            {!t && waits ? <span className="tbd">{waits}</span> : team(t)}
+          </span>
           <span className="sets">
             {m.sets.map((s, i) => {
               const now = state.kind === 'live' && !state.between && i === m.sets.length - 1;
@@ -229,13 +264,38 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
       );
     };
     return (
-      <li key={m.n} className={`match${state.kind === 'live' ? ' is-live' : ''}`}>
+      <li key={m.n} className={`match${state.kind === 'live' ? ' is-live' : ''}${figures && !popped ? ' opens' : ''}`}>
         <p className="match-head">
           <span>{label}</span>
-          {status && <span className={`state ${state.kind}`}>{status}</span>}
+          <span className="match-facts">
+            {final && m.minutes !== null && <span className="length">{m.minutes} min</span>}
+            {status && <span className={`state ${state.kind}`}>{status}</span>}
+            {figures && !popped && (
+              <button
+                type="button"
+                className="more"
+                aria-expanded={expanded}
+                aria-controls={expanded ? detailsId : undefined}
+                aria-label={`Statistics, ${matchName(m)}`}
+                onClick={() => toggle(m.n)}
+              >
+                <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
+                  <path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            )}
+          </span>
         </p>
         {side(m.a, 0)}
         {side(m.b, 1)}
+        {expanded && m.a && m.b && (
+          <MatchDetails
+            match={{ ...m, a: m.a, b: m.b }}
+            stats={figures}
+            won={wonA > wonB ? 'a' : wonB > wonA ? 'b' : null}
+            id={detailsId}
+          />
+        )}
       </li>
     );
   };
@@ -290,7 +350,7 @@ export function LiveMatches({ live, nameOf, iso2Of, venue, reader = readerZone()
       <KnockoutBracket
         bracket={bracket}
         iso2Of={iso2Of}
-        card={(m, pending) => card(m, where(m), pending)}
+        card={(m, pending) => card(m, where(m), pending, true)}
         // The reader's clock alone: a box is 200 px wide, and the venue's
         // clock beside it pushed the court out of sight. The card has both.
         caption={(m) => {

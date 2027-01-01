@@ -1,7 +1,7 @@
 /**
  * The knockout as a bracket, on an iPad and wider.
  *
- * The answer is a real one, recorded from VIS on 18 December 2026: Beach Elite
+ * The answer is a real one, recorded from VIS on 1 January 2027: Beach Elite
  * Itapema 2026, women, every match over (`web/src/lib/bracket.fixture.xml`).
  * Its own page shows it as a finished event. For the bracket while an event
  * is played, the same answer is cut back to the quarterfinals — two on court,

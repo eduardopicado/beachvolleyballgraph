@@ -75,6 +75,14 @@ nothing. Answered once rather than until every match is over, because VIS still
 holds unfinished matches of 29 finished events, 26 of them from 2015 to 2017
 (counted on 18 December 2026).
 
+Each match's length, seeds and referees come with its score. What its four
+players did — attacks, aces, blocks, digs, errors — is a second request
+(`matchStats.ts`, `useMatchStats.ts`), sent once the matches are in and again
+when one ends, so it can neither slow nor stop the scores. A match's card opens
+to them where VIS has all four players'; 208 of the 1,223 events with matches
+have any, none before 2017 (counted on 1 January 2027). For the others the card
+has nothing to open, and the page does not say so.
+
 On an iPad and wider, the knockout tab draws a bracket instead of the list,
 live or finished. VIS says nothing of which match a winner goes on to, so
 `web/src/lib/bracket.ts` reads it from who turns up in the next round, and,

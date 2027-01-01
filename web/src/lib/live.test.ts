@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { byClock, currentDay, liveRequest, parseLive, setsWon, stageOf, stateOf, unfinished, type LiveMatch } from './live';
+import { byClock, currentDay, liveRequest, matchName, parseLive, setsWon, stageOf, stateOf, unfinished, type LiveMatch } from './live';
 
 /**
  * A real answer from VIS: Beach Elite Itapema 2026, women (tournament 9583),
@@ -9,6 +9,9 @@ import { byClock, currentDay, liveRequest, parseLive, setsWon, stageOf, stateOf,
  */
 const FIXTURE = readFileSync(new URL('./live.fixture.xml', import.meta.url), 'utf8');
 const POOLS = ['349620', '349621', '349622', '349623', '349624', '349625', '349626', '349627'];
+
+/** What a match carries that ordering and days have no use for. */
+const NOTHING_MORE: Pick<LiveMatch, 'no' | 'seeds' | 'minutes' | 'referees'> = { no: '', seeds: [null, null], minutes: null, referees: [] };
 
 describe('liveRequest', () => {
   it('asks for the rounds, every match and each pool, in one request', () => {
@@ -91,6 +94,67 @@ describe('parseLive, on what VIS writes around the values', () => {
   });
 });
 
+describe('parseLive, on a match’s own figures', () => {
+  const HAMBURG = parseLive(readFileSync(new URL('./finished.fixture.xml', import.meta.url), 'utf8'));
+
+  it('reads the final’s seeds, length and referees, and the number its statistics go by', () => {
+    const final = HAMBURG.matches.find((m) => m.round === 'F1')!;
+    expect(final.no).toBe('495298');
+    expect(final.seeds).toEqual([1, 7]);
+    expect(final.minutes).toBe(41);
+    expect(final.referees).toEqual([
+      { name: 'Vachutka Milan', federation: 'CZE' },
+      { name: 'Markfeld Tobias', federation: 'GER' },
+    ]);
+  });
+
+  it('has nothing where VIS says nothing, as in an answer without the fields', () => {
+    const match = parseLive(FIXTURE).matches[0]!;
+    expect([match.seeds, match.minutes, match.referees]).toEqual([[null, null], null, []]);
+  });
+
+  /** One match, its round in `phase`, with `fields` besides. */
+  const one = (fields: string, phase = 4) =>
+    parseLive(
+      `<Responses><BeachRounds><BeachRound No="1" Code="X" Name="X" Phase="${phase}" /></BeachRounds><BeachMatches><BeachMatch NoInTournament="1" NoRound="1" Status="15" ${fields} /></BeachMatches></Responses>`,
+    ).matches[0]!;
+
+  it('seeds a team by the draw the match is in: a qualifier has a place in both', () => {
+    const places =
+      'TeamAPositionInMainDraw="19" TeamAPositionInQualification="3" TeamBPositionInMainDraw="0" TeamBPositionInQualification="14"';
+    expect(one(places, 3).seeds).toEqual([3, 14]);
+    // And no seed 0, which is VIS's for a team without a place.
+    expect(one(places, 4).seeds).toEqual([19, null]);
+  });
+
+  const TWO = 'PointsTeamASet1="21" PointsTeamBSet1="18" PointsTeamASet2="21" PointsTeamBSet2="15"';
+  it.each([
+    ['both sets', 'DurationSet1="1140" DurationSet2="1020" DurationSet3=""', 36],
+    ['a set missing', 'DurationSet1="1140" DurationSet2=""', null],
+    ['a set more than were played', 'DurationSet1="1140" DurationSet2="1020" DurationSet3="900"', null],
+    ['none at all', '', null],
+    ['a set of an hour', 'DurationSet1="3600" DurationSet2="1200"', 80],
+    ['a set over an hour', 'DurationSet1="3601" DurationSet2="1200"', null],
+    ['a set of a minute', 'DurationSet1="60" DurationSet2="1200"', 21],
+    ['a set under a minute', 'DurationSet1="59" DurationSet2="1200"', null],
+  ])('a match’s length, with %s', (_, lengths, minutes) => {
+    expect(one(`${TWO} ${lengths}`).minutes).toBe(minutes);
+  });
+
+  it('gives a walkover no length, whatever VIS has', () => {
+    expect(one('DurationSet1="0"').minutes).toBeNull();
+    expect(one('').minutes).toBeNull();
+  });
+});
+
+describe('matchName', () => {
+  it('names a match by its teams, and a side nobody is on yet', () => {
+    const final = parseLive(readFileSync(new URL('./finished.fixture.xml', import.meta.url), 'utf8')).matches.find((m) => m.round === 'F1')!;
+    expect(matchName(final)).toBe('Mol, A./Sørum, C. v Łosiak/Bryl');
+    expect(matchName({ a: null, b: final.b })).toBe('to be decided v Łosiak/Bryl');
+  });
+});
+
 describe('stateOf, on every value BeachMatchStatus documents', () => {
   it('reads 1 and 2 as before the match', () => {
     expect(stateOf(1)).toEqual({ kind: 'scheduled' });
@@ -136,7 +200,7 @@ describe('stageOf', () => {
 });
 
 describe('currentDay', () => {
-  const m = (date: string, status: number): LiveMatch => ({ n: 0, round: 'PA', date, time: null, court: null, a: null, b: null, sets: [], status });
+  const m = (date: string, status: number): LiveMatch => ({ n: 0, round: 'PA', date, time: null, court: null, a: null, b: null, sets: [], status, ...NOTHING_MORE });
 
   it('moves on once a day is over', () => {
     expect(currentDay([m('2026-12-09', 15), m('2026-12-10', 3), m('2026-12-11', 1)])).toBe('2026-12-10');
@@ -149,7 +213,7 @@ describe('currentDay', () => {
 });
 
 describe('byClock', () => {
-  const m = (n: number, time: string | null, court: string | null = '1'): LiveMatch => ({ n, round: 'PA', date: '2026-12-10', time, court, a: null, b: null, sets: [], status: 1 });
+  const m = (n: number, time: string | null, court: string | null = '1'): LiveMatch => ({ n, round: 'PA', date: '2026-12-10', time, court, a: null, b: null, sets: [], status: 1, ...NOTHING_MORE });
 
   it('orders a day by its clock, and puts a match with no time yet after every one that has one', () => {
     const day = [m(1, null), m(2, '11:00'), m(3, '09:00'), m(4, null, null)].sort(byClock);

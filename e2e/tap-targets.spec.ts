@@ -18,9 +18,13 @@
  * by their own boxes (see `hitTest` in PartnershipGraph.tsx).
  */
 
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, publishedFields, graph } from './fixtures.js';
+import { test, expect, asksStatistics, publishedFields, graph, visRequest, VIS_HOST } from './fixtures.js';
 import { sliceSlug, TOURNAMENT_PREFIX } from '../shared/slug.js';
+
+const recorded = (name: string) => readFileSync(path.resolve(import.meta.dirname, `../web/src/lib/${name}.fixture.xml`), 'utf8');
 
 const CONTROL = 44;
 const LIST = 32;
@@ -75,14 +79,14 @@ async function tooSmall(page: Page): Promise<Small[]> {
         if (inSentence) continue;
 
         // An absolutely placed ::after with negative insets is extra reach:
-        // how the 16px help glyph is given a 44px target.
+        // how the 16px help glyph is given a 44px target. On a control that is
+        // not placed itself it spans whatever is: a match's 22px arrow, its card.
         const after = getComputedStyle(el, '::after');
-        const reach =
-          after.content !== 'none' && after.position === 'absolute'
-            ? { x: -px(after.left) - px(after.right), y: -px(after.top) - px(after.bottom) }
-            : { x: 0, y: 0 };
-        const width = Math.round(box.width + Math.max(0, reach.x));
-        const height = Math.round(box.height + Math.max(0, reach.y));
+        const placed = after.content !== 'none' && after.position === 'absolute';
+        const spans = placed && getComputedStyle(el).position === 'static';
+        const reach = placed && !spans ? { x: -px(after.left) - px(after.right), y: -px(after.top) - px(after.bottom) } : { x: 0, y: 0 };
+        const width = Math.round(spans ? px(after.width) : box.width + Math.max(0, reach.x));
+        const height = Math.round(spans ? px(after.height) : box.height + Math.max(0, reach.y));
 
         const floor = inList ? LIST : CONTROL;
         // Width is held only for a control: a link is as wide as its words.
@@ -134,6 +138,22 @@ test.describe('on a touch screen', () => {
     expect(await tooSmall(page)).toEqual([]);
     await page.locator('.events li button').first().click();
     await expect(page.locator('.tournament-panel .pair button').first()).toBeVisible();
+    expect(await tooSmall(page)).toEqual([]);
+  });
+
+  test('a finished event’s matches, one opened to its statistics', async ({ page }) => {
+    const slug = publishedFields().classifications.find((row) => row.code === 'MHAM2025')?.slug;
+    test.skip(!slug, 'the archive has no classification for Hamburg 2025, men');
+    await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) =>
+      route.fulfill({
+        contentType: 'application/xml',
+        body: recorded(asksStatistics(visRequest(route)) ? 'finished.stats' : 'finished'),
+      }),
+    );
+    await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
+    await page.locator('.live-matches .tabs button', { hasText: 'Knockout' }).click();
+    await page.locator('.match .more').last().tap();
+    await expect(page.locator('.match-details')).toBeVisible();
     expect(await tooSmall(page)).toEqual([]);
   });
 

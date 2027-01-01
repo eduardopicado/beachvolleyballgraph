@@ -180,6 +180,11 @@ export const VIS_HOST = 'www.fivb.org';
 /** What a page asked VIS: the `<Requests>` it posted (web/src/lib/live.ts). */
 export const visRequest = (route: Route) => new URLSearchParams(route.request().postData() ?? '').get('Request') ?? '';
 
+/** As VIS answers for the players' statistics of an event it has none for: rows, of zeros. */
+export const NO_STATISTICS =
+  '<Responses><VolleyStatistics NbItems="1"><VolleyStatistic NoItem="1" ItemType="30" NoMatch="1" PointTotal="0" SpikeTotal="0" SpikePoint="0" /></VolleyStatistics></Responses>';
+export const asksStatistics = (request: string) => request.includes('GetBeachStatisticList');
+
 export const test = base.extend<{ jsErrors: string[] }>({
   jsErrors: [
     async ({ page }, use) => {
