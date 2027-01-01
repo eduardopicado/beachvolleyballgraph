@@ -8,6 +8,9 @@
  *
  * Walked back through nine seasons and both draws, because what overflows is
  * the longest name of the season on screen, and that changes with every step.
+ *
+ * And a level stays on one line: making everything fit by letting any cell
+ * break anywhere had put "Challen / ge" in every Challenge's row.
  */
 
 import { test, expect } from './fixtures.js';
@@ -24,6 +27,7 @@ for (const width of [390, 360, 320]) {
       const rows = page.locator('.tournament-index tbody tr');
       await expect(rows.first()).toBeVisible();
 
+      let levels = 0;
       for (const draw of ['Men', 'Women']) {
         await page.getByRole('button', { name: draw, exact: true }).click();
         for (let step = 0; step < 9; step++) {
@@ -31,7 +35,15 @@ for (const width of [390, 360, 320]) {
           const m = await page.evaluate(() => {
             const doc = document.documentElement;
             const level = document.querySelector('.tournament-index thead th:last-child')!;
+            const levels = [...document.querySelectorAll('.tournament-index td.level')].filter((c) => c.textContent);
+            const broken = levels.filter((cell) => {
+              const text = document.createRange();
+              text.selectNodeContents(cell);
+              return text.getClientRects().length > 1;
+            });
             return {
+              levels: levels.length,
+              broken: broken.map((c) => c.textContent),
               season: document.querySelector<HTMLInputElement>('.tournament-index .year')?.value,
               sideways: doc.scrollWidth - doc.clientWidth,
               levelRight: Math.round(level.getBoundingClientRect().right),
@@ -40,9 +52,12 @@ for (const width of [390, 360, 320]) {
           });
           expect(m.sideways, `${draw} ${m.season} scrolls sideways`).toBeLessThanOrEqual(1);
           expect(m.levelRight, `Level is off the screen in ${draw} ${m.season}`).toBeLessThanOrEqual(m.width);
+          expect(m.broken, `a level takes two lines in ${draw} ${m.season}`).toEqual([]);
+          levels += m.levels;
           await page.getByRole('button', { name: 'Previous season' }).click();
         }
       }
+      expect(levels, 'no season shown has a level').toBeGreaterThan(0);
     });
 
     test('the country column still has a heading to read out', async ({ page }) => {
