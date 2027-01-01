@@ -270,6 +270,22 @@ consumer's display; ours sorted all thirty to the head of the alphabet until we
 special-cased it. Three neighbouring records have a character mangled rather
 than missing: `M…Ttus` and `B…Hme` read as Möttus and Böhme.
 
+Six match lengths look ten times too long. At the Xiamen Challenge in May 2026,
+Polley/MacDonald against Lunio/Okla (match `524778`, 21-12 21-17) has sets of
+9,010 and 11,057 seconds: 150 and 184 minutes, where 15 and 18 would be
+ordinary. The others are `524951` (Xiamen 2026), `420213` (Saquarema 2024),
+`379121` (Saquarema 2023), `378427` (Itapema 2023) and `270772` (Xiamen 2019).
+On those five you also hold later matches on the same court, at ordinary
+lengths, scheduled before the long one could have ended. Separately, `505302`
+(Doha, under 18, 2025) has sets of 482, 6 and 3 minutes for 12-21 21-15 15-8.
+
+That leads to a question. Fifty other matches have a set of over an hour,
+most of them on a day when another court there has one too, and I take those to
+be rain or another stop with the clock left running. At Paris 2024, match `439326`
+has 80 minutes for its third set, while your own match report gives 13 of
+playing time. Is that the right reading of `DurationSet1` to `DurationSet3`,
+and is the playing time held anywhere I could read it?
+
 Two small things in the tournament records themselves. Eight events carry the
 literal string `01` where a country code belongs, in both `CountryCode` and
 `CountryName`: `MU212008` and `WU212008` (Brighton), `MU212009` and `WU212009`

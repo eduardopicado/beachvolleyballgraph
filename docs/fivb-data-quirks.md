@@ -2116,6 +2116,45 @@ one to `Status` 1 as it does elsewhere. FIVB's to settle; reported in the email.
 
 ---
 
+## 31. A set's length is the clock's, and sometimes ten times over
+
+**What.** `DurationSet1` to `DurationSet3` on `BeachMatch` are seconds, and run
+on while play is stopped. Cruz/Brasher v Xue/Xia at Paris 2024 (439326) has
+1,092, 1,144 and 4,792: 18, 19 and 80 minutes. FIVB's report of the same match
+(`NoDocumentReport`) gives 19, 20 and 13 of playing time, from 22:03 to 0:05.
+
+**How widespread.** Of the 74,623 matches played since 2005 that we publish
+(1 January 2027), 57 have a set of over an hour. 39 are on a day when another
+court at the same venue has one too, which is what a stop for weather looks
+like. The longest of those comes to 249 minutes (St. Petersburg 2015).
+
+**The ones that are wrong.** Six have every set long, on a day when no other
+court does, and read as ordinary sets when divided by ten:
+
+| Match | Event | Score | Minutes in VIS |
+|---|---|---|---|
+| 270772 | Xiamen 2019, men | 19-21 14-21 | 195, 119 |
+| 378427 | Itapema 2023, women | 14-21 11-21 | 163, 150 |
+| 379121 | Saquarema 2023, men | 21-17 18-21 15-12 | 216, 225, none for the third |
+| 420213 | Saquarema 2024, women | 16-21 15-21 | 176, 185 |
+| 524951 | Xiamen 2026, men | 21-13 21-10 | 168, 148 |
+| 524778 | Xiamen 2026, women | 21-12 21-17 | 150, 184 |
+
+On the first five VIS also holds later matches on the same court, at ordinary
+lengths, scheduled before the long one could have ended. 524778 was the last on
+its court, so nothing there contradicts it, but the longest of the other 47
+matches that day took 62 minutes. Other sites show it as 334 minutes.
+
+505302 (Doha, under 18, 2025) has 482, 6 and 3 minutes for 12-21 21-15 15-8,
+which is some other slip. 214913 (Monaco 2017) has 15 and 300 for 21-11 21-15,
+and nothing says which it is.
+
+**Handled in.** `minutesOf` in `web/src/lib/live.ts` shows the clock's total up
+to five hours and nothing past it, which leaves out these eight and no stop
+that another court confirms. Reported in the email.
+
+---
+
 ## Reporting these upstream
 
 Most of the above is ours to work around. These are the ones worth raising with
@@ -2228,6 +2267,10 @@ FIVB if a channel opens up (see the contact address in `shared/site.ts`):
 
 Everything in this list is worked around already. Raising them is about the
 archive being better for everyone reading it, not about unblocking this site.
+
+- **§31**, six match lengths ten times too long, ids in the section, and one
+  with sets of 482, 6 and 3 minutes. With a question: whether the clock runs on
+  through a stop, and whether playing time is held anywhere.
 
 **The draft introduction email now covers all of them.** `docs/fivb-email.md`
 (task #12) carries every entry on this list in its "would a list of data issues
