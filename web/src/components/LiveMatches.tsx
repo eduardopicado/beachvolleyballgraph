@@ -153,11 +153,13 @@ export function LiveMatches({ live, statsNo, nameOf, iso2Of, venue, reader = rea
   const bracket = useMemo(() => bracketOf(data), [data]);
   const wide = useMediaQuery(WIDE);
   const stats = useMatchStats(statsNo, data.matches);
-  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
-  const toggle = (n: number) =>
+  // By VIS's own number: the one within the tournament starts again for the
+  // main draw, and a qualifier opened would open the match that shares its.
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (no: string) =>
     setOpen((was) => {
       const now = new Set(was);
-      if (!now.delete(n)) now.add(n);
+      if (!now.delete(no)) now.add(no);
       return now;
     });
   // Both ends known, or the venue's own clock as VIS gives it.
@@ -233,8 +235,8 @@ export function LiveMatches({ live, statsNo, nameOf, iso2Of, venue, reader = rea
     const final = state.kind === 'final';
     const status = stateLabel(state);
     const figures = final ? statsOf(m, stats) : null;
-    const expanded = figures !== null && (popped || open.has(m.n));
-    const detailsId = `match-${m.n}-details`;
+    const expanded = figures !== null && (popped || open.has(m.no));
+    const detailsId = `match-${m.no}-details`;
     const side = (t: LiveTeam | null, me: 0 | 1) => {
       const won = final && (me === 0 ? wonA > wonB : wonB > wonA);
       const waits = pending[me === 0 ? 'a' : 'b'];
@@ -277,7 +279,7 @@ export function LiveMatches({ live, statsNo, nameOf, iso2Of, venue, reader = rea
                 aria-expanded={expanded}
                 aria-controls={expanded ? detailsId : undefined}
                 aria-label={`Statistics, ${matchName(m)}`}
-                onClick={() => toggle(m.n)}
+                onClick={() => toggle(m.no)}
               >
                 <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
                   <path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />

@@ -72,7 +72,7 @@ export interface LiveMatch {
   status: number;
   /** Each team's seed in the draw this match is part of; null where VIS has none. */
   seeds: [number | null, number | null];
-  /** How long the match took, or null where VIS's lengths cannot be believed; see `minutesOf`. */
+  /** How long the match took, or null where play was stopped or VIS has no length for a set; see `minutesOf`. */
   minutes: number | null;
   referees: LiveReferee[];
 }
@@ -199,15 +199,21 @@ function team(row: Record<string, string>, side: 'A' | 'B'): LiveTeam | null {
   return { players: [p1, p2], federation: row[`Team${side}FederationCode`] ?? '', visName: row[`Team${side}Name`] ?? '' };
 }
 
-/** A set's believable length, in seconds: a minute to an hour. */
+/** A set's length when nothing stopped it, in seconds: a minute to an hour. */
 const SET_LENGTH = [60, 3600] as const;
 
 /**
  * A match's length in minutes, from its sets', or null unless every set played
- * has one a set can take: 73,969 of the 74,623 matches played since 2005. Of
- * the rest, 371 have a set with no length, 215 are walkovers with no set, and
- * 57 have one over an hour: two of 150 and 184 minutes in a match of 2026,
- * which is a stop for rain or a slip in typing and not how long anyone played.
+ * has one between a minute and an hour: 73,969 of the 74,623 matches played
+ * since 2005. Of the rest, 371 have a set with no length, 215 are walkovers
+ * with no set, and 5 have a set of under a minute.
+ *
+ * The other 57 have a set of over an hour, and most look real: VIS's clock runs
+ * on while play is stopped. On 39 of them another court at the venue stopped
+ * the same day, as at Sveti Vlas in 2026: two matches begun at 17:10 have
+ * second sets of 125 and 122 minutes. But how much of that was play VIS does
+ * not say, and a few are slips: 482, 6 and 3 minutes for 12-21 21-15 15-8
+ * (Doha, under 18, 2025).
  * Counted on 1 January 2027.
  */
 function minutesOf(row: Record<string, string>, played: number): number | null {

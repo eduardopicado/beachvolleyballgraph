@@ -95,6 +95,21 @@ test.describe('a match’s figures in the list', () => {
     await expect(page.locator('.match-details')).toHaveCount(0);
   });
 
+  test('a match opened opens no other with its number: the main draw starts again at 1', async ({ page }) => {
+    // The third-place match, moved to the qualification under the final's number.
+    const scores = recorded('finished');
+    const row = (round: string) => scores.match(new RegExp(`<BeachMatch [^>]*NoRound="${scores.match(new RegExp(`<BeachRound No="(\\d+)" Code="${round}"`))![1]}"[^>]*>`))![0];
+    const field = (of: string, name: string) => of.match(new RegExp(` ${name}="\\d+"`))![0];
+    const [bronze, final, qualifier] = [row('F3'), row('F1'), row('I')];
+    const moved = ['NoInTournament', 'NoRound'].reduce((r, f) => r.replace(field(r, f), field(f === 'NoRound' ? qualifier : final, f)), bronze);
+    await open(page, hamburg!, scores.replace(bronze, moved), recorded('finished.stats'));
+    await card(page, 'Final 1st Place').locator('.more').tap();
+    await expect(page.locator('.match-details')).toHaveCount(1);
+    await page.locator('.live-matches .tabs button', { hasText: 'Qualification' }).tap();
+    await expect(page.locator('.match .more')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.match-details')).toHaveCount(0);
+  });
+
   test('every score as before when VIS refuses the statistics', async ({ page }) => {
     await open(page, hamburg!, recorded('finished'), null);
     const final = card(page, 'Final 1st Place');
