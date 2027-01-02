@@ -17,6 +17,7 @@ import { test, expect, publishedFields, visRequest, VIS_HOST } from './fixtures.
 import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { FIRST_MATCH_SEASON, parseLive } from '../web/src/lib/live.js';
 import type { ClassificationFile } from '../shared/schema.js';
+import { allAnswered } from './allAnswered.js';
 
 const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
 const RECORDING = readFileSync(path.resolve(import.meta.dirname, '../web/src/lib/finished.fixture.xml'), 'utf8');
@@ -104,6 +105,7 @@ test.describe('a finished event’s matches', () => {
 
       test('retry missing standings without losing matches or leaving Pools', async ({ page }) => {
         await page.clock.install();
+        const answered = await allAnswered(page);
         let attempts = 0;
         let release!: () => void;
         const pending = new Promise<void>((resolve) => {
@@ -127,6 +129,7 @@ test.describe('a finished event’s matches', () => {
         await expect.poll(() => attempts).toBe(1);
         for (let i = 2; i <= 4; i++) {
           await expect(retry).toHaveCount(0);
+          await answered();
           await page.clock.runFor(60_000);
           await expect.poll(() => attempts).toBe(i);
         }
@@ -212,6 +215,7 @@ test.describe('a finished event’s matches', () => {
     // It used to stop there: asked once already. The matches came back only
     // if the reader switched tabs and returned (lib/livePoll.ts).
     await page.clock.install();
+    const answered = await allAnswered(page);
     let failing = true;
     await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) =>
       failing
@@ -221,6 +225,7 @@ test.describe('a finished event’s matches', () => {
     await page.goto(`./${TOURNAMENT_PREFIX}/${hamburg}/`);
     await expect(page.locator('.bands .team').first()).toBeVisible();
     await expect(page.locator('.live-matches')).toHaveCount(0);
+    await answered();
     failing = false;
     await page.clock.runFor(60_000);
     await expect(page.locator('.live-matches.results .tabs button')).toHaveText([

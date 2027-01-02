@@ -84,6 +84,15 @@ async function knockout(page: Page, slug: string) {
   await page.locator('.live-matches .tabs button', { hasText: 'Knockout' }).click();
 }
 
+/** Between each box and the one under it in its round. */
+const gapsIn = (page: Page) =>
+  page.locator('.bracket').evaluate((b) =>
+    [...b.querySelectorAll('.col')].flatMap((c) => {
+      const boxes = [...c.querySelectorAll(':scope .cells > .cell > .stack > .box')].map((x) => x.getBoundingClientRect());
+      return boxes.slice(1).map((r, i) => r.top - boxes[i]!.bottom);
+    }),
+  );
+
 /** A line's ends: `M x1 y1 H xm V y2 H x2`. */
 const ends = (d: string) => {
   const [, x1, y1, , y2, x2] = d.match(/^M([\d.]+) ([\d.]+)H([\d.]+)V([\d.]+)H([\d.]+)$/)!.map(Number);
@@ -135,6 +144,34 @@ test.describe('a finished knockout as a bracket', () => {
       expect(q1!.y2).toBe(q2!.y2);
       expect(q1!.y1).toBeLessThan(q1!.y2);
       expect(q2!.y1).toBeGreaterThan(q2!.y2);
+    });
+
+    test('keep two boxes apart when one moves down to its next match and the one under it up', async ({ page }) => {
+      // Itapema's seeds are all on side A, so its round of 24 moves as one.
+      // With every other round-of-16 match turned round, they meet in pairs,
+      // as the two quarterfinals of the BPT Finals in Doha did in 2023.
+      const turned = recordingWith((n, m) =>
+        n >= 41 && n <= 48 && n % 2 === 0
+          ? m.replace(/(NoPlayer|PointsTeam|Team)([AB])(?=[A-Z0-9]\w*=)/g, (_, f: string, side: string) => f + (side === 'A' ? 'B' : 'A'))
+          : m,
+      );
+      await serve(page, recordingWith((_, m) => m));
+      await knockout(page, itapema!);
+      await expect(page.locator('.bracket .lines path')).toHaveCount(22);
+      const asOne = Math.min(...(await gapsIn(page)));
+      expect(asOne).toBeGreaterThanOrEqual(15);
+      expect(asOne).toBeLessThan(16.5);
+      await serve(page, turned);
+      await knockout(page, itapema!);
+      await expect(page.locator('.bracket .lines path')).toHaveCount(22);
+      const gaps = await gapsIn(page);
+      expect(gaps.length).toBeGreaterThan(0);
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(7.5);
+      // No further apart than that takes: the draw above is as tall as its boxes.
+      expect(Math.min(...gaps)).toBeLessThan(9.5);
+      // And each still level with the side it goes into.
+      const d = await page.locator('.bracket .lines path').evaluateAll((ps) => ps.slice(0, 8).map((p) => p.getAttribute('d')!));
+      for (const line of d) expect(ends(line).y1).toBe(ends(line).y2);
     });
 
     test('name the winners, and open a match to its card, its teams lit through the draw', async ({ page }) => {
@@ -314,12 +351,7 @@ test.describe('a knockout being played, as a bracket', () => {
     await expect(page.locator('.bracket .box[data-n="41"] .row[data-side="b"]')).toHaveText('Vieira/Chamereau or Van Winden/Flint');
     // Two names to a side take two lines, a box taller than a row was: each
     // still has the 15 px under it that a row leaves.
-    const gaps = await page.locator('.bracket').evaluate((b) =>
-      [...b.querySelectorAll('.col')].flatMap((c) => {
-        const boxes = [...c.querySelectorAll(':scope .cells > .cell > .stack > .box')].map((x) => x.getBoundingClientRect());
-        return boxes.slice(1).map((r, i) => r.top - boxes[i]!.bottom);
-      }),
-    );
+    const gaps = await gapsIn(page);
     expect(gaps.length).toBeGreaterThan(0);
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(15);
   });
