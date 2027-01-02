@@ -248,6 +248,27 @@ error long before a missing element anyone thought to assert on.
 measurably flaky under CDP — a check that blocks deploys and cries wolf is
 worse than no check.
 
+**Coverage (`npm run coverage`).** Both suites count the lines they run, and
+`tools/coverage.ts` adds the two together. Each alone misleads: the unit tests
+hardly touch a screen, and the browser never runs the ingest. The browser tests
+are counted by Chrome itself, so they still run the files that ship.
+
+A pull request is held against `main`. It fails when **the percentage drops and
+there are more untested lines**, both at once. Deleting well-tested code lowers
+the percentage and leaves nothing worse off, and a large tested feature can
+bring a few untested lines and still raise it. A change to the data alone never
+fails, and nor do five untouched lines or fewer that stopped being run: timing
+decides a few in the graph's drawing loop. The run's summary page names the lines to look at: new ones no test
+runs, and old ones a test used to run.
+
+`main`'s count is a file called `coverage-main`, attached to every build that
+publishes and kept for 90 days. It is not in the repository, where every pull
+request would change it and conflict with the next. Each run on a pull request
+also leaves `untested.txt`, every line no test reaches, for a week.
+
+A covered line is one that ran. Whether a test would notice it breaking is a
+different question, and breaking it is still how to find out.
+
 ## Recipes
 
 ### Add a field to the published data

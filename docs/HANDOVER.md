@@ -111,6 +111,7 @@ npm run build          # typecheck + vite build + prerender: a page per slice an
 npm run preview        # serve the built site
 npm test               # unit tests (vitest)
 npm run test:e2e       # browser tests (Playwright, against the built site)
+npm run coverage       # both, on a fresh build, and the lines neither reaches: coverage/untested.txt
 npm run lint           # eslint + stylelint
 ```
 

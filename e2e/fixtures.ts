@@ -33,6 +33,7 @@
 import { test as base, expect, type Route } from '@playwright/test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { COUNTING, counted, save, type Ran } from './coverage.js';
 import { buildIndex, type IndexRow } from '../web/src/lib/tournamentIndex.js';
 import type {
   EntriesFile,
@@ -185,7 +186,25 @@ export const NO_STATISTICS =
   '<Responses><VolleyStatistics NbItems="1"><VolleyStatistic NoItem="1" ItemType="30" NoMatch="1" PointTotal="0" SpikeTotal="0" SpikePoint="0" /></VolleyStatistics></Responses>';
 export const asksStatistics = (request: string) => request.includes('GetBeachStatisticList');
 
-export const test = base.extend<{ jsErrors: string[] }>({
+export const test = base.extend<{ jsErrors: string[]; counting: void }, { ran: Ran }>({
+  ran: [
+    // Playwright reads a fixture's needs off this pattern, and it has none.
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use, worker) => {
+      const ran: Ran = {};
+      await use(ran);
+      if (COUNTING) save(ran, worker.workerIndex);
+    },
+    { scope: 'worker', auto: true },
+  ],
+  counting: [
+    async ({ page, ran, javaScriptEnabled }, use) => {
+      // A reader without scripts runs none of them.
+      if (COUNTING && javaScriptEnabled) await counted(page, ran, use);
+      else await use();
+    },
+    { auto: true },
+  ],
   jsErrors: [
     async ({ page }, use) => {
       await page.route(`**://${PHOTO_HOST}/**`, (route) =>

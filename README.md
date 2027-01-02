@@ -281,7 +281,6 @@ the data diff separately from code changes.
 
 ```bash
 npm test
-npm run test:coverage
 npm run typecheck
 npm run lint
 ```
@@ -304,6 +303,11 @@ export SITE_URL=https://eduardopicado.github.io
 npm run build
 npm run test:e2e
 ```
+
+To count the code both suites run between them, run `npm run coverage`. It
+builds the site and runs everything, then writes every line no test reaches to
+`coverage/untested.txt`. Pull requests are checked with the same count: see
+[docs/implementation.md](docs/implementation.md#testing).
 
 **Unit tests** cover the pure logic — tier filtering, pair aggregation and
 dedupe, medal counting, country-name resolution, the VIS attribute scanner and
@@ -491,5 +495,6 @@ shared/     imported by both: the schema, URL slugs, accent folding, site identi
 ingest/     the daily pipeline (VIS client, tier allowlist, aggregation) and the prerenderer
 web/src/    the app (force layout, components, pure helpers in lib/)
 e2e/        browser smoke tests, run against the built site
+tools/      the coverage check
 docs/       notes worth keeping (see the data quirks catalogue above)
 ```

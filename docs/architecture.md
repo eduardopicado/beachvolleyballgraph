@@ -447,6 +447,10 @@ the value `1` (Settings, Secrets and variables, Actions, Variables) and run the
 deploy workflow. `deploy.yml` passes it to the build and caches the photo
 lists between runs, whichever host publishes.
 
+Pass it to the build in `ci.yml` too, with the same cache step. Otherwise `main`
+counts the photo strip's code as tested, no pull request can, and the coverage
+check fails every one of them.
+
 **Turning it off** is deleting the variable and deploying again: the next build
 has no strip and no photo files. What a crawler or a reader's browser fetched
 in between is out of reach, which is why the switch waits for permission rather

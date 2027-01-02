@@ -51,6 +51,15 @@ passes for a reason unrelated to the thing it names. Where a test guards a
 boundary, break it in both directions: widening the rule and narrowing it
 should each fail a different test.
 
+## Coverage only goes up
+
+Every feature arrives with the tests for it. CI counts what the unit and
+browser tests run together, and fails a pull request that leaves less of the
+code tested than `main` has. When it does, test the lines it names. Do not
+exclude files, and do not write a test that runs a line without checking what
+it did: that raises the number and proves nothing, and the rule above still
+applies to every test added for it. `npm run coverage` gives the count locally.
+
 ## Numbers come from the archive
 
 Already in HANDOVER, repeated because it is the convention most often broken
