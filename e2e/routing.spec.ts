@@ -97,6 +97,9 @@ test.describe('deep links', () => {
 });
 
 test.describe('the address bar', () => {
+  // These click players, and a click waits for a moving one to stop.
+  test.use({ reducedMotion: 'reduce' });
+
   test('picks up a selection and drops it again', async ({ page }) => {
     const target = [...graph(COUNTRY, GENDER).nodes].sort((a, b) => b.tournaments - a.tournaments)[0]!;
     await page.goto(`./${slicePath()}`);
