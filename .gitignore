@@ -16,8 +16,7 @@ ingest/.cache/
 test-results/
 playwright-report/
 
-# `npm run test:coverage` writes the v8 HTML report here (~2.5MB). Same
-# reasoning as the Playwright output above: read it locally, don't commit it.
+# What `npm run coverage` counts, and the lists it writes (tools/coverage.ts).
 coverage/
 
 # One-off investigation scripts (a VIS query, a tally). Kept out so they do

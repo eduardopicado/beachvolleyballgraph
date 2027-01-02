@@ -22,8 +22,20 @@ jobs:
     # Every job here carries one. GitHub's default is six hours, which is not
     # a timeout — it is the absence of one. See deploy.yml for the incident.
     timeout-minutes: 20
+    permissions:
+      contents: read
+      # To read what main's tests run, below.
+      actions: read
+    env:
+      # Both suites and the build count what they run. See tools/coverage.ts.
+      COVERAGE: '1'
     steps:
       - uses: actions/checkout@v7
+        with:
+          # History, without old file contents: the coverage check looks for
+          # a commit this branch contains, and compares with that.
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Test concurrent data refreshes with local Git remotes
         run: python3 -B -m unittest discover -s .github/scripts
@@ -38,14 +50,6 @@ jobs:
       - uses: ./.github/actions/static-checks
         with:
           coverage: 'true'
-
-      - name: Upload scoped unit coverage
-        if: always() && hashFiles('coverage/coverage-summary.json') != ''
-        uses: actions/upload-artifact@v7
-        with:
-          name: typescript-unit-coverage
-          path: coverage/
-          retention-days: 7
 
       # Built with the same BASE_PATH and SITE_URL the deploy uses, so the
       # artifact the smoke suite exercises is the one that would ship. Built
@@ -74,3 +78,44 @@ jobs:
         with:
           base_path: ${{ steps.origin.outputs.base_path }}
           site_url: ${{ steps.origin.outputs.site_url }}
+
+      # main leaves its own count on every build that publishes (deploy.yml).
+      # The newest is not always the one: main may have moved on since this
+      # branch was merged with it, and would hold the branch to tests it has
+      # not got. So, the newest made on a commit this branch contains.
+      - name: Find what main's tests run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main=$(git merge-base origin/main HEAD)
+          if [[ -z "$(git ls-tree --name-only "$main" tools/coverage.ts)" ]]; then
+            echo "::notice::main does not count coverage yet, so there is nothing to compare with."
+            exit 0
+          fi
+          artifacts="repos/$GITHUB_REPOSITORY/actions/artifacts"
+          for id in $(gh api "$artifacts?name=coverage-main&per_page=30" --jq '
+            .artifacts[] | select(.expired | not)
+            | select(.workflow_run.head_branch == "main")
+            | select(.workflow_run.head_repository_id == .workflow_run.repository_id) | .id'); do
+            gh api "$artifacts/$id/zip" > "$RUNNER_TEMP/main.zip"
+            unzip -o -q "$RUNNER_TEMP/main.zip" -d "$RUNNER_TEMP/main"
+            if git merge-base --is-ancestor "$(jq -r .sha "$RUNNER_TEMP/main/coverage.json")" HEAD; then
+              echo "MAIN_COVERAGE=$RUNNER_TEMP/main/coverage.json" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "::error::Found no coverage from main to compare with. If main is still building, re-run this once it is done. If not, run Rebuild data and deploy on main."
+          exit 1
+
+      - name: Check that no less of the code is tested than on main
+        run: npx tsx tools/coverage.ts $MAIN_COVERAGE
+
+      - name: Keep the list of untested lines
+        if: always() && hashFiles('coverage/untested.txt') != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: |
+            coverage/coverage.json
+            coverage/untested.txt
+          retention-days: 7

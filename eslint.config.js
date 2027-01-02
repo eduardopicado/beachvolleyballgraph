@@ -44,7 +44,7 @@ export default tseslint.config(
 
   // --- ingest (Node) -------------------------------------------------------
   {
-    files: ['ingest/**/*.ts'],
+    files: ['ingest/**/*.ts', 'tools/**/*.ts'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2022,

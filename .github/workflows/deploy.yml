@@ -261,6 +261,10 @@ jobs:
       release: ${{ steps.stamp.outputs.release }}
       site_url: ${{ steps.origin.outputs.site_url }}
       sha: ${{ steps.head.outputs.sha }}
+    env:
+      # What the tests run here is what pull requests are compared with. It
+      # changes nothing that is published: see vite.config.ts.
+      COVERAGE: '1'
     steps:
       - uses: actions/checkout@v7
         with:
@@ -297,6 +301,7 @@ jobs:
           linted_sha: ${{ needs.ingest.result == 'success' && github.sha || '' }}
           # npm run build starts with tsc --noEmit in this same checkout.
           typecheck: 'false'
+          coverage: 'true'
 
       # Canonical URLs, Open Graph and sitemap.xml are baked in at build time,
       # as are asset URLs and every internal link. Both follow from the
@@ -383,6 +388,24 @@ jobs:
         with:
           base_path: ${{ steps.origin.outputs.base_path }}
           site_url: ${{ steps.origin.outputs.site_url }}
+
+      # Never a reason not to publish: the tests have passed by now, and the
+      # site is ready. Without it, pull requests go on comparing with the
+      # build before.
+      - name: Count the code the tests ran
+        id: coverage
+        continue-on-error: true
+        run: npx tsx tools/coverage.ts
+
+      # 90 days is the longest GitHub keeps one for a public repository, and
+      # the daily refresh leaves a new one.
+      - uses: actions/upload-artifact@v7
+        if: steps.coverage.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: coverage-main
+          path: coverage/coverage.json
+          retention-days: 90
 
       - name: Fingerprint the built site
         id: stamp
