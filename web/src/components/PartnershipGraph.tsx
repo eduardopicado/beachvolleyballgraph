@@ -75,6 +75,9 @@ const TAP_SLOP = 8;
 
 const notSettled = () => false;
 
+/** What is on screen before the first graph is. */
+const NOTHING = buildLayout([], []);
+
 export function PartnershipGraph({
   nodes,
   edges,
@@ -137,7 +140,17 @@ export function PartnershipGraph({
   // nodes and edges. The lint rule can only see that it is unused and asks for
   // it to be dropped, which would make the button do nothing.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const layout = useMemo(() => buildLayout(nodes, edges), [nodes, edges, layoutKey]);
+  const next = useMemo(() => buildLayout(nodes, edges), [nodes, edges, layoutKey]);
+
+  /**
+   * The layout on screen, which stays there, dimmed, until `next` is ready to
+   * replace it. React draws a layout's lines and dots before it has anywhere
+   * to put them, so one put up at once showed the new country's dots piled in a
+   * corner until it had been laid out: 1.7 s of that from Brazil men to United
+   * States men, on a phone slowed four times.
+   */
+  const [layout, setLayout] = useState(NOTHING);
+  const drawing = layout !== next;
 
   const { neighbours } = layout;
   const layoutRef = useRef(layout);
@@ -229,11 +242,24 @@ export function PartnershipGraph({
   // commit took the view at once: it centred a selected player where the
   // warm-up left them and, by claiming the view, skipped the new layout's fit.
   // A re-tangle with a player selected ended with them off-centre.
-  const [ready, setReady] = useStateFor(layout, notSettled);
   const [settled, setSettled] = useStateFor(layout, notSettled);
 
-  // --- run the simulation --------------------------------------------------
+  // --- lay the next graph out ----------------------------------------------
+  // Out of sight, so the first frame of it is already structured rather than
+  // an exploding ball of nodes at the centre.
   useEffect(() => {
+    if (next === layoutRef.current) return;
+    // The old one holds still: it is on its way out, and the phone has enough
+    // to do.
+    layoutRef.current.simulation.stop();
+    return warmup(() => next.simulation.tick(), prefersReducedMotion() ? 330 : 130, () => setLayout(next));
+  }, [next]);
+
+  // --- run the simulation --------------------------------------------------
+  // A layout effect, so that the positions are written in the same frame React
+  // puts the lines and dots in.
+  useLayoutEffect(() => {
+    if (layout === NOTHING) return;
     const { simulation } = layout;
     let frame = 0;
     // Here, where the layout starts, rather than in an effect of its own: the
@@ -293,20 +319,15 @@ export function PartnershipGraph({
       setSettled(true);
     };
 
-    const reduced = prefersReducedMotion();
-    const cancel = warmup(() => simulation.tick(), reduced ? 330 : 130, () => {
-      paint();
-      setReady(true);
-      if (reduced) {
-        finish();
-        return;
-      }
-      simulation.on('tick', paint);
-      simulation.on('end', finish);
-      simulation.alpha(0.6).restart();
-    });
+    paint();
+    if (prefersReducedMotion()) {
+      finish();
+      return;
+    }
+    simulation.on('tick', paint);
+    simulation.on('end', finish);
+    simulation.alpha(0.6).restart();
     return () => {
-      cancel();
       simulation.on('tick', null);
       simulation.on('end', null);
       simulation.stop();
@@ -314,7 +335,7 @@ export function PartnershipGraph({
     // `size` is deliberately absent, and needs no suppression to be: it is read
     // through `sizeRef` rather than as a dependency, so re-fitting on resize is
     // handled separately and a drag of the window doesn't restart the layout.
-  }, [layout, setReady, setSettled, sendCamera]);
+  }, [layout, setSettled, sendCamera]);
 
   // Pan to keep a newly selected player in view — otherwise "select" (from
   // search, a table row, or a partner link in the card) leaves the reader
@@ -610,11 +631,13 @@ export function PartnershipGraph({
     (activeNeighbours?.has(node.id) ?? false);
 
   return (
-    <div className="graph-wrap" ref={wrapRef}>
+    <div className={drawing ? 'graph-wrap is-drawing' : 'graph-wrap'} aria-busy={drawing} ref={wrapRef}>
       <svg
         ref={svgRef}
         className="graph"
-        visibility={ready ? undefined : 'hidden'}
+        // Not to be used on the way out: its players are not in the new graph.
+        // React 18 has no `inert` of its own, and passes the attribute on.
+        {...(drawing && { inert: '' })}
         width={size.width}
         height={size.height}
         onPointerDown={onPointerDown}
@@ -738,7 +761,7 @@ export function PartnershipGraph({
         </g>
       </svg>
 
-      <div className="graph-controls" style={{ visibility: ready ? undefined : 'hidden' }}>
+      <div className="graph-controls" style={{ visibility: layout === NOTHING ? 'hidden' : undefined }}>
         <button type="button" onClick={() => zoomBy(1.35)} aria-label="Zoom in">
           +
         </button>

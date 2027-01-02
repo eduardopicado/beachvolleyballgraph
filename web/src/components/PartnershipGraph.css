@@ -12,6 +12,15 @@
   display: block;
   cursor: grab;
   touch-action: none;
+  transition: opacity 0.18s ease;
+}
+
+/* The old graph, while the one that replaces it is laid out. As dim as
+   `.slice-content.is-loading` holds everything under the filters while its
+   data is on the way, and for the same reason: on a change of country the one
+   follows the other. */
+.graph-wrap.is-drawing .graph {
+  opacity: 0.55;
 }
 
 /* Both of these are toggled imperatively, via classList rather than through the
