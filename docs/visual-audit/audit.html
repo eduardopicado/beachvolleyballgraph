@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beach Volleyball Partners · Visual audit</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:25px}
+body{margin:0;background:#fafaf8;color:#132337;font:16px/1.56 system-ui,-apple-system,sans-serif;--ink:#092447;--blue:#1659ac;--sub:#4b5b6b;--line:#d9dfe4;--orange:#a84217}
+h1,h2,h3,p,figure,ol,ul{margin:0} h1,h2,h3{color:var(--ink);font-weight:695;letter-spacing:-.035em;line-height:1.12;text-wrap:balance}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}
+button,select{font:inherit;color:inherit;cursor:pointer}button{border:none;background:none;padding:0}summary{cursor:pointer}
+:focus-visible{outline:3px solid #1277d6;outline-offset:3px}
+.wrap{max-width:1210px;width:92%;margin:auto}
+.bar{background:#082142;color:white}.bar .wrap,.brand,nav,.tools,.seg,.row,.label,.colour{display:flex;align-items:center;flex-wrap:wrap}
+.bar .wrap{justify-content:space-between;gap:10px;padding-block:17px}
+.brand{font-weight:650;gap:9px;font-size:18px;letter-spacing:-.025em}
+nav{gap:8px 22px}nav a{font-size:14px;color:#edf4fb;text-decoration:none}nav a:hover{text-decoration:underline}
+.eyebrow,.label{color:var(--blue);font-size:12px;font-weight:720;letter-spacing:.085em;text-transform:uppercase;gap:9px}
+.intro{padding:clamp(36px,5vw,68px) 0 36px}.intro .eyebrow{color:var(--orange)}
+h1{font-size:clamp(38px,5.35vw,70px);letter-spacing:-.054em;margin:12px 0 17px}
+.lede{max-width:71ch;color:var(--sub);font-size:clamp(17px,1.55vw,20px);line-height:1.55}
+h2{font-size:clamp(28px,3.35vw,42px);margin:8px 0 14px}
+h3{font-size:21px;margin-bottom:10px}
+.block{border-top:1px solid #cbd4dc;padding:42px 0 48px}
+.row{justify-content:space-between;gap:12px}
+.tools{gap:10px;justify-content:flex-start}
+.seg{border-radius:9px;background:#e6ebf0;padding:3px;gap:3px}
+.seg button{padding:8px 13px;font-size:14px;min-height:38px;font-weight:600;border-radius:6px}
+button[aria-pressed=true]{background:var(--ink);color:white}
+select{background:white;border:1px solid #7a8c9b;border-radius:8px;padding:0 12px;font-size:14px;height:44px;font-weight:560;max-width:100%}
+.comparison{border-top:1px solid var(--line);padding-top:24px}
+.comp{display:grid;grid-template-columns:minmax(205px,1fr) minmax(0,390px) minmax(0,390px);gap:clamp(14px,2.5vw,34px);margin:24px 0 42px;align-items:start}
+.comp.desktop{grid-template-columns:repeat(2,minmax(0,1fr))}
+.comp.desktop .notes{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+.comp.desktop .explain{margin-top:0}
+.notes{padding:32px 0 0}.notes h2{font-size:clamp(26px,3vw,38px)}
+.metric{font-variant-numeric:tabular-nums;font-size:clamp(26px,3.35vw,44px);font-weight:700;letter-spacing:-.05em;color:var(--blue);line-height:1.1;margin:18px 0 4px}
+.note,figcaption,footer,.sub,small{font-size:14px;color:var(--sub)}
+.note{margin-top:15px}
+.explain{margin-top:22px;display:grid;gap:16px;color:var(--sub);font-size:15px}
+.explain b{color:var(--ink)}
+figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 0 9px;font-weight:600}
+figcaption span{color:var(--sub);font-size:12px;font-weight:500}
+figure:nth-child(3) figcaption{color:var(--blue)}
+.shot{outline:1px solid #d0d8df;outline-offset:0;border-radius:12px;box-shadow:0 5px 18px #0a244709;overflow:hidden;display:block;width:100%;cursor:zoom-in}
+.shot:hover{outline-color:#2874c9}.thumb:hover{border-color:#2874c9}
+img{display:block;max-width:100%;height:auto}
+.shot img{width:100%}
+.band{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:27px}
+.col{border-top:3px solid var(--blue);padding-top:16px}.col p,.topic p,.reading{color:var(--sub);font-size:15px}
+.col p+p,.topic p+p,.reading+.reading{margin-top:12px}
+.label{margin-bottom:10px;color:var(--orange)}
+.ref{font-size:13px;display:inline-block;margin:13px 8px 0 0;overflow-wrap:anywhere}
+.ref:hover{color:#082142}
+.evidence{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.thumb{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;background:#fff;border:1px solid #b8c5d1;border-radius:7px;padding:9px 11px;color:var(--blue);text-align:left}
+.thumb svg{flex:none}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:30px;align-items:start}
+.palette{display:grid;grid-template-columns:1fr 1fr;border:1px solid #d8dce0;border-radius:12px;overflow:hidden;margin-bottom:16px}
+.palette section{background:#f9f9f7;color:#0b0b0b;padding:18px;min-width:0}
+.palette section+section{background:#0d0d0d;color:white}
+.colour{gap:10px;font-size:13px;line-height:1.3;margin-top:14px}
+.colour i{width:23px;height:23px;border-radius:50%;border:1px solid #8886;flex:none}
+.colour code{margin-left:auto;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;text-align:left}
+th,td{border-bottom:1px solid var(--line);padding:11px 8px;vertical-align:top}
+th{color:var(--sub);font-weight:600}td:first-child,th:first-child{padding-left:0}
+.ratios td:not(:first-child),.ratios th:not(:first-child){text-align:right}.fail{color:var(--orange);font-weight:650}.pass{color:#146247;font-weight:650}
+.topic{padding:20px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 2.1fr 1fr;gap:22px;align-items:start}
+.topic .evidence{margin:0;align-items:start;justify-content:flex-start}
+.topic h3{font-size:18px}
+.topic h3 span{display:block}
+.topic b{color:var(--ink)}
+.iconbar{display:flex;align-items:center;gap:16px;margin:8px 0 20px}
+.iconbar img{border-radius:7px}
+.gallery{margin-top:26px}
+.callout{background:#ebf1f7;padding:22px 26px;border-radius:12px;margin:26px 0 0}
+.callout p{max-width:95ch}
+.priorities td:first-child{width:17%;color:var(--ink);font-weight:650}
+.priorities td:nth-child(2){width:37%}
+.priorities td{padding-block:17px}
+footer{padding:24px 0 40px;border-top:1px solid var(--line)}footer p{max-width:103ch;margin-top:12px}
+dialog{border:0;border-radius:12px;background:#eef1f5;color:var(--ink);max-width:96vw;max-height:96dvh;padding:0;overflow:auto}
+dialog::backdrop{background:#03162be0}
+dialog .row{position:sticky;top:0;z-index:1;background:#eef1f5;border-bottom:1px solid #c6d0da;font-size:14px;font-weight:650;padding:8px 16px}
+dialog img{margin:auto}dialog button{padding:5px 8px;color:var(--blue);font-weight:600}dialog img.enlarge{max-width:none}
+[hidden]{display:none!important}
+@media(max-width:980px){
+ .comp{grid-template-columns:repeat(2,minmax(0,390px));justify-content:center}
+ .notes{grid-column:1/-1;padding-top:0}
+ .comp.desktop .notes{display:block}.comp.desktop .explain{margin-top:16px}
+ .explain{display:block}.explain p+p{margin-top:8px}
+ .band,.twocol{grid-template-columns:1fr}
+ .topic{grid-template-columns:1fr 2fr}.topic .evidence{grid-column:2}
+ .palette{max-width:620px}
+}
+@media(max-width:640px){
+ .bar .wrap{padding:12px 0}.brand{font-size:16px}
+ nav{gap:6px 15px}nav a{font-size:13px}
+ .wrap{width:91%}.comp,.comp.desktop{grid-template-columns:minmax(0,1fr)}
+ .comp:not(.desktop) figure{width:min(100%,390px);margin:auto}.topic{display:block}.topic .evidence{margin-top:12px}
+ .block{padding:30px 0}.tools{gap:8px}.seg button,.thumb{min-height:44px}
+ .palette section{padding:11px}.colour{font-size:12px;gap:6px}.colour i{width:17px;height:17px}.colour code{margin:0 0 0 23px;flex-basis:100%}
+ .priorities tr,.priorities td,.priorities td:first-child,.priorities td:nth-child(2){display:block;width:100%;border:0;padding:4px 0}
+ .priorities tr{border-top:1px solid var(--line);padding:12px 0}.priorities thead{display:none}
+ .priorities td:last-child:before{content:"Verify · ";font-weight:650}.priorities td:first-child{color:var(--blue)}
+ .ratios{font-size:13px}.ratios th,.ratios td{padding:8px 3px}
+}
+@media print{
+ body{font-size:11pt;background:white}.wrap{width:100%}.tools,nav,dialog,.evidence{display:none!important}
+ .block,.intro{padding:16px 0}.comp{display:grid;grid-template-columns:1fr 1fr}.notes{grid-column:1/-1}
+ figure,.col,.topic,.palette,table{break-inside:avoid}.shot img{max-height:460px;object-fit:contain}.bar,.palette{print-color-adjust:exact}
+ .topic{display:block}.band,.twocol{display:block}.col{margin:14px 0}
+}
+</style></head>
+<body id="top"><header class="bar"><div class="wrap"><div class="brand"><svg width="34" height="26" aria-hidden="true"><path d="M8 18 26 8" stroke="#d3dce5" stroke-width="2"/><circle cx="8" cy="18" r="7" fill="#64a9ff"/><circle cx="26" cy="8" r="7" fill="#ff8753"/></svg>Beach Volleyball Partners</div><nav><a href="#compare">Compare</a><a href="focus.html">Try player focus</a><a href="#graph">Graph</a><a href="#palette">Color</a><a href="#screens">Screens</a><a href="#plan">Priorities</a></nav></div></header>
+<main class="wrap">
+<section class="intro">
+<div class="eyebrow">Visual UI audit &nbsp; / &nbsp; beachvolleyballgraph &nbsp; · &nbsp; 910cb9a</div>
+<h1>Put the partnerships in view.</h1>
+<p class="lede">Keep the blue players, orange selection and quiet backgrounds. The biggest gains come from getting the graph onto the first phone screen and keeping names legible when a player is selected. A visitor should be able to find Emanuel, pick him and see that he played 101 events with Ricardo.</p>
+<p class="note"><strong>Snapshot of 910cb9a.</strong> In a second check on 5e6a45a, the graph fit on first load with reduced motion and “Challenge” stayed on one line. Keep those as regression checks. The label collisions, clipped popovers, path contrast and theme issues still reproduced. <a href="focus.html">Try the player focus prototype</a>.</p>
+</section>
+<section id="compare" class="comparison" aria-label="Visual comparisons">
+<div class="row"><div class="eyebrow">Audited build &amp; design proposal</div><div class="tools">
+<select id="screen" aria-label="Choose a screen"><option value="home390">Phone · Overview</option><option value="focus390">Phone · Emanuel selected</option><option value="home1440">Desktop · Overview</option><option value="focus1440">Desktop · Emanuel selected</option></select>
+<div class="seg" role="group" aria-label="Compare site themes"><button aria-pressed="true" data-mode="light">Light</button><button aria-pressed="false" data-mode="dark">Dark</button></div></div></div>
+<div class="comp" id="comp">
+<div class="notes" aria-live="polite">
+<div><h2 id="title">A shorter route to the graph</h2><div class="metric" id="metric">711 → 389 px</div><p class="sub" id="caption">Graph top at 390 × 844</p></div>
+<div class="explain" id="copy"><p><b>Before</b> the filters take 384 px. Only 133 px of the canvas fit in the first screen. At 390 × 664 the whole graph starts below the fold.</p><p><b>Proposed</b> pair country and draw, spread the five thresholds evenly, keep search visible and put the archive date below the graph. The mockup fits the entire 388 px canvas at 390 × 844.</p><p><b>Trade-off</b> the shorter view gives up some vertical room for panning. Keep Fit all and zoom in reach. Stack the fields again when country names or larger text need space.</p></div>
+<p class="note">Select a screen and theme above. Open either image to inspect it at full size. The proposed views are mockups.</p>
+</div>
+<figure><figcaption>Before <span>910cb9a</span></figcaption><button class="shot" aria-label="Enlarge current screen"><img id="before" src="images/phone-overview-light-before.webp" alt="Current phone overview of Brazil men"></button></figure>
+<figure><figcaption>Proposed <span>Same archive</span></figcaption><button class="shot" aria-label="Enlarge proposed screen"><img id="after" src="images/phone-overview-light-after.webp" alt="Compact phone proposal with the graph visible"></button></figure>
+</div></section>
+<section class="block" id="graph">
+<div class="eyebrow">01 &nbsp; / &nbsp; Graph and interaction</div>
+<h2>Keep the whole network visible, then make the selected pair easy to trace.</h2>
+<p class="lede">The geometry already carries useful meaning. Larger circles represent more tournaments, thicker lines more events together. Keep those encodings, the keyboard navigation and the sortable table. The following measurements describe the audited build.</p>
+<div class="band">
+<article class="col"><div class="label">Initial framing</div><h3>Earlier build · 170 of 234 players out of view</h3>
+<p>On Brazil men at 390 × 844 with reduced motion, 170 node centers remained outside the canvas after two seconds. Fit restored all 234. The normal animation settled with every center visible.</p>
+<p>The initial size is 900 × 620. A likely cause is that the reduced-motion path finishes before the measured size reaches the simulation. Fit using the actual content box on first layout. Preserve the reader’s own pan after that.</p>
+<div class="evidence"><button class="thumb" data-photo="390darkregraph" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Reduced motion</button><button class="thumb" data-photo="390darkrefit" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>After Fit</button></div>
+<a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/PartnershipGraph.tsx#L94">Initial size <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/PartnershipGraph.tsx#L292">Motion branch <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
+<article class="col"><div class="label">Labels on selection</div><h3>11 names compete for space</h3>
+<p>After selecting Emanuel Rego, the 11 foreground labels had 14 intersecting pairs of text boxes on the phone and 3 on the desktop. No label boxes intersected in either settled overview.</p>
+<p>Selection bypasses the usual spacing checks. Reserve the selected name first, then fit path endpoints and partners by shared events. Try alternate positions, hide dim labels and recalculate after zoom. Keep all names in the list. Preserve manual framing and offer Fit all.</p>
+<div class="evidence"><button class="thumb" data-photo="focus390light" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Current focus</button><button class="thumb" data-photo="newfocus390light" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Proposed focus</button></div>
+<a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/PartnershipGraph.tsx#L598">Label visibility <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/graph/layout.ts#L284">Label placement <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
+<article class="col"><div class="label">Keyboard and touch</div><h3>Two popovers lose their text</h3>
+<p>The threshold explanation ends at x = 441 on a 390 px screen and x = 437 on a 320 px screen. Focusing Iago near the top of the desktop graph placed 91 of the tooltip’s 106 px above the clip boundary.</p>
+<p>Measure the whole popup, flip it below the dot near the top, and clamp both edges with an 8 px inset. On phones open filter help inline. Keep Escape, outside dismissal and a visible keyboard focus ring distinct from the selected player.</p>
+<div class="evidence"><button class="thumb" data-photo="390-darkhelp" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Filter help</button><button class="thumb" data-photo="1440lightnotip" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Iago on focus</button></div>
+<a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/Controls.css#L78">Help bubble <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/PartnershipGraph.tsx#L764">Graph tooltip <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
+</div>
+<div class="callout"><h3>Handle the other end of the scale</h3><p>American Samoa men shows two players and one line, yet only one name appears after Fit. For an isolated pair, try one label above and one below, show “14 events together” on the connection and use a shorter canvas. In the empty Algeria 10+ view, replace the blank 320 px block and repeated zero counts with a padded message and “Show all partnerships”.</p><div class="evidence"><button class="thumb" data-photo="390lightempty" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Two-player graph</button><button class="thumb" data-photo="algeria" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>No qualifying pairs</button></div></div>
+</section>
+<section id="palette" class="block"><div class="eyebrow">02 &nbsp; / &nbsp; Color, contrast and themes</div><h2>Keep the palette. Separate text from graph marks.</h2>
+<div class="twocol">
+<div><div class="palette"><section><strong>Light</strong><div class="colour"><i style="background:#F9F9F7"></i>Page<code>#F9F9F7</code></div><div class="colour"><i style="background:#FCFCFB"></i>Card<code>#FCFCFB</code></div><div class="colour"><i style="background:#0B0B0B"></i>Text<code>#0B0B0B</code></div><div class="colour"><i style="background:#6B6964"></i>Muted<code>#6B6964</code></div><div class="colour"><i style="background:#2A78D6"></i>Player<code>#2A78D6</code></div><div class="colour"><i style="background:#EB6834"></i>Selected<code>#EB6834</code></div><div class="colour"><i style="background:#1A5DB4"></i>Link<code>#1A5DB4</code></div><div class="colour"><i style="background:#1F66C1"></i>Active fill<code>#1F66C1</code></div><div class="colour"><i style="background:#B8441A"></i>Path text¹<code>#B8441A</code></div><div class="colour"><i style="background:#87909B"></i>Edge¹<code>#87909B</code></div></section><section><strong>Dark</strong><div class="colour"><i style="background:#0D0D0D"></i>Page<code>#0D0D0D</code></div><div class="colour"><i style="background:#1A1A19"></i>Card<code>#1A1A19</code></div><div class="colour"><i style="background:#FFFFFF"></i>Text<code>#FFFFFF</code></div><div class="colour"><i style="background:#9A988F"></i>Muted<code>#9A988F</code></div><div class="colour"><i style="background:#3987E5"></i>Player<code>#3987E5</code></div><div class="colour"><i style="background:#D95926"></i>Selected<code>#D95926</code></div><div class="colour"><i style="background:#6AA7F0"></i>Link<code>#6AA7F0</code></div><div class="colour"><i style="background:#2A6FCA"></i>Active fill<code>#2A6FCA</code></div><div class="colour"><i style="background:#F08A5D"></i>Path text¹<code>#F08A5D</code></div><div class="colour"><i style="background:#687481"></i>Edge¹<code>#687481</code></div></section></div><p class="sub" style="margin-bottom:16px">¹ Proposed roles for path text and graph edges.</p>
+<p class="reading">The warm neutrals, blue links and orange dots already have distinct roles. Muted text on the page measures 5.20∶1 in light and 6.72∶1 in dark. White on the active blue fills measures 5.63∶1 and 4.97∶1. Keep these combinations.</p>
+<p class="reading"><b>Theme continuity</b> needs attention. I saved Dark on a light system. Records honored it, while About and 404 followed the system and had no switch. Apply the stored choice before paint in the shared head, with guarded storage access and the OS fallback. Offer a named System / Light / Dark menu on every scripted page. Keep the static pages readable without scripts.</p>
+<a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/theme.css#L8">Theme tokens <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/ThemeToggle.tsx#L10">Stored choice <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/lib/siteNav.ts#L46">Static header <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+</div>
+<div><h3>Path endpoint text fails in both themes</h3>
+<p class="reading">Emanuel → Alison → Bruno is a reproducible case. The path panel uses the orange node color for small names and fallback initials. The existing contrast suite visits a player timeline but omits this state.</p>
+<table class="ratios"><thead><tr><th>Text on its surface</th><th>Light</th><th>Dark</th></tr></thead><tbody>
+<tr><td>Names now</td><td class="fail">3.11∶1</td><td class="fail">4.48∶1</td></tr>
+<tr><td>Initials now</td><td class="fail">2.73∶1</td><td class="fail">3.74∶1</td></tr>
+<tr><td>Proposed names</td><td class="pass">5.27∶1</td><td class="pass">7.05∶1</td></tr>
+<tr><td>Proposed initials</td><td class="pass">4.63∶1</td><td class="pass">5.89∶1</td></tr>
+</tbody></table>
+<p class="note">WCAG AA target for normal text is 4.5∶1. Current values come from axe-core. Proposed ratios use the same backgrounds and the candidate colors. In a temporary browser override, all four reported nodes per theme cleared the contrast rule.</p>
+<p class="reading">Introduce <code>--selection-text</code> using the existing live-text shades. Keep <code>--series-2</code> for marks. A live score should still say “Live” alongside its dot. Give the selected player a ring and a name so orange is never the only clue.</p>
+<div class="evidence"><button class="thumb" data-photo="390lightrepath" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Light path</button><button class="thumb" data-photo="390darkrepath" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Dark path</button></div>
+<a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/PathPanel.css#L268">Endpoint colors <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/e2e/contrast.spec.ts#L73">Contrast tests <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a>
+</div></div>
+<div class="callout"><h3>Give edges their own token</h3><p>At 55% stroke opacity, an isolated default edge composites to roughly 1.34∶1 on the light graph and 1.23∶1 on dark. The proposal tests opaque <b>#87909B</b> and <b>#687481</b> at 3.15∶1 and 3.65∶1. These are graphical contrast estimates, separate from the text test. Check the dense center for clutter before adopting them. Keep background edges subdued during selection, and leave table dividers alone.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/PartnershipGraph.css#L35">Edge styles <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div>
+</section>
+<section class="block" id="screens">
+<div class="eyebrow">03 &nbsp; / &nbsp; Visual system</div><h2>Give the same actions the same appearance.</h2>
+<div class="band">
+<article class="col"><h3>Type and spacing</h3>
+<p>Keep system UI, diacritics and tabular figures. Controls, stats and table headings lean on 11 px uppercase labels. On phones use sentence case at 12–13 px, rows at 14 px and editable fields at 16 px. Keep 22–24 px phone headings and 30–32 px desktop headings. Test 12 px graph labels with measured widths.</p>
+<p>Use 4 px for label-to-value spacing, 8–12 px between related controls, 16 px phone gutters and 24 px between sections. Retain 8 px control and 10 px panel corners. Save shadows for overlays and the open inspector.</p>
+<a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/Controls.css#L22">Fields <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/StatTiles.css#L24">Stat labels <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/TableView.css#L30">Table headings <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
+<article class="col"><h3>Brand and iconography</h3>
+<div class="iconbar"><svg width="49" height="35" viewBox="0 0 22 16" aria-label="Header mark" role="img"><path d="M6 10 16 6" stroke="#6b6964" stroke-width="1.6"/><circle cx="6" cy="10" r="4.5" fill="#2a78d6"/><circle cx="16" cy="6" r="4.5" fill="#eb6834"/></svg><img src="../../web/public/favicon-32.png" alt="Court favicon" width="32" height="32"><img src="../../web/public/apple-touch-icon.png" alt="Home screen icon" width="52" height="52"></div>
+<p>The two-dot mark explains the graph. The court icons add sport context, with two orange players. Keep their size-specific drawings. Test one blue and one orange player on the larger court icon for a closer family resemblance, then check recognition at 16 and 32 px.</p>
+<p>The system symbol renders as a tiny half-dot here, and the FIVB arrow looks like a missing glyph. Use consistent 18–20 px inline SVGs with rounded strokes for theme, help, close, zoom, navigation and external links. Keep accessible names, text labels and 44 px primary touch areas. Retain flags with readable country text.</p>
+<a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/lib/siteNav.ts#L30">Wordmark <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/public/favicon.svg">Favicon <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
+<article class="col"><h3>Controls and navigation</h3>
+<p>Keep the four visible destinations and underlined current page. Graph uses a nearly neutral raised selection, Records and Tournaments use blue in a pill, and Partners uses a tinted tab. A rectangular selection inside a rounded track also leaves mismatched corners.</p>
+<p>Use one shared segmented control with filled blue, heavier selected text and matching inner corners. Keep chips for optional filters. Give keyboard focus a contrasting inset or offset ring that survives clipping. Label the three theme choices explicitly. Move “Re-tangle” into graph tools as “Re-run layout”, separate from “Fit all”.</p>
+<div class="evidence"><button class="thumb" data-photo="768-light" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Tablet layout</button><button class="thumb" data-photo="1440-lightindex" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Index controls</button><button class="thumb" data-photo="1440-lightrecords" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Records</button></div>
+<a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/Controls.css#L125">Graph switch <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/Records.css#L34">Draw switch <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></article>
+</div></section>
+<section class="block" id="routes"><div class="eyebrow">04 &nbsp; / &nbsp; Screen-by-screen review</div><h2>Make names and numbers easier to compare.</h2>
+<p class="reading">Each example opens a screenshot from the local production build. The comparisons at the top show the proposed direction.</p>
+<div class="gallery">
+<article class="topic"><h3>Home, stats and Explore</h3><div><p>Keep the graph above stats. At 1440 px, the Olympics and Worlds medals run across a tile while Tour podiums stack. Three of six Explore cards cut off the second partner’s name. Align Gold, Silver and Bronze in stable columns, and give each partner a line or both a short display name. Keep the full names accessible.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/StatTiles.tsx">Stat tiles <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/StartHere.css#L93">Explore cards <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div><div class="evidence"><button class="thumb" data-photo="1440-lightstats" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Desktop tiles</button><button class="thumb" data-photo="390-darkstats" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Phone tiles</button></div></article>
+<article class="topic"><h3>Search and discovery</h3><div><p>The grouped results, initials and alias line already help identify people. A search for “ana” starts with Mateus Costa Rodrigues because “Manaus” matches. Emphasize the matching letters in the alias or name with weight and underline, keep country groups, and label global search clearly. Keep the active result visible above a phone keyboard.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/Controls.tsx#L311">Result groups <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div><div class="evidence"><button class="thumb" data-photo="390darkresearch" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Search “ana”</button></div></article>
+<article class="topic"><h3>Motion and imagery</h3><div><p>While the layout moves, the overview withholds names until the simulation settles. Show a few stable labels earlier, especially one chosen through search. Never take over a manual pan. Keep instant transitions for reduced motion and use brief fades for photos and panel changes.</p><p>Initials stay visible while a portrait loads. Preserve that space and keep enlargement exclusive to loaded photos. Check face crops, the full-size caption and the close button against both bright and dark photographs. Keep the optional tournament gallery disabled pending clearance.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/Avatar.tsx">Portrait fallback <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/PortraitLightbox.css">Lightbox <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/TournamentPhotos.tsx">Optional gallery <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div><div class="evidence"><button class="thumb" data-photo="1440lightno" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Layout in motion</button><button class="thumb" data-photo="home1440light" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Settled view</button></div></article>
+<article class="topic"><h3>Player and timeline</h3><div><p>At 320 px the Tournaments and Partners labels touch. At 390 px Ricardo’s name truncates, and just three of Emanuel’s ten partner rows are fully visible with little sign of more. Lead with events, partners and seasons. Move biography details to a wrapping line, put podiums in a labelled grid and move dates and finishes below each name. On phones let the list grow or add “Show all 10”. Keep the initials fallback and the close control in reach.</p><p>Use the same inset for season, event and classification rows. Maintain the selected year as context while its events scroll, and restore focus and scroll position on return.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/PlayerCard.css#L136">Vitals <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/PlayerCard.css#L280">Partner list <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/TournamentPanel.css">Classification overlay <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div><div class="evidence"><button class="thumb" data-photo="320-lighttimeline" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>320 px card</button><button class="thumb" data-photo="390-darkcard" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Partners</button><button class="thumb" data-photo="390-darktimeline" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Timeline</button><button class="thumb" data-photo="panel" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Rio panel</button></div></article>
+<article class="topic"><h3>All players</h3><div><p>The 603 px table sits in a 348 px scroll area at 390 px. Seasons and Most frequent partner are easy to miss. Keep the sortable sticky header. Pin the name, shorten “Tournaments” to “Events”, fade the trailing edge while more columns remain, and show the same selected-player marker as the graph. Mark clickable names consistently and add a visible “View player table” shortcut beside the legend.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/TableView.css">Table layout <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/TableView.tsx">Keyboard behavior <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div><div class="evidence"><button class="thumb" data-photo="390-darktable" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Phone table</button><button class="thumb" data-photo="1440-lighttable" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Desktop table</button></div></article>
+<article class="topic"><h3>Tournament index and entries</h3><div><p>At 390 px “Challenge” breaks into “Challen” and “ge”. The country name is hidden and its remaining flag is aria-hidden. Keep dates aligned on the left. Put the level and a short country label below a blue tournament link, with the full country available to assistive technology. Keep sortable entry headings, expanded route badges and an explicit external-link icon on offsite entrants.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/TournamentIndex.css#L265">Phone columns <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/TournamentIndex.tsx#L258">Country cell <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/TournamentPage.tsx#L216">Offsite entrants <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div><div class="evidence"><button class="thumb" data-photo="390-darkindex" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Phone index</button><button class="thumb" data-photo="390lightentry" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Entry list</button></div></article>
+<article class="topic"><h3>Results, pools and knockout</h3><div><p>The shared-rank groups, aligned scores and bold winners work. Preserve the desktop bracket and the phone match list. Phone tabs clip part of “Qualification” with a hidden scrollbar. Reuse the bracket’s edge fade, bring the chosen tab fully into view, and add a round jump for long lists. Keep the status word beside the orange dot and include the venue time where it differs.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/LiveMatches.css#L42">Match tabs <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/KnockoutBracket.css#L34">Scroll cue <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div><div class="evidence"><button class="thumb" data-photo="390-darkparis" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Paris results</button><button class="thumb" data-photo="390lightPools" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Pools</button><button class="thumb" data-photo="390lightKnockout" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Phone knockout</button><button class="thumb" data-photo="1280darkKnockout" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Bracket</button></div></article>
+<article class="topic"><h3>Records</h3><div><p>The bold leader, equals sign for ties and aligned totals scan well. In “Most events as a pair” the second name often disappears. Allow two lines for pairs. At 320 px the 300 px track uses the full right gutter of its 280 px container. Use <code>minmax(min(100%, 300px), 1fr)</code>. Add category links above the 6,172 px phone page.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/Records.css#L70">Board grid <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div><div class="evidence"><button class="thumb" data-photo="320-lightrecords" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Narrow board</button><button class="thumb" data-photo="1440-lightrecords" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Pair names</button></div></article>
+<article class="topic"><h3>About, 404 and feedback</h3><div><p>About calls pending bars “lighter”, but reduced opacity makes them darker on dark surfaces. Use a patterned cap and a legend labelled “No result published”. Keep the 404 recovery links and make their destinations more prominent than the totals. On a slow first visit, give the space under the header a short loading status before the four-second fallback. Keep retry beside the failed content, with less top margin on phones.</p><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/StaticPage.css#L221">Season bars <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/theme.css#L181">Fallback <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a><a class="ref" href="https://github.com/eduardopicado/beachvolleyballgraph/blob/910cb9a791fb4fbe7918119f80f61058a2538df0/web/src/components/CouldNotLoad.css">Retry <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 13 13 3M4 3h9v9"/></svg></a></div><div class="evidence"><button class="thumb" data-photo="390-darkabout" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Dark chart</button><button class="thumb" data-photo="390-dark404" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>404</button><button class="thumb" data-photo="failure" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="6.5" cy="6.5" r="5"/><path d="m10.5 10.5 4 4M6.5 4v5M4 6.5h5"/></svg>Failed load</button></div></article>
+</div>
+</section>
+<section class="block" id="plan"><div class="eyebrow">05 &nbsp; / &nbsp; Delivery plan</div><h2>Fix lost information before restyling the site.</h2>
+<table class="priorities"><thead><tr><th>Order</th><th>Change</th><th>Acceptance check</th></tr></thead><tbody>
+<tr><td>First · access</td><td>Handle initial graph size, clamp help and tooltips, and apply the text-safe orange. Each can ship independently.</td><td>At 320, 390 and 1440 px, both motion settings open an unselected graph with all node centers visible. Popovers fit on all sides. Both path themes pass 4.5∶1 for names and initials.</td></tr>
+<tr><td>Next · core flow</td><td>Trial the compact controls, selection labels and shorter phone graph. Compare stronger edges with the original on dense and sparse graphs.</td><td>At 390 × 664 aim for at least 240 px of canvas before scrolling. No foreground name collisions in the Emanuel example. Keep every partner reachable, preserve 44 px primary touch targets, and test long country names, keyboard navigation and 200% zoom.</td></tr>
+<tr><td>Then · shared UI</td><td>Unify segmented controls, theme persistence, SVG actions, medal layout and type sizes. Reuse the components across pages and prerendered copies.</td><td>Choose Dark on a light system, then visit Records, About and 404 without a theme change. Repeat in reverse. Verify no clipped focus rings, colliding labels or missing icons in Chromium, Safari and Firefox.</td></tr>
+<tr><td>Finally · detail</td><td>Improve name wrapping, table scroll cues, records shortcuts, match navigation and loading or empty states.</td><td>Look up both members of a record pair, compare seasons across players, and move to the final round on a narrow phone. Test the two-player graph, an empty threshold, unavailable photos and failed data.</td></tr>
+</tbody></table>
+<div class="callout"><h3>Decision to validate with readers</h3><p>Give people the same task in each version. Ask them to find Emanuel Rego, name his most frequent partner and report their shared event count. Then ask them to find the path to Bruno Oscar Schmidt. Record first useful tap, wrong selections and completion time. These proposals are design hypotheses until tested with readers.</p></div>
+</section>
+</main>
+<footer class="wrap"><div class="row"><b>Review scope</b><a href="#top">Back to top ↑</a></div>
+<p>Local production build of <a href="https://github.com/eduardopicado/beachvolleyballgraph/tree/910cb9a791fb4fbe7918119f80f61058a2538df0">eduardopicado/beachvolleyballgraph · 910cb9a</a> using its committed FIVB archive. Chromium 156 on Linux, CSS viewports of 320 × 640, 390 × 664, 390 × 844, 768 × 1024, 1366 × 657 and 1440 × 900, plus a 1280 × 840 bracket. Touch emulation at small sizes. Both themes and motion settings were sampled. Dimensions can vary with fonts and device.</p>
+<p>The baseline overview and selection comparisons use the settled animated layout. Mockups use the same archive with temporary browser styles, a fitted layout and illustrative label placement. The focused mockups show the graph and inspector together after scrolling. The new screens illustrate selected changes only. The desktop stat tiles and some utility controls retain their existing styling. Source references link to the reviewed commit.</p>
+<p>Measured SVG text rectangles exclude dimmed labels. Contrast spot checks used axe-core on the path, player card, tournament index, knockout and simulated live view. Match screens use repository recordings, and the load error was induced locally. External portraits were blocked, so captures show initials. Portrait lightbox styling and the disabled tournament photo feature were reviewed in source only. This is a visual review, with no physical-device or user testing and no full accessibility certification.</p>
+</footer>
+<dialog id="zoom" aria-labelledby="pictureTitle"><div class="row"><span id="pictureTitle"></span><div><button id="size" type="button">Actual size</button><button type="button" id="close">Close ×</button></div></div><img alt="" id="picture"></dialog>
+<script>
+const images={
+  "home390light": "images/phone-overview-light-before.webp",
+  "newhome390light": "images/phone-overview-light-after.webp",
+  "home390dark": "images/phone-overview-dark-before.webp",
+  "newhome390dark": "images/phone-overview-dark-after.webp",
+  "home1440light": "images/desktop-overview-light-before.webp",
+  "newhome1440light": "images/desktop-overview-light-after.webp",
+  "home1440dark": "images/desktop-overview-dark-before.webp",
+  "newhome1440dark": "images/desktop-overview-dark-after.webp",
+  "focus390light": "images/phone-emanuel-light-before.webp",
+  "newfocus390light": "images/phone-emanuel-light-after.webp",
+  "focus390dark": "images/phone-emanuel-dark-before.webp",
+  "newfocus390dark": "images/phone-emanuel-dark-after.webp",
+  "focus1440light": "images/desktop-emanuel-light-before.webp",
+  "newfocus1440light": "images/desktop-emanuel-light-after.webp",
+  "focus1440dark": "images/desktop-emanuel-dark-before.webp",
+  "newfocus1440dark": "images/desktop-emanuel-dark-after.webp",
+  "390darkregraph": "images/initial-framing.webp",
+  "390darkrefit": "images/after-fit.webp",
+  "390-darkhelp": "images/threshold-help.webp",
+  "1440lightnotip": "images/graph-tooltip.webp",
+  "390lightempty": "images/two-players.webp",
+  "algeria": "images/empty-filter.webp",
+  "390lightrepath": "images/path-light.webp",
+  "390darkrepath": "images/path-dark.webp",
+  "768-light": "images/tablet-graph.webp",
+  "1440-lightindex": "images/tournaments-desktop.webp",
+  "1440-lightrecords": "images/records-desktop.webp",
+  "1440-lightstats": "images/stats-desktop.webp",
+  "390-darkstats": "images/stats-phone.webp",
+  "390darkresearch": "images/player-search.webp",
+  "1440lightno": "images/graph-motion.webp",
+  "390-darkcard": "images/partner-card.webp",
+  "320-lighttimeline": "images/player-320.webp",
+  "390-darktimeline": "images/timeline.webp",
+  "panel": "images/classification.webp",
+  "390-darktable": "images/players-phone.webp",
+  "1440-lighttable": "images/players-desktop.webp",
+  "390-darkindex": "images/tournaments-phone.webp",
+  "390lightentry": "images/entries.webp",
+  "1280darkKnockout": "images/knockout-desktop.webp",
+  "390lightKnockout": "images/knockout-phone.webp",
+  "390lightPools": "images/pools.webp",
+  "390-darkparis": "images/paris.webp",
+  "320-lightrecords": "images/records-320.webp",
+  "390-darkabout": "images/about.webp",
+  "390-dark404": "images/404.webp",
+  "failure": "images/load-error.webp"
+};
+const el=id=>document.getElementById(id);
+const texts={home390:[el('title').textContent,el('metric').textContent,el('caption').textContent,el('copy').innerHTML],
+focus390:['Room for selected names','14 overlaps','Among 11 foreground labels at 390 × 844','<p><b>Before</b> selecting Emanuel puts his ten partner names into a small area. The orange node is almost hidden.</p><p><b>Proposed</b> zoom to the group, ring the selected player, show only names that fit and keep the complete list in the card. Use a labelled medal grid and give each partner a second line for counts.</p><p><b>Trade-off</b> some outer nodes move off screen. Offer Fit all, and respect an existing manual zoom.</p>'],
+home1440:['Let the graph lead','337 → 246 px','Graph top at 1440 × 900','<p><b>Before</b> the title block takes two lines of explanation while space to its right goes unused. The neutral active controls and thin links are hard to distinguish.</p><p><b>Proposed</b> put counts and freshness in the title row. Share a filled selection across the site. Show two distinct stroke widths in the legend, a first action and a visible shortcut to the table.</p>'],
+focus1440:['Make the strongest link legible','101 events','Emanuel Rego and Ricardo Alex Costa Santos','<p><b>Before</b> three pairs of foreground label boxes intersect in this desktop sample, and Ricardo’s surname is cut off in the card.</p><p><b>Proposed</b> use available width to frame Emanuel’s partners. Give the career facts a clear row, align medal totals and show the full partner name above its event count, best finish and years.</p>']};
+let theme='light';
+function update(){
+ let key=el('screen').value,copy=texts[key];
+ el('comp').classList.toggle('desktop',key.includes('1440'));
+ for (const [i,field] of ['title','metric','caption','copy'].entries()) el(field).innerHTML=copy[i];
+ for(const [id,prefix,tag] of [['before','','Current'],['after','new','Proposed']]){
+ const img=el(id);img.src=images[prefix+key+theme];img.alt=tag+' · '+el('screen').selectedOptions[0].text+' · '+theme;
+ }
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===theme)));
+}
+el('screen').onchange=update;
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{theme=b.dataset.mode;update()});
+function show(src,title){
+ el('picture').src=src;el('picture').alt=title;el('pictureTitle').textContent=title;
+ el('picture').classList.remove('enlarge');el('size').textContent='Actual size';el('zoom').showModal();el('zoom').scrollTo(0,0)
+}
+document.querySelectorAll('.shot').forEach(b=>b.onclick=()=>show(b.firstElementChild.src,b.firstElementChild.alt));
+document.querySelectorAll('[data-photo]').forEach(b=>b.onclick=()=>show(images[b.dataset.photo],b.textContent.trim()));
+el('size').onclick=()=>{el('size').textContent=el('picture').classList.toggle('enlarge')?'Fit width':'Actual size'};
+el('close').onclick=()=>el('zoom').close();
+el('zoom').onclick=e=>{if(e.target===el('zoom'))el('zoom').close()};
+update();
+</script>
+</body></html>
