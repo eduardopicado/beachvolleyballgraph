@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, publishedFields, visRequest, VIS_HOST } from './fixtures.js';
+import { asksStatistics, expect, NO_STATISTICS, publishedFields, test, VIS_HOST, visRequest } from './fixtures.js';
 import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { placeOf, toZone, venueZone } from '../web/src/lib/venueTime.js';
 import { allAnswered } from './allAnswered.js';
@@ -46,11 +46,15 @@ function subject(placed = true): Subject | null {
 const found = subject();
 const midday = (d: Date) => new Date(d.getTime() + 12 * 3_600_000);
 
-/** Serve `body` for VIS and count the requests. */
+/** Serve `body` for VIS and count the requests for it. */
 async function serve(page: Page, body: string | (() => string)) {
   const asked: string[] = [];
   await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) => {
-    asked.push(visRequest(route));
+    const request = visRequest(route);
+    // The players' statistics are asked for when a match ends, not with the
+    // scores, which are what these count: useMatchStats.test.ts has those.
+    if (asksStatistics(request)) return route.fulfill({ status: 200, contentType: 'application/xml', body: NO_STATISTICS });
+    asked.push(request);
     return route.fulfill({ status: 200, contentType: 'application/xml', body: typeof body === 'string' ? body : body() });
   });
   return asked;

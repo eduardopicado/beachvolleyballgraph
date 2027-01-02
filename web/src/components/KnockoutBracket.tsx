@@ -230,7 +230,11 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
   }, []);
 
   // The open card beside its box, on whichever side has room, inside the
-  // bracket's own height, and scrolled into view.
+  // bracket's own height, and scrolled into view. A match's figures make it
+  // taller than a bracket of four quarterfinals, which then grows by the
+  // difference while it is open: what sticks out of a box that scrolls
+  // sideways is cut off. Placed again if the card grows, as it does when the
+  // figures come after it was opened; scrolled to only once.
   useLayoutEffect(() => {
     const p = pop.current;
     const g = grid.current;
@@ -239,18 +243,30 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
     const box = g.querySelector<HTMLElement>(`.box[data-n="${open}"]`);
     const home = p.offsetParent as HTMLElement | null;
     if (!box || !home) return;
-    const at = g.getBoundingClientRect();
-    const b = box.getBoundingClientRect();
-    const h = home.getBoundingClientRect();
-    const width = p.offsetWidth;
-    const right = b.right - at.left + 10;
-    let x = right + width <= g.scrollWidth ? right : b.left - at.left - 10 - width;
-    if (x < 0) x = Math.max(0, Math.min(b.left - at.left, g.scrollWidth - width));
-    const y = Math.max(0, Math.min(b.top - at.top - 6, g.offsetHeight - p.offsetHeight));
-    p.style.left = `${x - (h.left - at.left)}px`;
-    p.style.top = `${y - (h.top - at.top)}px`;
-    if (x < s.scrollLeft) s.scrollLeft = x - 8;
-    else if (x + width > s.scrollLeft + s.clientWidth) s.scrollLeft = x + width - s.clientWidth + 8;
+    const place = () => {
+      const at = g.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      const h = home.getBoundingClientRect();
+      const width = p.offsetWidth;
+      const right = b.right - at.left + 10;
+      let x = right + width <= g.scrollWidth ? right : b.left - at.left - 10 - width;
+      if (x < 0) x = Math.max(0, Math.min(b.left - at.left, g.scrollWidth - width));
+      const y = Math.max(0, Math.min(b.top - at.top - 6, g.offsetHeight - p.offsetHeight));
+      p.style.left = `${x - (h.left - at.left)}px`;
+      p.style.top = `${y - (h.top - at.top)}px`;
+      const out = y + p.offsetHeight - g.offsetHeight;
+      s.style.paddingBottom = out > 0 ? `${out + 8}px` : '';
+      return [x, x + width] as const;
+    };
+    const [left, right] = place();
+    if (left < s.scrollLeft) s.scrollLeft = left - 8;
+    else if (right > s.scrollLeft + s.clientWidth) s.scrollLeft = right - s.clientWidth + 8;
+    const watch = new ResizeObserver(() => void place());
+    watch.observe(p);
+    return () => {
+      watch.disconnect();
+      s.style.paddingBottom = '';
+    };
   }, [open]);
 
   // A tap anywhere but a box or the card closes it.

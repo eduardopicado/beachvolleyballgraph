@@ -75,6 +75,24 @@ nothing. Answered once rather than until every match is over, because VIS still
 holds unfinished matches of 29 finished events, 26 of them from 2015 to 2017
 (counted on 18 December 2026).
 
+Each match's length, seeds and referees come with its score. What its four
+players did — attacks, aces, blocks, digs, errors — is a second request
+(`matchStats.ts`, `useMatchStats.ts`), sent once the matches are in and again
+when one ends, so it can neither slow nor stop the scores. A match's card opens
+to them where VIS has all four players'; 207 of the 1,223 events with matches
+have any, none before 2017 (counted on 1 January 2027). For the others the card
+has nothing to open, and the page does not say so.
+
+Three things in those statistics are not as they look, all handled in
+`matchStats.ts` and `MatchDetails.tsx`: an Olympics has its attacks counted
+twice, 2,516 matches up to 2022 and 89 since have no digs kept rather than none
+made, and 23 matches have only their first points. Each is left out or put
+right, never shown as VIS has it.
+
+2,593 matches of 55 events, 2019 to 2024, also have FIVB's own report, a PDF,
+in `NoDocumentReport`. The card links it; 83 of them have no statistics and
+open to it alone.
+
 On an iPad and wider, the knockout tab draws a bracket instead of the list,
 live or finished. VIS says nothing of which match a winner goes on to, so
 `web/src/lib/bracket.ts` reads it from who turns up in the next round, and,

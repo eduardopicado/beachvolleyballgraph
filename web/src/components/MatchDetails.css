@@ -1,0 +1,215 @@
+/*
+ * A match's card, opened: see MatchDetails.tsx, and LiveMatches.css for the
+ * card itself. The two teams keep the graph's two colours, which read apart in
+ * both themes; neither means winning, which the card says above in bold.
+ */
+
+.match-details {
+  margin-top: 6px;
+  padding-top: 9px;
+  border-top: 1px solid var(--gridline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  /* Above the button's reach over the rest of the card: a tap in here is a
+     reader among the figures, not one closing them. */
+  position: relative;
+  z-index: 1;
+  cursor: auto;
+  animation: match-open 0.22s ease-out;
+}
+
+@keyframes match-open {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.match-details p {
+  margin: 0;
+}
+
+.match-details .pairs {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.match-details .pairs span::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 2px;
+  background: var(--series-1);
+}
+
+.match-details .pairs .b {
+  text-align: right;
+}
+
+.match-details .pairs .b::before {
+  background: var(--series-2);
+}
+
+.match-details ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* The same five columns on every line, so that the bars meet the names of
+   what they measure in one column down the card. */
+.match-details li {
+  display: grid;
+  grid-template-columns: 2.2em minmax(0, 1fr) 6em minmax(0, 1fr) 2.2em;
+  column-gap: 6px;
+  align-items: center;
+}
+
+.match-details .v:first-child {
+  text-align: right;
+}
+
+.match-details .better {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.match-details .k {
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.match-details .bar {
+  height: 7px;
+  border-radius: 4px;
+  background: var(--track);
+  display: flex;
+}
+
+/* Both from the middle out. */
+.match-details .bar.a {
+  justify-content: flex-end;
+}
+
+.match-details .bar i {
+  border-radius: 4px;
+  background: var(--series-1);
+}
+
+.match-details .bar.b i {
+  background: var(--series-2);
+}
+
+.match-details table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.match-details th,
+.match-details td {
+  padding: 4px;
+  border-bottom: 1px solid var(--gridline);
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+.match-details thead th {
+  padding-block: 3px;
+  border-bottom-color: var(--baseline);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.match-details th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.match-details tr > :last-child {
+  padding-right: 0;
+}
+
+.match-details tbody th {
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.match-details tbody.won th {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.match-details tbody .total {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* A line between the teams, and none under the last player. */
+.match-details tbody tr:last-child > * {
+  border-bottom-color: var(--baseline);
+}
+
+.match-details tbody:last-child tr:last-child > * {
+  border-bottom: 0;
+}
+
+.match-details abbr {
+  text-decoration: none;
+}
+
+.match-details .of,
+.match-details .legend {
+  color: var(--text-muted);
+}
+
+.match-details .legend {
+  margin-top: -6px;
+  font-size: 11px;
+}
+
+.match-details .referees b {
+  margin-right: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.match-details .report {
+  align-self: flex-start;
+}
+
+@media (pointer: coarse) {
+  /* A control and not a line of text: see theme.css for the floor. */
+  .match-details .report {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    /* The room is the finger's, not the eye's. */
+    margin-block: -10px -8px;
+  }
+}

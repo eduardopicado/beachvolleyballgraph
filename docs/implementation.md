@@ -121,6 +121,7 @@ load editions in the background after the field mounts.
 | `lib/useClassification.ts`, `lib/useEntries.ts`, `lib/useResults.ts` | Lazy fetches, each made only once a reader opens what it loads. |
 | `lib/pageBody.ts` | `bodyOf`: which one of eight screens a tournament page draws under its header, from its own file and what VIS has said. |
 | `lib/livePoll.ts` | When `useLive` asks VIS: asking, waiting a minute, paused while nobody looks, or done. `keepAsking` is the one rule for whether anything is left to ask. |
+| `lib/matchStats.ts`, `lib/useMatchStats.ts` | What each player did in a match, from VIS, and when it is asked for: once the matches are in, and as each one ends. `statsOf` decides whether a card opens to them. |
 | `lib/progressive.ts` | A picture opened large: the small copy painted at once, the large one faded over it, either able to fail. The portrait and the photograph viewers both read it. |
 | `components/CouldNotLoad.tsx` | What a failed load says, with "Try again" beside it. |
 | `graph/layout.ts` | d3-force configuration. Many small components, so the centring forces stop the long tail drifting off-canvas. |

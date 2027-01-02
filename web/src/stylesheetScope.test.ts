@@ -34,6 +34,7 @@ const ROOTS: Record<string, string[]> = {
   'components/CouldNotLoad.css': ['.could-not-load'],
   'components/KnockoutBracket.css': ['.bracket'],
   'components/LiveMatches.css': ['.live-matches'],
+  'components/MatchDetails.css': ['.match-details'],
   'components/PartnershipGraph.css': ['.graph-wrap'],
   'components/PathPanel.css': ['.path-panel'],
   'components/PlayerCard.css': ['.player-card'],
