@@ -1,0 +1,42 @@
+name: Safari compatibility
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/site-origin
+        id: origin
+        with:
+          site_url: ${{ vars.SITE_URL }}
+      - name: Install WebKit, the engine behind Safari
+        timeout-minutes: 5
+        run: npx playwright install --with-deps webkit
+      - name: Check phone wrapping, keyboard focus and graph navigation
+        env:
+          BASE_PATH: ${{ steps.origin.outputs.base_path }}
+          SITE_URL: ${{ steps.origin.outputs.site_url }}
+        run: |
+          npm run build
+          npm run test:e2e -- --config playwright.compat.config.ts
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: compatibility-webkit
+          path: playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -199,6 +199,14 @@ describe('jsonLd', () => {
 });
 
 describe('routeChunks', () => {
+  it('refuses a route whose nested dependency is missing from the build', () => {
+    const broken = {
+      'src/App.tsx': { file: 'assets/app.js', imports: ['shared'] },
+      shared: { file: 'assets/shared.js', imports: ['missing'] },
+    };
+    expect(() => routeChunks(broken, 'src/App.tsx')).toThrow('no entry for missing');
+  });
+
   // The shape Vite writes: the entry, two page chunks, and a chunk the two share.
   const viteManifest = {
     'index.html': { file: 'assets/index-E.js', isEntry: true },

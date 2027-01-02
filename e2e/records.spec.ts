@@ -146,6 +146,11 @@ test('a long list can be closed from its foot, and hands focus back to its numbe
   const li = board.locator(':scope > ol > li').first();
   await li.locator('button.value').click();
   await expect(li.locator('.events li')).toHaveCount(lead.value);
+  // Rows are mounted before the expanding grid finishes moving the
+  // footer. Scroll to and click Hide only once its container has opened.
+  await li.locator('.events').evaluate(async (list) => {
+    await Promise.all(list.getAnimations().map((animation) => animation.finished));
+  });
   await li.locator('button.hide').click();
   await expect(li.locator('button.value')).toBeFocused();
   await expect(li.locator('button.value')).toHaveAttribute('aria-expanded', 'false');

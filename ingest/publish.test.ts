@@ -73,3 +73,13 @@ it.each([
     await expect(readFile(manifest(dir + '.old'), 'utf8')).resolves.toEqual(JSON.stringify({ totals }));
   },
 );
+
+it('keeps a recoverable backup if the live manifest is broken during cleanup', async () => {
+  await tree(dir + '.old');
+  await tree(dir + '.tmp', 220);
+  await mkdir(dir);
+  await writeFile(manifest(dir), '{');
+  await expect(publish(dir)).rejects.toThrow(manifest(dir));
+  expect(await readFile(manifest(dir + '.old'), 'utf8')).toBe(JSON.stringify({ totals }));
+  expect(await readFile(manifest(dir), 'utf8')).toBe('{');
+});
