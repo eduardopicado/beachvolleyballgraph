@@ -432,7 +432,7 @@ export function TournamentPage({
   const body = bodyOf(field, live);
   const venue = useMemo(() => {
     const zone = venueZone(country, name);
-    return zone ? { zone, place: placeOf(name) } : null;
+    return zone ? { zone, place: placeOf(name) ?? countryName(country) ?? name } : null;
   }, [country, name]);
   const links: PlayerLinks = { href: playerHref, onFollow: onFollowPlayer };
   const entries = field.played ? null : field.entries;

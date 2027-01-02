@@ -57,8 +57,35 @@ describe('placeOf', () => {
     expect(placeOf('BPT Futures Rarotonga (Postponed to 2026)')).toBe('Rarotonga');
   });
 
+  it('takes off the Finals, which FIVB has named three ways', () => {
+    expect(placeOf('BPT Finals Doha 2023')).toBe('Doha');
+    expect(placeOf('BPT The Finals Doha')).toBe('Doha');
+    expect(placeOf('Doha Beach Pro Tour Finals 2022')).toBe('Doha');
+  });
+
+  it('and a series as FIVB has misspelt it', () => {
+    expect(placeOf('BPT Elite 16 Montreal')).toBe('Montreal');
+    expect(placeOf('FIVB BVB U19 WCHS Shangluo')).toBe('Shangluo');
+  });
+
+  it('and the year, the draw and the number of an event', () => {
+    expect(placeOf('Paris 2024')).toBe('Paris');
+    expect(placeOf('The Hague / Men')).toBe('The Hague');
+    expect(placeOf('Sofia - Women')).toBe('Sofia');
+    expect(placeOf('Dubai 1st')).toBe('Dubai');
+    expect(placeOf('Cancun Hub - 2nd event')).toBe('Cancun Hub');
+    expect(placeOf('Xiamen Open / Men')).toBe('Xiamen');
+    expect(placeOf('Bangkok Open 2018')).toBe('Bangkok');
+    expect(placeOf("Seoul Women's Challenger")).toBe('Seoul');
+  });
+
   it('keeps a name that is only a place', () => {
-    expect(placeOf('Adelaide')).toBe('Adelaide');
+    for (const place of ['Adelaide', 'Long Beach', 'Stare Jablonki', 'Knokke-Heist']) expect(placeOf(place)).toBe(place);
+    expect(placeOf('BPT Futures Mt. Maunganui Beach')).toBe('Mt. Maunganui Beach');
+  });
+
+  it('has no place where the name gives none', () => {
+    expect(placeOf('FIVB BVB U21 WCHS')).toBeNull();
   });
 });
 
