@@ -121,6 +121,7 @@ load editions in the background after the field mounts.
 | `lib/useClassification.ts`, `lib/useEntries.ts`, `lib/useResults.ts` | Lazy fetches, each made only once a reader opens what it loads. |
 | `lib/pageBody.ts` | `bodyOf`: which one of eight screens a tournament page draws under its header, from its own file and what VIS has said. |
 | `lib/livePoll.ts` | When `useLive` asks VIS: asking, waiting a minute, paused while nobody looks, or done. `keepAsking` is the one rule for whether anything is left to ask. |
+| `lib/matchStats.ts`, `lib/useMatchStats.ts` | What each player did in a match, from VIS, and when it is asked for: once the matches are in, and as each one ends. `statsOf` decides whether a card opens to them. |
 | `lib/progressive.ts` | A picture opened large: the small copy painted at once, the large one faded over it, either able to fail. The portrait and the photograph viewers both read it. |
 | `components/CouldNotLoad.tsx` | What a failed load says, with "Try again" beside it. |
 | `graph/layout.ts` | d3-force configuration. Many small components, so the centring forces stop the long tail drifting off-canvas. |
@@ -148,10 +149,8 @@ rows share a rank" — and is a dated observation that stays as written, unless
 re-measuring shows the finding itself no longer holds. Say which you mean when
 the population is the sort that grows.
 
-A third kind is not worth keeping exact at all: a count that a command prints
-and that moves every session, such as how many tests there are. Write it
-rounded ("around 700") and touch it only when the leading digit changes;
-refreshing 683 to 688 is a diff nobody needed.
+Let the test runners report suite sizes. The useful information here is which
+behaviour a suite exercises and how to run it.
 
 **Tuples where volume justifies them.** `SeasonTally`, `ResultEntry`,
 `TournamentMeta` and `SearchEntry` are positional arrays, with named tuple
@@ -164,12 +163,12 @@ who have none, which is most of them.
 
 ## Testing
 
-Two layers. The counts below are rounded on purpose: both suites grow most
-weeks, an exact figure is stale within days, and `npm test` and
-`npm run test:e2e` print the real one. Update them only when the leading digit
-changes.
+For [local setup and browser installation](../README.md#running-it), use
+Node.js 24 and `npm ci`. Run `npm run build` again after changing code or data
+before starting `npm run test:e2e`. Both commands need the same `BASE_PATH`
+and `SITE_URL`. The browser suite exercises the last build on disk.
 
-**Unit — around 850 tests, `npm test`.** Vitest, sibling `.test.ts` files. Everything
+**Unit tests (`npm test`).** Vitest, sibling `.test.ts` files. Everything
 in `build.ts` and `web/src/lib/` is pure, so this is where the logic lives.
 Fixtures include real, awkward rows: the 1997 World Championships with two
 bronzes, the Olympic qualifier with two winners.
@@ -180,8 +179,13 @@ tested**, not tested through the DOM: `filter.ts` (the strength threshold) and
 component keeps the state and the markup; the rule it applies becomes a pure
 function with a name.
 
-**Browser — around 200 tests in 25 files, `npm run test:e2e`.** Playwright
-against `vite preview` of the real `dist/`, one file per concern:
+**Browser tests (`npm run test:e2e`).** Build first with `npm run build`.
+Playwright runs against `vite preview` of the real `dist/`. Archive tests
+use `publishedFields()` in `e2e/fixtures.ts` to find tournament pages and
+print the reasons for conditional skips in CI. The fixed tournament cases
+supply their own page facts, clock, entry lists and recorded VIS response in
+the browser. They still exercise the production JS and CSS even in a season
+with no current entry lists. No sample pages are written to the site.
 
 | | |
 |---|---|
@@ -195,6 +199,7 @@ against `vite preview` of the real `dist/`, one file per concern:
 | `pointer.spec.ts` | a tap near a node opens it, at the zoom a real slice picks |
 | `classification.spec.ts` | a tournament's field agrees with the timeline that opened it |
 | `entry-links.spec.ts` | each entrant links where the entries file says, here or to FIVB |
+| `tournament-states.spec.ts` | fixed ranked, unranked, withdrawn, live and empty entry states |
 | `withdrawn.spec.ts` | the withdrawn block at phone width: each reason on its own team's row |
 | `portrait.spec.ts` | the card's portrait in its three states: shown, missing, not yet loaded |
 | `prefetch.spec.ts` | hover warms the portrait the card then asks for, once per player |

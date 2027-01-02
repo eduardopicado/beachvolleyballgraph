@@ -1,7 +1,7 @@
 /**
  * The knockout as a bracket, on an iPad and wider.
  *
- * The answer is a real one, recorded from VIS on 18 December 2026: Beach Elite
+ * The answer is a real one, recorded from VIS on 1 January 2027: Beach Elite
  * Itapema 2026, women, every match over (`web/src/lib/bracket.fixture.xml`).
  * Its own page shows it as a finished event. For the bracket while an event
  * is played, the same answer is cut back to the quarterfinals — two on court,
@@ -10,38 +10,30 @@
  * event's dates, as live.spec.ts does. No request leaves the machine.
  */
 
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, VIS_HOST } from './fixtures.js';
-import { tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
+import { test, expect, publishedFields, VIS_HOST } from './fixtures.js';
+import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { toZone, venueZone } from '../web/src/lib/venueTime.js';
 import { parseLive } from '../web/src/lib/live.js';
-import type { Gender, TournamentsFile } from '../shared/schema.js';
 
-const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
 const RECORDING = readFileSync(path.resolve(import.meta.dirname, '../web/src/lib/bracket.fixture.xml'), 'utf8');
 const HAMBURG = readFileSync(path.resolve(import.meta.dirname, '../web/src/lib/finished.fixture.xml'), 'utf8');
 
-const all = Object.values((JSON.parse(readFileSync(path.join(DATA, 'tournaments.json'), 'utf8')) as TournamentsFile).tournaments);
-const slugs = [...tournamentSlugs(all, (t) => ({ name: t[0] as string, season: t[1] as number, gender: t[8] as Gender, code: t[4] as string }))];
-const classified = (code: unknown) => typeof code === 'string' && existsSync(path.join(DATA, 'classifications', `${code}.json`));
-const pageOf = (code: string) => slugs.find(([t]) => t[4] === code && classified(t[4]))?.[1] ?? null;
+const pageOf = (code: string) => publishedFields().classifications.find((row) => row.code === code)?.slug;
 
 const itapema = pageOf('WITAPE26');
 const hamburg = pageOf('MHAM2025');
 
 /** A published entry list's page and the day its event opens, so the page is "being played". */
 const playing = (() => {
-  const dir = path.join(DATA, 'entries');
-  if (!existsSync(dir)) return null;
-  const files = new Set(readdirSync(dir).map((f) => f.replace(/\.json$/, '')));
-  for (const [t, slug] of slugs) {
-    if (!files.has(t[4] as string) || typeof t[3] !== 'number' || typeof t[7] !== 'number' || t[7] < 0) continue;
+  for (const row of publishedFields().entries) {
+    if (!row.start || !row.end) continue;
     return {
-      slug,
-      midday: new Date(Date.UTC(t[1] as number, 0, 1) + (t[3] as number) * 86_400_000 + 12 * 3_600_000),
-      zone: venueZone(t[6] as string | null, t[0] as string),
+      slug: row.slug,
+      midday: new Date(row.start.getTime() + 12 * 3_600_000),
+      zone: venueZone(row.country, row.name),
     };
   }
   return null;
@@ -91,6 +83,15 @@ async function knockout(page: Page, slug: string) {
   await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
   await page.locator('.live-matches .tabs button', { hasText: 'Knockout' }).click();
 }
+
+/** Between each box and the one under it in its round. */
+const gapsIn = (page: Page) =>
+  page.locator('.bracket').evaluate((b) =>
+    [...b.querySelectorAll('.col')].flatMap((c) => {
+      const boxes = [...c.querySelectorAll(':scope .cells > .cell > .stack > .box')].map((x) => x.getBoundingClientRect());
+      return boxes.slice(1).map((r, i) => r.top - boxes[i]!.bottom);
+    }),
+  );
 
 /** A line's ends: `M x1 y1 H xm V y2 H x2`. */
 const ends = (d: string) => {
@@ -143,6 +144,34 @@ test.describe('a finished knockout as a bracket', () => {
       expect(q1!.y2).toBe(q2!.y2);
       expect(q1!.y1).toBeLessThan(q1!.y2);
       expect(q2!.y1).toBeGreaterThan(q2!.y2);
+    });
+
+    test('keep two boxes apart when one moves down to its next match and the one under it up', async ({ page }) => {
+      // Itapema's seeds are all on side A, so its round of 24 moves as one.
+      // With every other round-of-16 match turned round, they meet in pairs,
+      // as the two quarterfinals of the BPT Finals in Doha did in 2023.
+      const turned = recordingWith((n, m) =>
+        n >= 41 && n <= 48 && n % 2 === 0
+          ? m.replace(/(NoPlayer|PointsTeam|Team)([AB])(?=[A-Z0-9]\w*=)/g, (_, f: string, side: string) => f + (side === 'A' ? 'B' : 'A'))
+          : m,
+      );
+      await serve(page, recordingWith((_, m) => m));
+      await knockout(page, itapema!);
+      await expect(page.locator('.bracket .lines path')).toHaveCount(22);
+      const asOne = Math.min(...(await gapsIn(page)));
+      expect(asOne).toBeGreaterThanOrEqual(15);
+      expect(asOne).toBeLessThan(16.5);
+      await serve(page, turned);
+      await knockout(page, itapema!);
+      await expect(page.locator('.bracket .lines path')).toHaveCount(22);
+      const gaps = await gapsIn(page);
+      expect(gaps.length).toBeGreaterThan(0);
+      expect(Math.min(...gaps)).toBeGreaterThanOrEqual(7.5);
+      // No further apart than that takes: the draw above is as tall as its boxes.
+      expect(Math.min(...gaps)).toBeLessThan(9.5);
+      // And each still level with the side it goes into.
+      const d = await page.locator('.bracket .lines path').evaluateAll((ps) => ps.slice(0, 8).map((p) => p.getAttribute('d')!));
+      for (const line of d) expect(ends(line).y1).toBe(ends(line).y2);
     });
 
     test('name the winners, and open a match to its card, its teams lit through the draw', async ({ page }) => {
@@ -322,12 +351,7 @@ test.describe('a knockout being played, as a bracket', () => {
     await expect(page.locator('.bracket .box[data-n="41"] .row[data-side="b"]')).toHaveText('Vieira/Chamereau or Van Winden/Flint');
     // Two names to a side take two lines, a box taller than a row was: each
     // still has the 15 px under it that a row leaves.
-    const gaps = await page.locator('.bracket').evaluate((b) =>
-      [...b.querySelectorAll('.col')].flatMap((c) => {
-        const boxes = [...c.querySelectorAll(':scope .cells > .cell > .stack > .box')].map((x) => x.getBoundingClientRect());
-        return boxes.slice(1).map((r, i) => r.top - boxes[i]!.bottom);
-      }),
-    );
+    const gaps = await gapsIn(page);
     expect(gaps.length).toBeGreaterThan(0);
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(15);
   });

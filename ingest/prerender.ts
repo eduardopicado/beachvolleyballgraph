@@ -353,11 +353,13 @@ function sliceBody(graph: GraphFile, manifest: Manifest, others: { name: string;
   return `<main>
 <h1>${esc(graph.countryName)} ${gender}</h1>
 <p>${graph.nodes.length} ${gender}'s players from ${esc(graph.countryName)} have entered FIVB international beach volleyball, forming ${graph.edges.length} partnerships across ${manifest.totals.tournaments} tournaments since ${manifest.seasons.from}.</p>
+<div class="wide">
 <table>
 <caption>${esc(graph.countryName)} ${esc(GENDER_LABEL[graph.gender])} — players, tournaments entered, distinct partners and seasons active</caption>
 <thead><tr><th scope="col">Player</th><th scope="col">Tournaments</th><th scope="col">Partners</th><th scope="col">Seasons</th><th scope="col">Most frequent partner</th></tr></thead>
 <tbody>${rows}</tbody>
 </table>
+</div>
 <nav aria-label="Other countries"><h2>Browse other countries</h2><ul>${nav}</ul></nav>
 ${staticFooter()}
 </main>`;

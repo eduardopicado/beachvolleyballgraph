@@ -4,6 +4,7 @@
   "teams": [
     [104142,179122,"LAT",null,null],
     [132662,166199,"AUT",null,null],
+    [137237,122846,"POL",null,null],
     [139640,142473,"AUT",null,null],
     [143639,169352,"SUI",null,null],
     [146488,146481,"QAT",null,null],
@@ -16,7 +17,9 @@
   ],
   "players": {
     "104142": "Martins Plavins",
+    "122846": "Bartosz Łosiak",
     "132662": "Christoph Dressler",
+    "137237": "Michal Bryl",
     "139640": "Philipp Waller",
     "142473": "Moritz Pristauz-Telsnigg",
     "143639": "Marco Krattiger",

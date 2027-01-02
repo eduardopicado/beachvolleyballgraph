@@ -292,12 +292,14 @@
     font-size: 13.5px;
   }
 
-  /* What is left can still be wider than a narrow phone with wide fonts: one
-     long word in a name, or "Challenge" beside it. Either may break rather
-     than push the table off the screen; it failed at 360px in CI and not on
-     the machine it was written on, by the width of a typeface. */
-  .tournament-index td.what,
-  .tournament-index td.level {
+  /* What is left can still be wider than a narrow phone with wide fonts, by
+     one long word in a name. The name may break rather than push the table off
+     the screen; it failed at 360px in CI and not on the machine it was written
+     on, by the width of a typeface. The level may not, though it once could:
+     a cell that may break anywhere claims no width, and "Challenge" came out
+     "Challen / ge" beside a name with room to spare. Kept whole, the men's and
+     women's tables since 1987 come out 4% shorter at 390px, not longer. */
+  .tournament-index td.what {
     overflow-wrap: anywhere;
     white-space: normal;
   }
@@ -312,6 +314,17 @@
 
   .tournament-index .key {
     min-width: 0;
+  }
+}
+
+/* An unbroken level put the column a pixel past a 320px screen with CI's
+   fonts, on the 2014 women's season. The cells' padding gives that up before
+   the name does. */
+@media (max-width: 360px) {
+  .tournament-index thead th,
+  .tournament-index tbody td {
+    padding-left: 3px;
+    padding-right: 3px;
   }
 }
 

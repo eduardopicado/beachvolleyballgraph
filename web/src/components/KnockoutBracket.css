@@ -50,8 +50,9 @@
 }
 
 .bracket .grid {
-  /* A box and 15 px under it: KnockoutBracket.tsx measures the tallest. */
-  --slot: max(var(--slot-min), var(--tallest, 0px) + 15px);
+  /* A box and 15 px under it: KnockoutBracket.tsx measures the tallest, and
+     what more it takes where two boxes move towards each other. */
+  --slot: calc(max(var(--slot-min), var(--tallest, 0px) + 15px) + var(--apart, 0px));
 
   position: relative;
   display: grid;

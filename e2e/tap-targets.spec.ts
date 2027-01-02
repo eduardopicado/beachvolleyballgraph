@@ -18,12 +18,13 @@
  * by their own boxes (see `hitTest` in PartnershipGraph.tsx).
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, graph, tournamentIndex } from './fixtures.js';
-import { sliceSlug, tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
-import type { Gender } from '../shared/schema.js';
+import { test, expect, asksStatistics, publishedFields, graph, visRequest, VIS_HOST } from './fixtures.js';
+import { sliceSlug, TOURNAMENT_PREFIX } from '../shared/slug.js';
+
+const recorded = (name: string) => readFileSync(path.resolve(import.meta.dirname, `../web/src/lib/${name}.fixture.xml`), 'utf8');
 
 const CONTROL = 44;
 const LIST = 32;
@@ -78,14 +79,14 @@ async function tooSmall(page: Page): Promise<Small[]> {
         if (inSentence) continue;
 
         // An absolutely placed ::after with negative insets is extra reach:
-        // how the 16px help glyph is given a 44px target.
+        // how the 16px help glyph is given a 44px target. On a control that is
+        // not placed itself it spans whatever is: a match's 22px arrow, its card.
         const after = getComputedStyle(el, '::after');
-        const reach =
-          after.content !== 'none' && after.position === 'absolute'
-            ? { x: -px(after.left) - px(after.right), y: -px(after.top) - px(after.bottom) }
-            : { x: 0, y: 0 };
-        const width = Math.round(box.width + Math.max(0, reach.x));
-        const height = Math.round(box.height + Math.max(0, reach.y));
+        const placed = after.content !== 'none' && after.position === 'absolute';
+        const spans = placed && getComputedStyle(el).position === 'static';
+        const reach = placed && !spans ? { x: -px(after.left) - px(after.right), y: -px(after.top) - px(after.bottom) } : { x: 0, y: 0 };
+        const width = Math.round(spans ? px(after.width) : box.width + Math.max(0, reach.x));
+        const height = Math.round(spans ? px(after.height) : box.height + Math.max(0, reach.y));
 
         const floor = inList ? LIST : CONTROL;
         // Width is held only for a control: a link is as wide as its words.
@@ -109,25 +110,8 @@ const top = () => [...graph('BRA', 'W').nodes].sort((a, b) => b.tournaments - a.
 
 /** The page of the first published entry list with a team on it. */
 function entryList(): string | null {
-  const dir = path.resolve(import.meta.dirname, '../web/public/v1/entries');
-  if (!existsSync(dir)) return null;
-  const all = Object.values(tournamentIndex()).filter((row): row is NonNullable<typeof row> => row !== null);
-  // Over every tournament, as the prerenderer does: a slug computed over a
-  // subset can name an address that was never written.
-  const slugs = tournamentSlugs(all, (t) => ({
-    name: t[0] as string,
-    season: t[1] as number,
-    gender: t[8] as Gender,
-    code: t[4] as string,
-  }));
-  const byCode = new Map<string, string>();
-  for (const [t, slug] of slugs) byCode.set(t[4] as string, slug);
-  for (const file of readdirSync(dir).sort()) {
-    const slug = byCode.get(file.replace(/\.json$/, ''));
-    const { teams } = JSON.parse(readFileSync(path.join(dir, file), 'utf8')) as { teams: unknown[] };
-    if (slug && teams.length > 0) return `./${TOURNAMENT_PREFIX}/${slug}/`;
-  }
-  return null;
+  const row = publishedFields().entries.find(({ entries }) => entries.teams.length > 0);
+  return row ? `./${TOURNAMENT_PREFIX}/${row.slug}/` : null;
 }
 const slice = () => sliceSlug('Brazil', 'W');
 
@@ -154,6 +138,23 @@ test.describe('on a touch screen', () => {
     expect(await tooSmall(page)).toEqual([]);
     await page.locator('.events li button').first().click();
     await expect(page.locator('.tournament-panel .pair button').first()).toBeVisible();
+    expect(await tooSmall(page)).toEqual([]);
+  });
+
+  test('a finished event’s matches, one opened to its statistics', async ({ page }) => {
+    const slug = publishedFields().classifications.find((row) => row.code === 'MHAM2025')?.slug;
+    test.skip(!slug, 'the archive has no classification for Hamburg 2025, men');
+    await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) =>
+      route.fulfill({
+        contentType: 'application/xml',
+        // With FIVB's report on every match, for its link in the card.
+        body: recorded(asksStatistics(visRequest(route)) ? 'finished.stats' : 'finished').replaceAll('NoDocumentReport=""', 'NoDocumentReport="256692321"'),
+      }),
+    );
+    await page.goto(`./${TOURNAMENT_PREFIX}/${slug}/`);
+    await page.locator('.live-matches .tabs button', { hasText: 'Knockout' }).click();
+    await page.locator('.match .more').last().tap();
+    await expect(page.locator('.match-details .report')).toBeVisible();
     expect(await tooSmall(page)).toEqual([]);
   });
 

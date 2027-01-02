@@ -100,19 +100,30 @@ export function venueZone(country: string | null, name: string): string | null {
   return COUNTRY_ZONE[country] ?? null;
 }
 
+/** What FIVB puts in front of a place, in each way it has written it: "Elite16" and "Elite 16", "WCHs" and "WCHS". */
+const SERIES =
+  /^(BPT (Challenge|Elite ?16|Elite|Futures|(The )?Finals)|Beach Elite|Beach World Series|FIVB BVB U\d+ WCHs|\d{4} WUC Beach Volleyball)(\s+|$)(-\s*)?/i;
+
+/** And after it, taken off in this order: "Xiamen Open / Men" is two of them. */
+const AFTER = [
+  /\s*\(.*\)\s*$/,
+  /,.*$/,
+  / [/-] (Men|Women)$/,
+  / (19|20)\d\d$/,
+  /( -)? \d(st|nd|rd|th)( event)?$/,
+  /( Women's)? Challenger$/,
+  / (Beach Pro Tour Finals|Open|Cup)$/i,
+];
+
 /**
- * The place an event is named after, for "10:00 in Itapema": the name with
- * the series in front of it and anything after a comma or in brackets taken
- * off. "BPT Futures Bondues Lille Métropole" -> "Bondues Lille Métropole",
- * "FIVB BVB U21 WCHs - Puebla, Mexico" -> "Puebla".
+ * The place an event is named after, for "10:00 in Itapema": the name without
+ * the series in front of it, and without the country, draw, year or round
+ * after it. "BPT Finals Doha 2023" -> "Doha", "FIVB BVB U21 WCHs - Puebla,
+ * Mexico" -> "Puebla". Null where that leaves nothing, as it does of
+ * "FIVB BVB U21 WCHS", all FIVB called the one of 2023 in Thailand.
  */
-export function placeOf(name: string): string {
-  const place = name
-    .replace(/^(BPT (Challenge|Elite16|Elite|Futures)|Beach Elite|Beach World Series|FIVB BVB U\d+ WCHs)\s*(-\s*)?/, '')
-    .replace(/\s*\(.*\)\s*$/, '')
-    .replace(/,.*$/, '')
-    .trim();
-  return place || name.trim();
+export function placeOf(name: string): string | null {
+  return AFTER.reduce((place, end) => place.replace(end, ''), name.trim().replace(SERIES, '')).trim() || null;
 }
 
 /** Wall-clock parts of an instant in a zone. */

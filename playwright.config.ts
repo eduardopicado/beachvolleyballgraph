@@ -29,7 +29,12 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
   // The smoke-test action archives the HTML report and its trace attachments.
   reporter: process.env.CI
-    ? [['github'], ['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]]
+    ? [
+        ['github'],
+        ['list'],
+        ['./e2e/skipReporter.ts'],
+        ['html', { outputFolder: 'playwright-report', open: 'never' }],
+      ]
     : [['list']],
   use: {
     baseURL: LOCAL_URL,

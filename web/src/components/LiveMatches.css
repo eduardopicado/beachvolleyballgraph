@@ -135,9 +135,70 @@
   color: var(--text-muted);
 }
 
+.live-matches .match-facts {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.live-matches .length {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 .live-matches .state {
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* A card that opens does so from anywhere on it: the button is the chevron's
+   size, for a keyboard's ring, and reaches over the whole card. The names keep
+   their own taps by sitting above that, and so do the figures once open. */
+.live-matches .match.opens {
+  position: relative;
+  cursor: pointer;
+}
+
+.live-matches .more {
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  min-height: 0;
+  margin: -4px -4px -4px 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.live-matches .more::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.live-matches .more svg {
+  transition: rotate 0.2s;
+}
+
+.live-matches .more[aria-expanded='true'] {
+  color: var(--link);
+  background: var(--series-1-wash);
+}
+
+.live-matches .more[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
+.live-matches .match.opens .who a {
+  position: relative;
+  z-index: 1;
 }
 
 .live-matches .state.live,
@@ -169,6 +230,18 @@
 
 .live-matches .who .flag {
   margin-right: 5px;
+}
+
+/* A column of its own, so that a seed of one figure and one of two leave the
+   flags under each other. */
+.live-matches .who .seed {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-right: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
 }
 
 .live-matches .who .sep {
@@ -240,14 +313,15 @@
   color: var(--text-primary);
 }
 
-.live-matches .pool table {
+/* The standings themselves: a match in the pool opens to a table too. */
+.live-matches .pool > table {
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
   table-layout: fixed;
 }
 
-.live-matches .pool th {
+.live-matches .pool > table th {
   padding: 3px 4px;
   border-bottom: 1px solid var(--baseline);
   font-size: 10.5px;
@@ -258,24 +332,24 @@
   text-align: left;
 }
 
-.live-matches .pool th:first-child,
-.live-matches .pool td:first-child {
+.live-matches .pool > table th:first-child,
+.live-matches .pool > table td:first-child {
   width: 2.2em;
 }
 
-.live-matches .pool .num {
+.live-matches .pool > table .num {
   width: 2.4em;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.live-matches .pool td {
+.live-matches .pool > table td {
   padding: 4px;
   border-bottom: 1px solid var(--gridline);
   color: var(--text-secondary);
 }
 
-.live-matches .pool tr:last-child td {
+.live-matches .pool > table tr:last-child td {
   border-bottom: 0;
 }
 

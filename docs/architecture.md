@@ -60,7 +60,9 @@ while the tab is visible and a match is still to be decided (`web/src/lib/live.t
 `useLive.ts`; when it asks is `livePoll.ts`). While VIS is asked, the scores' heading holds their place; the
 entry list becomes the last of their tabs. Nothing
 it fetches is stored or published; if VIS does not answer, the page is what it
-was before, the entry list. The tests never reach
+was before, the entry list. The request is posted as a form, because VIS
+answers 404 to an address as long as twelve pools make it; and a pool VIS will
+not rank is shown as its matches alone, and holds up nothing else. The tests never reach
 VIS: `e2e/fixtures.ts` stubs it, and the live tests serve a recorded answer.
 
 A finished event's page asks the same question until VIS answers once — a
@@ -72,6 +74,24 @@ VIS holds a match of (`FIRST_MATCH_SEASON` in `live.ts`); an earlier page asks
 nothing. Answered once rather than until every match is over, because VIS still
 holds unfinished matches of 29 finished events, 26 of them from 2015 to 2017
 (counted on 18 December 2026).
+
+Each match's length, seeds and referees come with its score. What its four
+players did — attacks, aces, blocks, digs, errors — is a second request
+(`matchStats.ts`, `useMatchStats.ts`), sent once the matches are in and again
+when one ends, so it can neither slow nor stop the scores. A match's card opens
+to them where VIS has all four players'; 207 of the 1,223 events with matches
+have any, none before 2017 (counted on 1 January 2027). For the others the card
+has nothing to open, and the page does not say so.
+
+Three things in those statistics are not as they look, all handled in
+`matchStats.ts` and `MatchDetails.tsx`: an Olympics has its attacks counted
+twice, 2,516 matches up to 2022 and 89 since have no digs kept rather than none
+made, and 23 matches have only their first points. Each is left out or put
+right, never shown as VIS has it.
+
+2,593 matches of 55 events, 2019 to 2024, also have FIVB's own report, a PDF,
+in `NoDocumentReport`. The card links it; 83 of them have no statistics and
+open to it alone.
 
 On an iPad and wider, the knockout tab draws a bracket instead of the list,
 live or finished. VIS says nothing of which match a winner goes on to, so
@@ -252,6 +272,11 @@ over the graph `/` opens on, which is why `DEFAULT_COUNTRY` lives in
 
 ## Deployment
 
+The diagram shows the default direct push. In [protected main mode](refresh-pr.md),
+ingest pushes a new data branch and a separate job opens its PR using a GitHub
+App. That run stops there. The merge triggers the normal push path. The build
+job computes the announcement from the previous tournament list in either mode.
+
 ```mermaid
 flowchart TD
   CRON["Daily cron, 09:17 UTC<br/>(GitHub starts it hours later)"] --> ING
@@ -266,7 +291,7 @@ flowchart TD
     ING -->|data_sha| BUILD
     BUILD --> DEP
     BUILD -.-> DEPCF
-    ING -.->|announcement| ANN
+    BUILD -.->|announcement| ANN
     DEP -.-> ANN
     DEPCF -.-> ANN
   end
@@ -291,11 +316,17 @@ Three jobs in a strict pipeline, the last one chosen by host, and an announcemen
   with "re-run failed jobs" without re-fetching from FIVB — GitHub preserves a
   successful job's outputs across a partial re-run.
 
+If a concurrent push wins the race, the refresh can replay its data commit
+over unrelated changes. A change to ingest code, the shared schema, build
+inputs, the refresh workflow or the previous archive stops the push, even
+when Git could merge the files cleanly. Start a new workflow run on the
+latest branch tip so the generator and its regression baseline agree.
+
 Failure semantics: if the ingest fails — including refusing to publish a
 suspicious rebuild — nothing downstream runs and the site keeps serving the previous
 day's data. Degraded to *slightly stale*, never to *down*.
 
-**New tournaments are announced on an issue.** After committing, `ingest` diffs
+**New tournaments are announced on an issue.** After committing, `build` diffs
 the `tournaments.json` it replaced against the one it built, keyed by FIVB's
 tournament number (`ingest/announce.ts`). When FIVB has added events, the
 `announce` job comments the list, with links to their pages, on the one open

@@ -10,15 +10,14 @@
  * test, and these serve the recording over that stub.
  */
 
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { test, expect, VIS_HOST } from './fixtures.js';
-import { tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
+import { asksStatistics, expect, NO_STATISTICS, publishedFields, test, VIS_HOST, visRequest } from './fixtures.js';
+import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { placeOf, toZone, venueZone } from '../web/src/lib/venueTime.js';
-import type { Gender, TournamentsFile } from '../shared/schema.js';
+import { allAnswered } from './allAnswered.js';
 
-const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
 const RECORDING = readFileSync(path.resolve(import.meta.dirname, '../web/src/lib/live.fixture.xml'), 'utf8');
 
 interface Subject {
@@ -35,22 +34,11 @@ interface Subject {
  * default at a venue the site can place in a time zone (lib/venueTime.ts).
  */
 function subject(placed = true): Subject | null {
-  const dir = path.join(DATA, 'entries');
-  if (!existsSync(dir)) return null;
-  const all = Object.values((JSON.parse(readFileSync(path.join(DATA, 'tournaments.json'), 'utf8')) as TournamentsFile).tournaments);
-  const slugs = tournamentSlugs(all, (t) => ({ name: t[0] as string, season: t[1] as number, gender: t[8] as Gender, code: t[4] as string }));
-  const byCode = new Map<string, { slug: string; meta: (typeof all)[number] }>();
-  for (const [t, slug] of slugs) byCode.set(t[4] as string, { slug, meta: t });
-  for (const file of readdirSync(dir).sort()) {
-    const hit = byCode.get(file.replace(/\.json$/, ''));
-    const offset = hit?.meta[3];
-    const span = hit?.meta[7];
-    if (!hit || typeof offset !== 'number' || typeof span !== 'number' || span < 0) continue;
-    const name = hit.meta[0] as string;
-    const zone = venueZone(hit.meta[6] as string | null, name);
+  for (const row of publishedFields().entries) {
+    if (!row.start || !row.end || !row.entries.teams.length) continue;
+    const zone = venueZone(row.country, row.name);
     if ((zone !== null) !== placed) continue;
-    const opens = new Date(Date.UTC(hit.meta[1] as number, 0, 1) + offset * 86_400_000);
-    return { slug: hit.slug, opens, ends: new Date(opens.getTime() + span * 86_400_000), zone, place: placeOf(name) };
+    return { slug: row.slug, opens: row.start, ends: row.end, zone, place: placeOf(row.name) ?? row.name };
   }
   return null;
 }
@@ -58,11 +46,15 @@ function subject(placed = true): Subject | null {
 const found = subject();
 const midday = (d: Date) => new Date(d.getTime() + 12 * 3_600_000);
 
-/** Serve `body` for VIS and count the requests. */
+/** Serve `body` for VIS and count the requests for it. */
 async function serve(page: Page, body: string | (() => string)) {
   const asked: string[] = [];
   await page.route(`**://${VIS_HOST}/Vis2009/**`, (route) => {
-    asked.push(decodeURIComponent(new URL(route.request().url()).searchParams.get('Request') ?? ''));
+    const request = visRequest(route);
+    // The players' statistics are asked for when a match ends, not with the
+    // scores, which are what these count: useMatchStats.test.ts has those.
+    if (asksStatistics(request)) return route.fulfill({ status: 200, contentType: 'application/xml', body: NO_STATISTICS });
+    asked.push(request);
     return route.fulfill({ status: 200, contentType: 'application/xml', body: typeof body === 'string' ? body : body() });
   });
   return asked;
@@ -154,6 +146,7 @@ test.describe('live scores', () => {
 
   test('ask again every minute, and add the pool rankings from the second answer on', async ({ page }) => {
     await page.clock.install({ time: midday(found!.opens) });
+    const answered = await allAnswered(page);
     const asked = await serve(page, RECORDING);
     await page.goto(`./${TOURNAMENT_PREFIX}/${found!.slug}/`);
     await expect(page.locator('.live-matches .match').first()).toBeVisible();
@@ -161,6 +154,7 @@ test.describe('live scores', () => {
     await expect.poll(() => asked.length).toBe(2);
     expect(asked[0]).not.toContain('GetBeachRoundRanking');
     expect(asked[1]!.match(/GetBeachRoundRanking/g)).toHaveLength(8);
+    await answered();
     await page.clock.runFor(60_000);
     await expect.poll(() => asked.length).toBe(3);
     expect(asked[2]).toContain('GetBeachRoundRanking');
@@ -175,7 +169,7 @@ test.describe('live scores', () => {
     let release = () => {};
     const held = new Promise<void>((resolve) => (release = resolve));
     await page.route(`**://${VIS_HOST}/Vis2009/**`, async (route) => {
-      const request = decodeURIComponent(new URL(route.request().url()).searchParams.get('Request') ?? '');
+      const request = visRequest(route);
       if (request.includes('GetBeachRoundRanking')) await held;
       return route.fulfill({ status: 200, contentType: 'application/xml', body: request.includes('GetBeachRoundRanking') ? RECORDING : first });
     });

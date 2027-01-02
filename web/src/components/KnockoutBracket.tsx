@@ -50,6 +50,8 @@ interface Props {
  * bracket only.
  */
 const BRONZE = '3rd place';
+/** The least, in px, between two boxes one above the other. */
+const CLEAR = 8;
 
 const keyOf = (t: LiveTeam | null) => (t ? [...t.players].sort((x, y) => x - y).join('-') : null);
 const teamText = (t: LiveTeam) => t.visName.replace(/\s*\/\s*/g, '/') || t.federation;
@@ -140,6 +142,7 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
         ...bracket.columns.flatMap((c) => c.cells.filter((x) => x.span === 1).map((x) => Math.ceil(box(x.match.n)?.getBoundingClientRect().height ?? 0))),
       );
       g.style.setProperty('--tallest', `${tallest}px`);
+      g.style.setProperty('--apart', '0px');
       // A box that is the only way into its next match from its round moves
       // level with the side it goes into, measured rather than worked out
       // from the rows' set heights: a runner's fonts made a row 4 px taller
@@ -157,6 +160,22 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
         const b = self.getBoundingClientRect();
         stack.style.translate = `0 ${r.top + r.height / 2 - (b.top + b.height / 2)}px`;
       }
+      // Two boxes one above the other can move towards each other, the upper
+      // to its next match's second side and the lower to the first of its own:
+      // by 22 px, where 15 were between them. Every row is then as much taller
+      // as the closest two need; the moves are the same in a row of any height.
+      let apart = 0;
+      for (const c of bracket.columns) {
+        for (const [i, lower] of c.cells.entries()) {
+          const upper = c.cells[i - 1];
+          const [above, below] = [upper && box(upper.match.n), box(lower.match.n)];
+          if (!upper || !above || !below) continue;
+          const between = below.getBoundingClientRect().top - above.getBoundingClientRect().bottom;
+          const rows = lower.start + lower.span / 2 - (upper.start + upper.span / 2);
+          apart = Math.max(apart, (CLEAR - between) / rows);
+        }
+      }
+      g.style.setProperty('--apart', `${Math.ceil(apart)}px`);
       const at = g.getBoundingClientRect();
       const px = (v: number) => Math.round(v) + 0.5;
       const out: { d: string; from: number; to: number }[] = [];
@@ -211,7 +230,11 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
   }, []);
 
   // The open card beside its box, on whichever side has room, inside the
-  // bracket's own height, and scrolled into view.
+  // bracket's own height, and scrolled into view. A match's figures make it
+  // taller than a bracket of four quarterfinals, which then grows by the
+  // difference while it is open: what sticks out of a box that scrolls
+  // sideways is cut off. Placed again if the card grows, as it does when the
+  // figures come after it was opened; scrolled to only once.
   useLayoutEffect(() => {
     const p = pop.current;
     const g = grid.current;
@@ -220,18 +243,30 @@ export function KnockoutBracket({ bracket, iso2Of, card, caption, dayOf }: Props
     const box = g.querySelector<HTMLElement>(`.box[data-n="${open}"]`);
     const home = p.offsetParent as HTMLElement | null;
     if (!box || !home) return;
-    const at = g.getBoundingClientRect();
-    const b = box.getBoundingClientRect();
-    const h = home.getBoundingClientRect();
-    const width = p.offsetWidth;
-    const right = b.right - at.left + 10;
-    let x = right + width <= g.scrollWidth ? right : b.left - at.left - 10 - width;
-    if (x < 0) x = Math.max(0, Math.min(b.left - at.left, g.scrollWidth - width));
-    const y = Math.max(0, Math.min(b.top - at.top - 6, g.offsetHeight - p.offsetHeight));
-    p.style.left = `${x - (h.left - at.left)}px`;
-    p.style.top = `${y - (h.top - at.top)}px`;
-    if (x < s.scrollLeft) s.scrollLeft = x - 8;
-    else if (x + width > s.scrollLeft + s.clientWidth) s.scrollLeft = x + width - s.clientWidth + 8;
+    const place = () => {
+      const at = g.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      const h = home.getBoundingClientRect();
+      const width = p.offsetWidth;
+      const right = b.right - at.left + 10;
+      let x = right + width <= g.scrollWidth ? right : b.left - at.left - 10 - width;
+      if (x < 0) x = Math.max(0, Math.min(b.left - at.left, g.scrollWidth - width));
+      const y = Math.max(0, Math.min(b.top - at.top - 6, g.offsetHeight - p.offsetHeight));
+      p.style.left = `${x - (h.left - at.left)}px`;
+      p.style.top = `${y - (h.top - at.top)}px`;
+      const out = y + p.offsetHeight - g.offsetHeight;
+      s.style.paddingBottom = out > 0 ? `${out + 8}px` : '';
+      return [x, x + width] as const;
+    };
+    const [left, right] = place();
+    if (left < s.scrollLeft) s.scrollLeft = left - 8;
+    else if (right > s.scrollLeft + s.clientWidth) s.scrollLeft = right - s.clientWidth + 8;
+    const watch = new ResizeObserver(() => void place());
+    watch.observe(p);
+    return () => {
+      watch.disconnect();
+      s.style.paddingBottom = '';
+    };
   }, [open]);
 
   // A tap anywhere but a box or the card closes it.

@@ -15,14 +15,10 @@
  * letting the page assert something false about a real career.
  */
 
-import { test, expect } from './fixtures.js';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
-import path from 'node:path';
-import { tournamentSlugs, TOURNAMENT_PREFIX } from '../shared/slug.js';
+import { test, expect, publishedFields } from './fixtures.js';
+import { TOURNAMENT_PREFIX } from '../shared/slug.js';
 import { fieldPlayerSlice, playerProfileUrl } from '../shared/schema.js';
-import type { EntriesFile, Gender, TournamentsFile } from '../shared/schema.js';
-
-const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
+import type { EntriesFile } from '../shared/schema.js';
 
 /**
  * A published entry list that contains both kinds of name.
@@ -31,29 +27,8 @@ const DATA = path.resolve(import.meta.dirname, '../web/public/v1');
  * an event with no unlinkable entrant would make half of this file vacuous.
  */
 function subject(): { slug: string; entries: EntriesFile } | null {
-  const dir = path.join(DATA, 'entries');
-  if (!existsSync(dir)) return null;
-
-  const tournaments = Object.values(
-    (JSON.parse(readFileSync(path.join(DATA, 'tournaments.json'), 'utf8')) as TournamentsFile)
-      .tournaments,
-  ).filter((row): row is NonNullable<typeof row> => row !== null);
-
-  const slugs = tournamentSlugs(tournaments, (t) => ({
-    name: t[0] as string,
-    season: t[1] as number,
-    gender: t[8] as Gender,
-    code: t[4] as string,
-  }));
-  const byCode = new Map<string, string>();
-  for (const [t, slug] of slugs) byCode.set(t[4] as string, slug);
-
   let best: { slug: string; entries: EntriesFile; offsite: number } | null = null;
-  for (const file of readdirSync(dir)) {
-    const code = /^(.+)\.json$/.exec(file)?.[1];
-    const slug = code && byCode.get(code);
-    if (!slug) continue;
-    const entries = JSON.parse(readFileSync(path.join(dir, file), 'utf8')) as EntriesFile;
+  for (const { slug, entries } of publishedFields().entries) {
     if (!entries.teams.length) continue;
     const offsite = Object.values(entries.elsewhere ?? {}).filter((v) => v === null).length;
     if (!offsite) continue;
