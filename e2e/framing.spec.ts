@@ -34,7 +34,13 @@ import { sliceSlug } from '../shared/slug.js';
 const COUNTRY = 'BRA';
 const GENDER = 'M' as const;
 
+// The graph lands at once instead of animating for five seconds first. All but
+// the first test are about what happens once it has stopped.
+test.use({ reducedMotion: 'reduce' });
+
 test('re-tangling with a player selected centres them once the new layout settles', async ({ page }) => {
+  // This one is about the animation: nothing may take the view while it runs.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const entry = manifest().countries.find((c) => c.code === COUNTRY)!;
   const node = [...graph(COUNTRY, GENDER).nodes].sort((a, b) => b.tournaments - a.tournaments)[0]!;
   await page.goto(`./${sliceSlug(entry.name, GENDER)}/?player=${node.id}`);
@@ -92,6 +98,14 @@ test('narrowing the window leaves a graph the reader has panned where they put i
   await expect(page.locator('.labels .label').first()).toBeVisible({ timeout: 30_000 });
   await page.locator('.graph-wrap').scrollIntoViewIfNeeded();
 
+  /** The player's mark relative to the canvas's top-left, which is what the view transform decides. */
+  const placed = async () => {
+    const dot = (await page.locator(`[data-node="${node.id}"] .dot`).boundingBox())!;
+    const svg = (await page.locator('.graph-wrap svg').first().boundingBox())!;
+    return { x: dot.x - svg.x, y: dot.y - svg.y };
+  };
+  const fitted = await placed();
+
   // A drag from a corner, which is empty canvas: the graph is fitted inside a
   // margin, so nothing is drawn there.
   const view = (await page.locator('.graph-wrap svg').first().boundingBox())!;
@@ -99,13 +113,9 @@ test('narrowing the window leaves a graph the reader has panned where they put i
   await page.mouse.down();
   await page.mouse.move(view.x + 66, view.y + 46, { steps: 5 });
   await page.mouse.up();
-
-  /** The player's mark relative to the canvas's top-left, which is what the view transform decides. */
-  const placed = async () => {
-    const dot = (await page.locator(`[data-node="${node.id}"] .dot`).boundingBox())!;
-    const svg = (await page.locator('.graph-wrap svg').first().boundingBox())!;
-    return { x: dot.x - svg.x, y: dot.y - svg.y };
-  };
+  // Drawn a frame after the pointer moves. Measured before that, it is the view
+  // the drag started from, and the resize below is blamed for the drag.
+  await expect.poll(async () => (await placed()).x - fitted.x).toBeCloseTo(60, 0);
   const panned = await placed();
 
   const before = page.viewportSize()!;
@@ -182,18 +192,20 @@ test('a picked player the reader has panned away from stays where they put it on
   await expect.poll(offCentreOf(page, node.id), { timeout: 15_000 }).toBeLessThan(2);
   await page.locator('.graph-wrap').scrollIntoViewIfNeeded();
 
+  const placed = async () => {
+    const dot = (await page.locator(`[data-node="${node.id}"] .dot`).boundingBox())!;
+    const svg = (await page.locator('.graph-wrap svg').first().boundingBox())!;
+    return { x: dot.x - svg.x, y: dot.y - svg.y };
+  };
+  const centred = await placed();
+
   // A drag from a corner, which is empty canvas.
   const view = (await page.locator('.graph-wrap svg').first().boundingBox())!;
   await page.mouse.move(view.x + 6, view.y + 6);
   await page.mouse.down();
   await page.mouse.move(view.x + 66, view.y + 46, { steps: 5 });
   await page.mouse.up();
-
-  const placed = async () => {
-    const dot = (await page.locator(`[data-node="${node.id}"] .dot`).boundingBox())!;
-    const svg = (await page.locator('.graph-wrap svg').first().boundingBox())!;
-    return { x: dot.x - svg.x, y: dot.y - svg.y };
-  };
+  await expect.poll(async () => (await placed()).x - centred.x).toBeCloseTo(60, 0);
   const panned = await placed();
   await page.setViewportSize({ width: 1000, height: 820 });
   await page.waitForTimeout(500);

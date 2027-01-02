@@ -22,6 +22,10 @@ import { MIN_TAP_RADIUS } from '../web/src/graph/layout.js';
 const COUNTRY = 'BRA';
 const GENDER = 'M' as const;
 
+// The graph lands at once instead of animating for five seconds first. Every
+// test here waits for it to stop; animating.spec.ts has the ones that do not.
+test.use({ reducedMotion: 'reduce' });
+
 const pathFor = (code: string, gender: 'M' | 'W') => {
   const entry = manifest().countries.find((c) => c.code === code);
   if (!entry) throw new Error(`${code} missing from the manifest`);
@@ -191,9 +195,19 @@ test.describe('a phone-sized viewport', () => {
     await page.goto(pathFor(COUNTRY, GENDER));
     await settled(page);
 
-    const centre = await nodeCentre(page, (await loneliestNode(page)).id);
+    const { id } = await loneliestNode(page);
+    const centre = await nodeCentre(page, id);
     await page.mouse.click(centre.x, centre.y);
     await expect(page.locator('.player-card')).toBeVisible();
+    // The graph moves to put them in the middle, a frame after the card shows.
+    // A point that is empty before that may have a player on it after.
+    await expect
+      .poll(async () => {
+        const dot = (await page.locator(`[data-node="${id}"] .dot`).boundingBox())!;
+        const view = (await page.locator('.graph-wrap svg').first().boundingBox())!;
+        return Math.abs(dot.x + dot.width / 2 - (view.x + view.width / 2));
+      })
+      .toBeLessThan(2);
 
     const nothing = await emptyPoint(page);
     await page.mouse.click(nothing.x, nothing.y);

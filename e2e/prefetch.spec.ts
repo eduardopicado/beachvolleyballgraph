@@ -24,6 +24,10 @@ import { sliceSlug } from '../shared/slug.js';
 const COUNTRY = 'BRA';
 const GENDER = 'M' as const;
 
+// The graph lands at once instead of animating for five seconds first. None of
+// these is about the animation: they hover it once it has stopped.
+test.use({ reducedMotion: 'reduce' });
+
 const slicePath = () => {
   const entry = manifest().countries.find((c) => c.code === COUNTRY);
   if (!entry) throw new Error(`${COUNTRY} missing from the manifest`);

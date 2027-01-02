@@ -62,7 +62,8 @@ test.describe('with the whole graph on screen', () => {
   // Tall enough that no node is outside the window: moving focus to one that
   // is would scroll it into view, which is the browser doing its job and not
   // what this is about.
-  test.use({ viewport: { width: 1280, height: 1400 } });
+  // No animation, which 46 key presses would otherwise have to get through.
+  test.use({ viewport: { width: 1280, height: 1400 }, reducedMotion: 'reduce' });
 
   test('an arrow key does not scroll the page from inside the graph', async ({ page }) => {
     await page.locator('svg.graph').scrollIntoViewIfNeeded();
